@@ -168,15 +168,19 @@ docker compose up --build
 
 ## Quy trình làm việc nhóm (Pull, Branch, Commit, PR)
 
-**Không code và không push trực tiếp lên nhánh `main`.** Mỗi nhiệm vụ làm theo 5 bước:
+Ba nhánh sống lâu, mỗi nhánh ứng với một môi trường: `develop` (dev) → `staging` (staging) → `main` (prod, 3 VM). Frontend và Backend dùng **chung** các nhánh này, không tách nhánh theo thành phần.
+
+**Không code và không push trực tiếp lên `develop`, `staging`, `main`.** Mỗi nhiệm vụ làm theo 5 bước:
 
 ```bash
-git checkout main && git pull origin main             # 1. Lấy code mới nhất
+git checkout develop && git pull origin develop       # 1. Lấy code mới nhất
 git checkout -b feat/<ten-nhiem-vu>                   # 2. Tạo nhánh riêng cho task
 # ... code & chạy pytest / npm test ...
 git add <files> && git commit -m "feat(...): mô tả"   # 3. Commit
 git push -u origin feat/<ten-nhiem-vu>                # 4. Đẩy nhánh lên GitHub
-# 5. Mở Pull Request vào main -> 1 bạn review (ghi nhận xét kỹ thuật, không chỉ "OK") -> CI pass -> Merge
+# 5. Mở Pull Request vào develop -> 1 bạn review (ghi nhận xét kỹ thuật, không chỉ "OK") -> CI pass -> Merge
 ```
+
+Đưa `develop` lên `staging` và `main`: Trưởng nhóm làm theo mục 3b trong CONTRIBUTING.
 
 Xem hướng dẫn chi tiết từng bước tại **[CONTRIBUTING.md](./CONTRIBUTING.md)**.
