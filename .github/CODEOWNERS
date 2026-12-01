@@ -1,6 +1,7 @@
-# Người phụ trách được GitHub tự gắn vào review khi PR chạm các đường dẫn dưới đây.
-# Dòng sau thắng dòng trước. Chỉ bắt buộc khi branch protection bật
-# "Require review from Code Owners".
+# Người phụ trách được GitHub tự GỢI Ý vào review khi PR chạm các đường dẫn dưới đây.
+# Không giới hạn ai được sửa: mọi thành viên đều sửa, commit, mở PR cho bất kỳ file nào.
+# Nhóm KHÔNG bật "Require review from Code Owners": chỉ cần 1 thành viên bất kỳ approve.
+# Dòng sau thắng dòng trước.
 # Theo vai trò trong form đăng ký đề tài; khi nhóm đổi phân công thì sửa file này qua PR.
 
 # Mặc định: Trưởng nhóm (Backend, tích hợp, phát hành)
