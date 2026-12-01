@@ -9,9 +9,9 @@ Project cuối kỳ 2026 — Học phần **Cơ sở dữ liệu Web và Hệ th
 | Họ tên / GitHub | MSSV | Vai trò | Hạng mục phụ trách | Người kiểm tra | Sản phẩm bàn giao | Minh chứng |
 | --- | :-: | --- | --- | --- | --- | --- |
 | Trần Quang Ngọc ([@ngocq6867-png](https://github.com/ngocq6867-png)) | 23001542 | **Trưởng nhóm** (Release/Integration Owner); Backend | Điều phối yêu cầu, quản lý tích hợp & phát hành 3 VM, Backend nghiệp vụ | *(cập nhật theo Issue/PR)* | Bản release, tag, API & tài liệu chốt nộp | *(link PR/Release)* |
-| Hoàng Phi Hùng ([@Hoanghung1008](https://github.com/Hoanghung1008)) | 23001522 | CSDL; Backend | Thiết kế ERD, schema/migration, dữ liệu lớn, truy vấn/index & Backend dữ liệu | *(cập nhật theo Issue/PR)* | `database/`, ERD, kết quả EXPLAIN & API | *(link PR/Issue)* |
-| Lê Thái Hùng Anh ([@r3ijun](https://github.com/r3ijun)) | 23001494 | Frontend người dùng; Thiết kế UI | Phác giao diện Figma, màn hình tra cứu/đọc/mượn cho sinh viên & giảng viên | *(cập nhật theo Issue/PR)* | Figma, `frontend/src/features/` & test UI | *(link PR/Issue)* |
-| Nguyễn Văn Bách ([@I34cH](https://github.com/I34cH)) | 23001499 | Frontend quản trị/thống kê; Kiểm thử; Hạ tầng | Màn hình quản trị/báo cáo, kiểm thử chéo, Docker & cấu hình hạ tầng 3 VM | *(cập nhật theo Issue/PR)* | `infra/`, CI/CD, màn hình thống kê & báo cáo test | *(link PR/Issue)* |
+| Hoàng Phi Hùng ([@Hoanghung1008](https://github.com/Hoanghung1008)) | 23001522 | Chatbot hỏi đáp; Hỗ trợ Frontend | Chatbot hỏi đáp; hỗ trợ xây dựng màn hình Frontend | *(cập nhật theo Issue/PR)* | *(cập nhật theo Issue/PR)* | *(link PR/Issue)* |
+| Lê Thái Hùng Anh ([@r3ijun](https://github.com/r3ijun)) | 23001494 | CSDL; Backend; Nghiệp vụ dữ liệu | Thiết kế ERD, schema/migration, dữ liệu lớn, truy vấn/index & Backend nghiệp vụ dữ liệu | *(cập nhật theo Issue/PR)* | `database/`, ERD, kết quả EXPLAIN | *(link PR/Issue)* |
+| Nguyễn Văn Bách ([@I34cH](https://github.com/I34cH)) | 23001499 | Frontend | Xây dựng màn hình, biểu mẫu, báo cáo và kết nối API | *(cập nhật theo Issue/PR)* | `frontend/` | *(link PR/Issue)* |
 
 ---
 
