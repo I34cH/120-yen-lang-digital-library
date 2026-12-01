@@ -13,7 +13,10 @@
 # =========================
 # 2. Personal AI Tools & Local Agent Configs
 # (Mỗi thành viên có cấu hình AI riêng trên máy, không push lên Git.)
-# Ngoại lệ: AI_USAGE.md là hồ sơ môn học bắt buộc nộp -> KHÔNG ignore.
+# Ngoại lệ được commit:
+#   - AI_USAGE.md: hồ sơ môn học bắt buộc nộp.
+#   - /AGENTS.md, /CLAUDE.md ở gốc repo: luật làm việc CHUNG cho mọi agent
+#     (xem phần cuối file). Phần cá nhân để trong CLAUDE.local.md.
 # =========================
 # Chung
 .ai/
@@ -125,3 +128,9 @@ logs/
 .DS_Store
 Thumbs.db
 Desktop.ini
+
+# =========================
+# 8. Shared agent rules (phải nằm cuối file để thắng các dòng ignore ở mục 2)
+# =========================
+!/AGENTS.md
+!/CLAUDE.md

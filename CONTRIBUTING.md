@@ -206,9 +206,29 @@ Theo chuẩn Conventional Commits: `<type>(<scope>): <mô tả ngắn gọn>`
 `.gitignore` đã tự động chặn — tuyệt đối không dùng `git add -f`:
 - File bí mật: `.env`, `.env.local`, mật khẩu DB, API key.
 - Thư mục cài đặt/build: `node_modules/`, `.venv/`, `__pycache__/`, `dist/`.
-- Cấu hình AI cá nhân trên từng máy: `.claude/`, `.cursor/`, `.gemini/`, `.codex/`, `.agent/`, `.mcp.json`, `AGENTS.md`, `CLAUDE.md`, `graphify-out/`... (xem đủ ở mục 2 của `.gitignore`).
+- Cấu hình AI cá nhân trên từng máy: `.claude/`, `.cursor/`, `.gemini/`, `.codex/`, `.agent/`, `.mcp.json`, `CLAUDE.local.md`, `graphify-out/`, `AGENTS.md`/`CLAUDE.md` trong thư mục con... (xem đủ ở mục 2 của `.gitignore`).
 - File nháp, file AI sinh ra mà chưa muốn chia sẻ, dữ liệu riêng: đặt vào `local/` hoặc `scratch/` (đã ignore sẵn).
-- **Ngoại lệ phải commit:** `AI_USAGE.md` (môn học yêu cầu ghi phạm vi dùng AI).
+- **Ngoại lệ phải commit:**
+  - `AI_USAGE.md` (môn học yêu cầu ghi phạm vi dùng AI).
+  - `AGENTS.md` và `CLAUDE.md` **ở gốc repo**: luật chung cho agent của cả nhóm (xem mục 8).
+
+---
+
+## 8. Làm việc với AI agent
+
+Mỗi người tự điều khiển agent riêng, nên phải có một nguồn sự thật chung, nếu không mỗi agent sẽ tự lên task và plan khác nhau.
+
+| Thứ gì | Để ở đâu |
+|---|---|
+| Luật cho agent | `AGENTS.md` (Codex, Cursor, Copilot đọc trực tiếp; `CLAUDE.md` chỉ có dòng `@AGENTS.md` để Claude Code đọc cùng nội dung). Agent khác: tự trỏ cấu hình tới `AGENTS.md` |
+| Yêu cầu, thiết kế | `docs/feature-spec.md`, `docs/database-erd.md`, `docs/api-contract.md` |
+| Task | GitHub Issues |
+| Plan của task | Comment trong Issue hoặc mô tả PR |
+| Cấu hình cá nhân | `CLAUDE.local.md`, `.claude/settings.local.json`, `.cursor/`… (ignore) |
+
+- Muốn thêm luật riêng cho agent của mình: ghi vào `CLAUDE.local.md` (hoặc file cá nhân tương đương), **không sửa `AGENTS.md`**. Luật chung cần đổi → mở PR, cả nhóm duyệt (`.github/CODEOWNERS` tự gắn reviewer).
+- File plan agent tạo trên máy (`docs/superpowers/`…) chỉ là nháp. Chốt plan thì dán vào Issue.
+- PR đổi schema/API mà không cập nhật ERD/API contract thì reviewer không approve (mẫu PR có ô kiểm tra).
 
 **Chỉ muốn ẩn file trên máy mình** (công cụ riêng, không cần cả nhóm biết): thêm vào `.git/info/exclude` thay vì sửa `.gitignore`. File này có cú pháp giống `.gitignore` nhưng không bị commit.
 
