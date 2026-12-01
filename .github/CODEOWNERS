@@ -1,29 +1,18 @@
 # Người phụ trách được GitHub tự gắn vào review khi PR chạm các đường dẫn dưới đây.
 # Dòng sau thắng dòng trước. Chỉ bắt buộc khi branch protection bật
-# "Require review from Code Owners". Phân công theo docs/feature-spec.md mục 10.
+# "Require review from Code Owners".
+# Theo vai trò trong form đăng ký đề tài; khi nhóm đổi phân công thì sửa file này qua PR.
 
-# Mặc định: Trưởng nhóm (tích hợp)
+# Mặc định: Trưởng nhóm (Backend, tích hợp, phát hành)
 *                                   @ngocq6867-png
-
-# Backend chung, API contract, xác thực, mượn trả
-/backend/                           @ngocq6867-png
-/docs/api-contract.md               @ngocq6867-png
 
 # CSDL: schema, migration, seed, ERD
 /database/                          @r3ijun
 /docs/database-erd.md               @r3ijun
 
-# Biên mục, chuẩn hoá dữ liệu, file số
-/backend/app/modules/catalog/       @Hoanghung1008
-/backend/app/modules/documents/     @Hoanghung1008
-
-# Frontend, hạ tầng, CI
-/frontend/                          @I34cH
-/infra/                             @I34cH
-/.github/workflows/                 @I34cH
+# Frontend (Bách phụ trách, Hùng hỗ trợ)
+/frontend/                          @I34cH @Hoanghung1008
 
 # Tài liệu và luật chung: cả nhóm cùng duyệt
 /docs/feature-spec.md               @ngocq6867-png @r3ijun @Hoanghung1008 @I34cH
 /AGENTS.md                          @ngocq6867-png @r3ijun @Hoanghung1008 @I34cH
-/CLAUDE.md                          @ngocq6867-png
-/.github/CODEOWNERS                 @ngocq6867-png

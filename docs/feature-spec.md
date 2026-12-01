@@ -602,14 +602,16 @@ Mọi danh sách có trạng thái đang tải / rỗng / lỗi. Mọi thao tác
 
 ## 10. Phân công
 
-| Thành viên | Vai trò | Module | SQL tự viết (để bảo vệ) |
-|---|---|---|---|
-| Trần Quang Ngọc | Trưởng nhóm, Backend, tích hợp & phát hành | M1, M2, **M5a/b/e (L1)**, M6 | Truy vấn 2; tranh chấp mượn bản cuối; khoá `SKIP LOCKED` giữ chỗ |
-| Lê Thái Hùng Anh | CSDL, Backend dữ liệu | Schema, migration v2, script sinh dữ liệu, chỉ mục, backup/restore; **M5c/d (L2)**, M7, M8 | Truy vấn 3, 4, 6; EXPLAIN; transaction trả sách |
-| Hoàng Phi Hùng | Backend + Frontend biên mục | **M3, M4 (L3)**, nhập Excel, file số / storage VM3 | Truy vấn 10, 11; transaction gộp trùng |
-| Nguyễn Văn Bách | Frontend, kiểm thử, hạ tầng | Giao diện M9 và quầy lưu thông; M10 (ghi hành vi, thống kê, đề xuất mua); kịch bản kiểm thử; cấu hình 3 VM | Truy vấn 1, 5, 7, 8, 9 |
+Theo phân công trong form đăng ký đề tài:
 
-Mỗi người có ít nhất 2 truy vấn và 1 phần ghi dữ liệu của riêng mình, đủ để trả lời phần CSDL khi bảo vệ cá nhân.
+| Thành viên | Vai trò |
+|---|---|
+| Trần Quang Ngọc | Trưởng nhóm; Backend; tích hợp và phát hành |
+| Hoàng Phi Hùng | Chatbot hỏi đáp; hỗ trợ Frontend |
+| Lê Thái Hùng Anh | CSDL; Backend; nghiệp vụ dữ liệu |
+| Nguyễn Văn Bách | Frontend |
+
+Việc cụ thể theo từng module (M1–M11) do nhóm tự chia và ghi trên GitHub Issues, mỗi Issue có người làm và người kiểm tra. Lưu ý từ thông báo môn học: mỗi thành viên phải tự làm một phần chạy được **có truy vấn SQL và kiểm thử** để trả lời phần CSDL khi bảo vệ cá nhân.
 
 ---
 
