@@ -11,4 +11,5 @@ Theo quy định học phần *Cơ sở dữ liệu Web và Hệ thống thông 
 | Ngày | Thành viên | Hạng mục / Vấn đề | Công cụ AI | Phần đã dùng / Không dùng | Cách kiểm chứng thực tế |
 | --- | --- | --- | --- | --- | --- |
 | 2026-11-21 | Nguyễn Văn Bách (`I34cH`) | Khởi tạo cấu trúc repository, `.gitignore`, Dockerfile, khung 3 VM và GitHub Actions CI | Antigravity | Dùng khung thư mục, `.gitignore` và workflow mẫu; bỏ phần cấu hình AI dùng chung để mỗi thành viên tự cấu hình trên máy | Chạy `node --test`, `python -m compileall`, `git check-ignore` và kiểm tra GitHub Actions CI pass xanh |
+| 2026-12-04 | Nguyễn Văn Bách (`I34cH`) | Sinh file số mẫu cho `title_files` (Issue #2): script `generate_sample_files.py`, test, nội dung thân bài 120 tài liệu mẫu | Claude Code (Opus 5.5, subagent Sonnet 5.5 / Haiku 5.5), Antigravity (Gemini 4 Hydrogen) | Dùng script + test do Claude viết; nội dung thân bài do AI sinh, chỉ dùng làm dữ liệu demo, có watermark "BẢN MẪU – NỘI DUNG DO AI SINH", không commit | Chạy `pytest backend/tests`, mở thử PDF/ảnh bìa, đối chiếu `manifest.csv` (số trang, SHA-256, magic bytes) |
 | *(cập nhật tiếp...)* | | | | | |
