@@ -3,32 +3,70 @@
 # =========================
 .env
 .env.local
+.env.docker
 .env.*.local
+*.env.docker
 *.pem
 *.key
 *.secret
 
 # =========================
 # 2. Personal AI Tools & Local Agent Configs
-# (Mỗi thành viên có cấu hình AI riêng trên máy, không push lên Git)
+# (Mỗi thành viên có cấu hình AI riêng trên máy, không push lên Git.)
+# Ngoại lệ được commit:
+#   - AI_USAGE.md: hồ sơ môn học bắt buộc nộp.
+#   - /AGENTS.md, /CLAUDE.md ở gốc repo: luật làm việc CHUNG cho mọi agent
+#     (xem phần cuối file). Phần cá nhân để trong CLAUDE.local.md.
 # =========================
+# Chung
 .ai/
 .agent/
 .agents/
+.mcp.json
+# Claude Code
 .claude/
-.cursor/
-.windsurf/
-.gemini/
-.codex/
-AGENTS.md
 CLAUDE.md
 CLAUDE.local.md
-GEMINI.md
+# Cursor
+.cursor/
 .cursorrules
+.cursorignore
+# Windsurf / Codeium
+.windsurf/
+.windsurfrules
+.codeium/
+# Gemini / Antigravity
+.gemini/
+GEMINI.md
+# OpenAI Codex
+.codex/
+AGENTS.md
+# GitHub Copilot (chỉ phần prompt cá nhân, giữ workflows/templates)
+.github/copilot-instructions.md
+.github/instructions/
+.github/prompts/
+.github/chatmodes/
+# Cline / Roo / Kilo / Kiro / Trae / Continue / Aider
 .clinerules
+.clinerules/
+.roo/
+.roomodes
+.kilocode/
+.kiro/
+.trae/
+.continue/
+.aider*
+# Công cụ sinh ngữ cảnh / kế hoạch / log của agent
+graphify-out/
+.serena/
+.specstory/
+.playwright-mcp/
+repomix-output.*
+docs/superpowers/
 
 # =========================
 # 3. Personal Scratch / Local Files
+# (Mọi file nháp, file AI sinh ra mà chưa muốn chia sẻ: để trong local/)
 # =========================
 local/
 scratch/
@@ -65,12 +103,15 @@ yarn-debug.log*
 pnpm-debug.log*
 
 # =========================
-# 6. Database / Uploads / Logs
+# 6. Database / Uploads / Logs / VM Local Configs
 # =========================
 pgdata/
 *.db
 *.sqlite
 *.sqlite3
+*.dump
+backups/
+infra/vm1-frontend/nginx.conf
 uploads/
 storage/
 *.log
@@ -87,3 +128,9 @@ logs/
 .DS_Store
 Thumbs.db
 Desktop.ini
+
+# =========================
+# 8. Shared agent rules (phải nằm cuối file để thắng các dòng ignore ở mục 2)
+# =========================
+!/AGENTS.md
+!/CLAUDE.md
