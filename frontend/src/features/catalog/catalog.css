@@ -1,0 +1,743 @@
+/* Search page: CERN-inspired catalogue toolbar, book-cover grid & list views, theme-aware filters. */
+
+.search-form {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  max-width: 860px;
+  margin-top: 6px;
+  padding: 6px 6px 6px 18px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-pill);
+  background: var(--paper);
+  box-shadow: var(--shadow-sm);
+  transition:
+    border-color 0.2s ease,
+    box-shadow 0.2s ease;
+}
+
+.search-form:focus-within {
+  border-color: var(--accent);
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.search-form__icon {
+  width: 20px;
+  height: 20px;
+  color: var(--muted);
+  flex-shrink: 0;
+}
+
+.search-form input {
+  flex: 1;
+  min-width: 0;
+  min-height: 44px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: var(--ink);
+  font: 16px var(--font);
+}
+
+.search-form input::placeholder {
+  color: var(--muted);
+}
+
+/* Single outer ring via :focus-within; transparent outline keeps forced-colors mode accessible. */
+.search-form input:focus,
+.search-form input:focus-visible {
+  outline: 2px solid transparent;
+}
+
+.catalog {
+  display: grid;
+  grid-template-columns: 264px minmax(0, 1fr);
+  gap: clamp(24px, 3.8vw, 48px);
+  align-items: start;
+  padding-block: clamp(24px, 3.5vw, 40px) clamp(64px, 8vw, 112px);
+}
+
+/* ---------- Filters rail ---------- */
+.filters {
+  position: sticky;
+  top: calc(var(--header-h) + 20px);
+}
+
+.filters .filters__toggle {
+  display: none;
+}
+
+.filters__panel {
+  padding: 22px 20px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+
+.filters__heading {
+  margin-bottom: 18px;
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--line);
+  color: var(--ink);
+  font-size: 16px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+.filters fieldset {
+  display: grid;
+  gap: 2px;
+  margin: 0 0 20px;
+  padding: 0 0 20px;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.filters fieldset:last-child {
+  margin-bottom: 0;
+  padding-bottom: 0;
+  border-bottom: 0;
+}
+
+.filters legend {
+  margin-bottom: 10px;
+  padding: 0;
+  color: var(--muted);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.filters label {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  padding: 0 10px;
+  margin-inline: -10px;
+  border-radius: var(--radius);
+  color: var(--ink);
+  font-size: 15px;
+  cursor: pointer;
+  transition: background-color 0.15s ease;
+}
+
+.filters label:hover {
+  background: var(--surface-strong);
+}
+
+.filters label.is-checked {
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-weight: 600;
+}
+
+.filters input[type="radio"],
+.filters input[type="checkbox"] {
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  accent-color: var(--accent-btn);
+  flex-shrink: 0;
+}
+
+.filters__years {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+
+.filters__years label {
+  display: grid;
+  gap: 4px;
+  margin-inline: 0;
+  padding: 0;
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.filters__years label:hover {
+  background: transparent;
+}
+
+.filters__years input {
+  width: 100%;
+  min-height: 44px;
+  padding: 0 12px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius);
+  background: var(--paper);
+  color: var(--ink);
+  font: 15px var(--font);
+  font-variant-numeric: tabular-nums;
+}
+
+.filters__apply {
+  width: 100%;
+}
+
+/* ---------- Results toolbar (CERN-inspired: view toggle + count badge + numbered pager + sort) ---------- */
+.results__bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 16px;
+  padding-bottom: 18px;
+  margin-bottom: 20px;
+  border-bottom: 1px solid var(--line);
+}
+
+.results__lead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 14px;
+}
+
+.view-switch {
+  display: inline-flex;
+  padding: 2px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+
+.view-switch button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 44px;
+  min-height: 44px;
+  border: 0;
+  border-radius: var(--radius);
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+  transition:
+    background-color 0.2s ease,
+    color 0.2s ease,
+    box-shadow 0.2s ease;
+}
+
+.view-switch button:hover:not([aria-pressed="true"]) {
+  color: var(--ink);
+}
+
+.view-switch button[aria-pressed="true"] {
+  background: var(--paper);
+  color: var(--accent);
+  box-shadow: var(--shadow-sm);
+}
+
+.view-switch svg {
+  width: 18px;
+  height: 18px;
+}
+
+.results__count {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.results__total {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 28px;
+  padding: 0 10px;
+  border-radius: var(--radius);
+  background: var(--accent-btn);
+  color: var(--on-accent);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.results__sort {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--muted);
+  font-size: 15px;
+}
+
+.results__sort select {
+  min-height: 44px;
+  padding: 0 38px 0 16px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius);
+  background: var(--paper) var(--select-chevron) no-repeat right 12px center;
+  appearance: none;
+  color: var(--ink);
+  font: 600 15px var(--font);
+  cursor: pointer;
+}
+
+/* ---------- Active filter chips ---------- */
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 22px;
+  padding: 0;
+  list-style: none;
+}
+
+.chips li {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 4px 2px 14px;
+  border: 1px solid var(--accent-line);
+  border-radius: 999px;
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.chips button {
+  min-width: 44px;
+  min-height: 44px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--accent);
+  font: 20px var(--font);
+  cursor: pointer;
+}
+
+.chips .chips__clear {
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+
+.chips .chips__clear button {
+  padding: 0 10px;
+  color: var(--link);
+  font-size: 14px;
+  font-weight: 600;
+  text-decoration: underline;
+}
+
+/* ---------- Minimalist architectural book cover (CERN-inspired) ---------- */
+.doc-cover {
+  position: relative;
+  display: grid;
+  grid-template-columns: 14% 1fr;
+  width: 100%;
+  aspect-ratio: 3 / 4;
+  overflow: hidden;
+  border: 1px solid var(--cover-border, var(--line));
+  border-radius: var(--radius);
+  background: var(--cover-bg, var(--cover-book-bg));
+  color: var(--cover-ink, var(--cover-book-ink));
+  box-shadow: var(--cover-shadow);
+  transition:
+    translate 0.25s var(--ease),
+    box-shadow 0.25s var(--ease);
+}
+
+.doc-cover--image {
+  display: block;
+}
+
+.doc-cover--image img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.doc-cover__spine {
+  background: var(--cover-spine, var(--cover-book-spine));
+  border-right: 1px solid var(--cover-spine-edge);
+}
+
+.doc-cover__body {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 14px 14px 14px 12px;
+  text-align: left;
+}
+
+.doc-cover__type {
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.25;
+  color: var(--cover-ink);
+}
+
+.doc-cover__lines {
+  display: grid;
+  gap: 6px;
+  margin-block: auto;
+  padding-block: 10px;
+}
+
+.doc-cover__lines span {
+  display: block;
+  height: 6px;
+  border-radius: 999px;
+  background: var(--cover-line, var(--cover-book-line));
+}
+
+.doc-cover__lines span:last-child {
+  width: 68%;
+}
+
+.doc-cover__foot {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--cover-ink);
+}
+
+.doc-cover__year {
+  opacity: 0.78;
+}
+
+/* Theme-driven palette per document type (values defined in styles.css) */
+.doc-cover--book {
+  --cover-bg: var(--cover-book-bg);
+  --cover-spine: var(--cover-book-spine);
+  --cover-border: var(--cover-book-border);
+  --cover-ink: var(--cover-book-ink);
+  --cover-line: var(--cover-book-line);
+}
+
+.doc-cover--dissertation {
+  --cover-bg: var(--cover-dissertation-bg);
+  --cover-spine: var(--cover-dissertation-spine);
+  --cover-border: var(--cover-dissertation-border);
+  --cover-ink: var(--cover-dissertation-ink);
+  --cover-line: var(--cover-dissertation-line);
+}
+
+.doc-cover--thesis {
+  --cover-bg: var(--cover-thesis-bg);
+  --cover-spine: var(--cover-thesis-spine);
+  --cover-border: var(--cover-thesis-border);
+  --cover-ink: var(--cover-thesis-ink);
+  --cover-line: var(--cover-thesis-line);
+}
+
+.doc-cover--graduation_thesis {
+  --cover-bg: var(--cover-graduation-bg);
+  --cover-spine: var(--cover-graduation-spine);
+  --cover-border: var(--cover-graduation-border);
+  --cover-ink: var(--cover-graduation-ink);
+  --cover-line: var(--cover-graduation-line);
+}
+
+.doc-cover--proceedings {
+  --cover-bg: var(--cover-proceedings-bg);
+  --cover-spine: var(--cover-proceedings-spine);
+  --cover-border: var(--cover-proceedings-border);
+  --cover-ink: var(--cover-proceedings-ink);
+  --cover-line: var(--cover-proceedings-line);
+}
+
+.doc-cover--research_report {
+  --cover-bg: var(--cover-report-bg);
+  --cover-spine: var(--cover-report-spine);
+  --cover-border: var(--cover-report-border);
+  --cover-ink: var(--cover-report-ink);
+  --cover-line: var(--cover-report-line);
+}
+
+/* ---------- Grid view (CERN book-cover cards) ---------- */
+.result-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 20px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.result-card {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 20px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--paper);
+  transition:
+    background-color 0.2s ease,
+    border-color 0.2s ease,
+    box-shadow 0.25s var(--ease);
+}
+
+.result-card:hover {
+  background: var(--surface);
+  border-color: var(--line-strong);
+  box-shadow: var(--shadow-md);
+}
+
+.result-card .doc-cover {
+  max-width: 148px;
+  margin-inline: auto;
+}
+
+.result-card:hover .doc-cover {
+  translate: 0 -2px;
+  box-shadow: var(--cover-shadow-hover);
+}
+
+.result-card .result__info {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  gap: 8px;
+}
+
+.result-card .result__title {
+  font-size: 18px;
+  line-height: 1.3;
+}
+
+.result-card .result__meta {
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.result-card .availability {
+  margin-top: auto;
+  padding-top: 8px;
+}
+
+/* ---------- List view (compact horizontal rows with thumbnail cover) ---------- */
+.result-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-top: 1px solid var(--line);
+}
+
+.result {
+  display: grid;
+  grid-template-columns: 76px minmax(0, 1fr);
+  gap: 20px;
+  align-items: start;
+  padding: 22px 16px;
+  border-bottom: 1px solid var(--line);
+  transition: background-color 0.2s ease;
+}
+
+.result:hover {
+  background: var(--surface);
+}
+
+.result .doc-cover {
+  width: 76px;
+}
+
+.result .doc-cover__body {
+  padding: 8px 7px;
+}
+
+.result .doc-cover__type,
+.result .doc-cover__foot {
+  font-size: 9px;
+}
+
+.result .doc-cover__lines {
+  gap: 4px;
+  padding-block: 6px;
+}
+
+.result .doc-cover__lines span {
+  height: 4px;
+}
+
+.result__info {
+  display: grid;
+  gap: 6px;
+}
+
+.result__title {
+  font-size: clamp(19px, 2vw, 23px);
+  line-height: 1.25;
+  color: var(--ink);
+}
+
+.result__meta {
+  color: var(--muted);
+  font-size: 15px;
+}
+
+.availability {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 12px;
+  margin-top: 4px;
+  color: var(--muted);
+  font-size: 14px;
+}
+
+/* ---------- Numbered pagination (CERN-style) ---------- */
+.results__footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-top: 32px;
+  padding-top: 20px;
+  border-top: 1px solid var(--line);
+}
+
+.results__page-label {
+  color: var(--muted);
+  font-size: 14px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.pager {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-variant-numeric: tabular-nums;
+}
+
+.pager__btn,
+.pager__num {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 10px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--paper);
+  color: var(--ink);
+  font: 600 14px var(--font);
+  cursor: pointer;
+  transition:
+    background-color 0.2s ease,
+    border-color 0.2s ease,
+    color 0.2s ease;
+}
+
+.pager__btn:hover:not(:disabled),
+.pager__num:hover:not([aria-current="page"]) {
+  background: var(--surface);
+  border-color: var(--line-strong);
+}
+
+.pager__num[aria-current="page"] {
+  background: var(--accent-btn);
+  border-color: var(--accent-btn);
+  color: var(--on-accent);
+}
+
+.pager__btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.pager__btn svg {
+  width: 18px;
+  height: 18px;
+}
+
+.pager__dots {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 28px;
+  color: var(--muted);
+}
+
+@media (max-width: 1120px) {
+  .result-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .results__pager-top {
+    display: none;
+  }
+}
+
+@media (max-width: 900px) {
+  .catalog {
+    grid-template-columns: 1fr;
+  }
+
+  .filters {
+    position: static;
+  }
+
+  .filters .filters__toggle {
+    display: inline-flex;
+  }
+
+  .filters__heading {
+    display: none;
+  }
+
+  .filters__panel {
+    display: none;
+    margin-top: 14px;
+  }
+
+  .filters__panel.is-open {
+    display: block;
+  }
+}
+
+@media (max-width: 560px) {
+  .search-form {
+    flex-direction: column;
+    align-items: stretch;
+    padding: 6px;
+    border-radius: var(--radius);
+  }
+
+  .search-form__icon {
+    display: none;
+  }
+
+  .search-form input {
+    min-height: 44px;
+    padding-inline: 10px;
+    border-radius: var(--radius);
+  }
+
+  .result-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .result {
+    grid-template-columns: 64px minmax(0, 1fr);
+    gap: 14px;
+    padding: 18px 8px;
+  }
+
+  .result .doc-cover {
+    width: 64px;
+  }
+
+  .results__footer {
+    justify-content: center;
+  }
+}
