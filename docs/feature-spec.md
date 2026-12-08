@@ -602,6 +602,7 @@ Mọi danh sách có trạng thái đang tải / rỗng / lỗi. Mọi thao tác
 **Ngôn ngữ và thiết bị**
 - Phía Khách / Bạn đọc có hai ngôn ngữ **Việt và Anh** cho chữ trên giao diện (nhãn, tiêu đề, nội dung của các trang nội dung). Người dùng tự chọn, lựa chọn lưu ở trình duyệt. Dữ liệu trong CSDL (tên tài liệu, tác giả…) và thông báo lỗi từ Backend **không dịch**. Phía Thủ thư / Admin chỉ có tiếng Việt.
 - Phía Khách / Bạn đọc dùng được trên điện thoại (bề ngang từ 360px, không phải cuộn ngang). Phía Thủ thư / Admin thiết kế cho màn hình máy tính.
+- Phía Khách / Bạn đọc có chế độ **sáng và tối**: mặc định theo cài đặt của thiết bị, người dùng đổi được và lựa chọn lưu ở trình duyệt.
 
 ---
 
