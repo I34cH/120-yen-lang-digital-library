@@ -17,7 +17,7 @@ export default function AboutPage() {
         image="/media/about.webp"
         imageSrcSet="/media/about-640.webp 640w, /media/about.webp 1200w"
         imageWidth={1200}
-        imageHeight={798}
+        imageHeight={800}
       />
 
       <section className="section">

@@ -466,18 +466,6 @@ a:hover {
   color: var(--on-accent);
 }
 
-.btn--positive {
-  background: var(--loan-cta);
-  border-color: var(--loan-cta);
-  color: var(--on-accent);
-}
-
-.btn--positive:hover:not(:disabled) {
-  background: var(--loan-cta-hover);
-  border-color: var(--loan-cta-hover);
-  color: var(--on-accent);
-}
-
 .btn--ghost-light {
   background: transparent;
   border-color: rgb(255 255 255 / 0.45);
@@ -512,13 +500,6 @@ a:hover {
   margin-inline: auto;
   justify-items: center;
   text-align: center;
-}
-
-.section__head--row {
-  max-width: none;
-  grid-template-columns: 1fr auto;
-  align-items: end;
-  gap: 20px;
 }
 
 /* Availability labels (spec 5.6 + Semantic UI crisp 4px label) */
@@ -638,11 +619,6 @@ a:hover {
 @media (max-width: 720px) {
   .wrap {
     width: min(var(--container-max), 100% - 28px);
-  }
-
-  .section__head--row {
-    grid-template-columns: 1fr;
-    justify-items: start;
   }
 
   .state-box {

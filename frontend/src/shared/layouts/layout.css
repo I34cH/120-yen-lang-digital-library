@@ -206,7 +206,7 @@
   color: #ffffff;
 }
 
-/* Inner-page title & search band (.literature-search-container & .section in CERN) */
+/* Inner-page title band (.section in CERN) */
 .band {
   position: relative;
   padding: clamp(28px, 3.8vw, 44px) 0;
@@ -214,10 +214,6 @@
   border-bottom: 1px solid var(--line-strong);
   box-shadow: var(--shadow-search-band);
   color: var(--ink);
-}
-
-.band--compact {
-  padding: 24px 0 26px;
 }
 
 .band__grid {
@@ -239,10 +235,6 @@
   font-weight: 700;
   line-height: 1.22;
   color: var(--ink);
-}
-
-.band--compact .band__title {
-  font-size: clamp(19px, 2.2vw, 23px);
 }
 
 .band__lead {

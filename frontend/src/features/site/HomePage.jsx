@@ -71,7 +71,7 @@ export default function HomePage() {
         <div className="fs-headline__media" aria-hidden="true">
           <img
             src="/media/hero-1920.webp"
-            srcSet="/media/hero-960.webp 960w, /media/hero-1920.webp 1920w"
+            srcSet="/media/hero-640.webp 640w, /media/hero-960.webp 960w, /media/hero-1920.webp 1920w"
             sizes="100vw"
             width="1920"
             height="1280"
