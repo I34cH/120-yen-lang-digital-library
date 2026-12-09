@@ -1,67 +1,507 @@
+/* Global styles: light and dark colour tokens, typography, buttons, badges, and shared states.
+   Page-specific rules live next to each feature (layout.css, site.css, catalog.css). */
+
 :root {
-  --bg: #f8fafc;
-  --surface: #ffffff;
+  color-scheme: light;
+
+  --paper: #ffffff;
+  --surface: #eef2f7;
+  --surface-strong: #e2e8f0;
+  --ink: #0f172a;
   --text: #0f172a;
+  --text-soft: #334155;
   --muted: #475569;
-  --border: #e2e8f0;
+  --line: #dbe3ee;
+  --line-strong: #bfcce0;
+
   --accent: #1d4ed8;
-  --ok-bg: #dcfce7;
-  --ok-text: #166534;
-  --err-bg: #fee2e2;
-  --err-text: #991b1b;
+  --accent-btn: #1d4ed8;
+  --accent-btn-hover: #1e40af;
+  --on-accent: #ffffff;
+  --accent-soft: #eaf1ff;
+  --accent-line: #bfd4fe;
+  --accent-ring: rgb(29 78 216 / 0.24);
+  --link: #1d4ed8;
+
+  --btn-active-bg: #0f172a;
+  --btn-active-fg: #ffffff;
+
+  --header-shadow: 0 4px 16px -8px rgb(15 23 42 / 0.16);
+  --skeleton-shine: #e2e8f0;
+
+  --badge-available-bg: #dcfce7;
+  --badge-available-fg: #14532d;
+  --badge-out-bg: #fef3c7;
+  --badge-out-fg: #713f12;
+  --badge-reference-bg: #dbeafe;
+  --badge-reference-fg: #1e3a8a;
+  --badge-unavailable-bg: #fee2e2;
+  --badge-unavailable-fg: #7f1d1d;
+  --badge-none-bg: #e5e9f0;
+  --badge-none-fg: #334155;
+
+  --error-bg: #fef2f2;
+  --error-border: #fca5a5;
+  --error-title: #7f1d1d;
+  --error-text: #475569;
+
+  --select-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 20 20' fill='none'%3E%3Cpath d='m5.5 7.75 4.5 4.5 4.5-4.5' stroke='%23475569' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+
+  --cover-spine-edge: rgb(255 255 255 / 0.55);
+  --cover-shadow: 0 8px 20px -12px rgb(15 23 42 / 0.16);
+  --cover-shadow-hover: 0 14px 28px -12px rgb(15 23 42 / 0.22);
+
+  --cover-book-bg: #eef3fb;
+  --cover-book-spine: #d4e2f8;
+  --cover-book-border: #c5d7f4;
+  --cover-book-ink: #1e3a8a;
+  --cover-book-line: rgb(30 58 138 / 0.14);
+
+  /* Archival ochre tone for doctoral dissertations (no violet/indigo). */
+  --cover-dissertation-bg: #f6f2eb;
+  --cover-dissertation-spine: #e7dcc8;
+  --cover-dissertation-border: #d7c7aa;
+  --cover-dissertation-ink: #6b4c1e;
+  --cover-dissertation-line: rgb(107 76 30 / 0.14);
+
+  --cover-thesis-bg: #edf7f6;
+  --cover-thesis-spine: #cae9e4;
+  --cover-thesis-border: #b6dfd8;
+  --cover-thesis-ink: #115e59;
+  --cover-thesis-line: rgb(17 94 89 / 0.14);
+
+  --cover-graduation-bg: #edf6fd;
+  --cover-graduation-spine: #cde5f9;
+  --cover-graduation-border: #b8daf5;
+  --cover-graduation-ink: #075985;
+  --cover-graduation-line: rgb(7 89 133 / 0.14);
+
+  --cover-proceedings-bg: #f1f4f8;
+  --cover-proceedings-spine: #dce3ec;
+  --cover-proceedings-border: #cbd5e1;
+  --cover-proceedings-ink: #334155;
+  --cover-proceedings-line: rgb(51 65 85 / 0.14);
+
+  --cover-report-bg: #eef7f1;
+  --cover-report-spine: #cde8d5;
+  --cover-report-border: #b8dfc4;
+  --cover-report-ink: #166534;
+  --cover-report-line: rgb(22 101 52 / 0.14);
+
+  /* One unified radius scale: square media (0), crisp boxes (8px), pill controls (999px). */
+  --header-h: 72px;
+  --radius-media: 0px;
+  --radius: 8px;
+  --radius-pill: 999px;
+  --shadow-sm: 0 2px 10px rgb(15 23 42 / 0.06);
+  --shadow-md: 0 12px 32px -12px rgb(15 23 42 / 0.14);
+  --ease: cubic-bezier(0.16, 1, 0.3, 1);
+  --font: "Be Vietnam Pro", system-ui, -apple-system, "Segoe UI", sans-serif;
 }
 
-* {
+[data-theme="dark"] {
+  color-scheme: dark;
+
+  --paper: #0f172a;
+  --surface: #182338;
+  --surface-strong: #23334f;
+  --ink: #f8fafc;
+  --text: #f1f5f9;
+  --text-soft: #cbd5e1;
+  --muted: #a8b6cc;
+  --line: #28354d;
+  --line-strong: #3d4f6e;
+
+  --accent: #7cb7ff;
+  --accent-btn: #2563eb;
+  --accent-btn-hover: #1d4ed8;
+  --on-accent: #ffffff;
+  --accent-soft: #172747;
+  --accent-line: #2b4a80;
+  --accent-ring: rgb(124 183 255 / 0.3);
+  --link: #7cb7ff;
+
+  --btn-active-bg: #f1f5f9;
+  --btn-active-fg: #0f172a;
+
+  --header-shadow: 0 6px 20px -6px rgb(2 6 23 / 0.6);
+  --skeleton-shine: #24334d;
+
+  --badge-available-bg: #103224;
+  --badge-available-fg: #86efac;
+  --badge-out-bg: #3b2809;
+  --badge-out-fg: #fde047;
+  --badge-reference-bg: #152b54;
+  --badge-reference-fg: #93c5fd;
+  --badge-unavailable-bg: #3f151b;
+  --badge-unavailable-fg: #fca5a5;
+  --badge-none-bg: #232f42;
+  --badge-none-fg: #cbd5e1;
+
+  --error-bg: #2e1217;
+  --error-border: #7f1d1d;
+  --error-title: #fca5a5;
+  --error-text: #e2e8f0;
+
+  --select-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 20 20' fill='none'%3E%3Cpath d='m5.5 7.75 4.5 4.5 4.5-4.5' stroke='%23a8b6cc' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+
+  --cover-spine-edge: rgb(255 255 255 / 0.14);
+  --cover-shadow: 0 8px 20px -10px rgb(2 6 23 / 0.55);
+  --cover-shadow-hover: 0 14px 28px -10px rgb(2 6 23 / 0.72);
+
+  --cover-book-bg: #182742;
+  --cover-book-spine: #21375c;
+  --cover-book-border: #2e4a78;
+  --cover-book-ink: #bfdbfe;
+  --cover-book-line: rgb(191 219 254 / 0.22);
+
+  --cover-dissertation-bg: #2b2418;
+  --cover-dissertation-spine: #3d3220;
+  --cover-dissertation-border: #57472d;
+  --cover-dissertation-ink: #f3d9a4;
+  --cover-dissertation-line: rgb(243 217 164 / 0.22);
+
+  --cover-thesis-bg: #122d2e;
+  --cover-thesis-spine: #1a4042;
+  --cover-thesis-border: #26595c;
+  --cover-thesis-ink: #99f6e4;
+  --cover-thesis-line: rgb(153 246 228 / 0.22);
+
+  --cover-graduation-bg: #132a3e;
+  --cover-graduation-spine: #1b3d59;
+  --cover-graduation-border: #285478;
+  --cover-graduation-ink: #bae6fd;
+  --cover-graduation-line: rgb(186 230 253 / 0.22);
+
+  --cover-proceedings-bg: #1e2736;
+  --cover-proceedings-spine: #2b374b;
+  --cover-proceedings-border: #3e4d66;
+  --cover-proceedings-ink: #e2e8f0;
+  --cover-proceedings-line: rgb(226 232 240 / 0.22);
+
+  --cover-report-bg: #132c20;
+  --cover-report-spine: #1c402f;
+  --cover-report-border: #295942;
+  --cover-report-ink: #bbf7d0;
+  --cover-report-line: rgb(187 247 208 / 0.22);
+
+  --shadow-sm: 0 2px 10px rgb(2 6 23 / 0.35);
+  --shadow-md: 0 12px 32px -12px rgb(2 6 23 / 0.55);
+}
+
+*,
+*::before,
+*::after {
   box-sizing: border-box;
+}
+
+html {
+  scroll-behavior: smooth;
+  scroll-padding-top: calc(var(--header-h) + 20px);
 }
 
 body {
   margin: 0;
-  font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-  background-color: var(--bg);
+  font-family: var(--font);
+  font-size: 17px;
+  line-height: 1.65;
   color: var(--text);
-  line-height: 1.5;
+  background: var(--paper);
+  caret-color: var(--accent);
+  -webkit-font-smoothing: antialiased;
 }
 
-.container {
-  max-width: 960px;
-  margin: 0 auto;
-  padding: 3rem 1.5rem;
+::selection {
+  background: var(--accent-soft);
+  color: var(--ink);
 }
 
-.hero {
+img,
+video {
+  display: block;
+  max-width: 100%;
+  height: auto;
+}
+
+h1,
+h2,
+h3 {
+  margin: 0;
+  font-weight: 600;
+  line-height: 1.18;
+  letter-spacing: -0.015em;
+  text-wrap: balance;
+  color: var(--ink);
+}
+
+p {
+  margin: 0;
+}
+
+a {
+  color: var(--link);
+  text-underline-offset: 0.22em;
+  text-decoration-thickness: 1.5px;
+}
+
+:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 3px;
+  border-radius: var(--radius);
+}
+
+.wrap {
+  width: min(1240px, 100% - 48px);
+  margin-inline: auto;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.skip-link {
+  position: fixed;
+  top: 10px;
+  left: 10px;
+  z-index: 100;
+  padding: 10px 18px;
+  border-radius: var(--radius-pill);
+  background: var(--accent-btn);
+  color: var(--on-accent);
+  font-weight: 600;
+  text-decoration: none;
+  translate: 0 -220%;
+  transition: translate 0.2s var(--ease);
+}
+
+.skip-link:focus {
+  translate: 0 0;
+}
+
+/* Headings used for section titles: one consistent h2 scale. */
+.display {
+  font-size: clamp(28px, 3.6vw, 44px);
+  line-height: 1.16;
+  letter-spacing: -0.015em;
+}
+
+.display--small {
+  font-size: clamp(24px, 2.8vw, 34px);
+  line-height: 1.2;
+  letter-spacing: -0.01em;
+}
+
+/* Buttons: one clean pair — secondary outline (.btn) and primary fill (.btn--primary). */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 46px;
+  padding: 10px 22px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-pill);
+  background: var(--paper);
+  color: var(--ink);
+  font: 600 15px var(--font);
+  text-decoration: none;
+  cursor: pointer;
+  transition:
+    translate 0.2s var(--ease),
+    background-color 0.2s ease,
+    border-color 0.2s ease,
+    color 0.2s ease;
+}
+
+.btn:hover:not(:disabled) {
+  translate: 0 -2px;
+  border-color: var(--ink);
+}
+
+.btn:active:not(:disabled) {
+  translate: 0 0;
+}
+
+.btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.btn svg {
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
+  transition: translate 0.2s var(--ease);
+}
+
+.btn:hover:not(:disabled) svg {
+  translate: 3px 0;
+}
+
+.btn--primary {
+  background: var(--accent-btn);
+  border-color: var(--accent-btn);
+  color: var(--on-accent);
+}
+
+.btn--primary:hover:not(:disabled) {
+  background: var(--accent-btn-hover);
+  border-color: var(--accent-btn-hover);
+}
+
+/* Sections */
+.section {
+  padding-block: clamp(64px, 7vw, 96px);
+}
+
+.section--mist {
   background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: 12px;
-  padding: 2rem;
+  border-block: 1px solid var(--line);
 }
 
-.hero h1 {
-  margin: 0 0 0.5rem;
-  font-size: 1.75rem;
-}
-
-.hero p {
-  margin: 0 0 1.25rem;
+.section__head {
+  display: grid;
+  gap: 14px;
+  margin-bottom: clamp(28px, 4vw, 48px);
+  max-width: 60ch;
   color: var(--muted);
 }
 
-.status-badge {
-  display: inline-block;
-  padding: 0.25rem 0.75rem;
-  border-radius: 999px;
-  font-size: 0.875rem;
+.section__head .display {
+  color: var(--ink);
+}
+
+.section__head--row {
+  max-width: none;
+  grid-template-columns: 1fr auto;
+  align-items: end;
+  gap: 20px;
+}
+
+/* Availability labels (spec 5.6). Each one has text and a dot shape, never colour alone. */
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 13px;
+  border-radius: var(--radius-pill);
+  font-size: 14px;
   font-weight: 600;
-  background: #e2e8f0;
-  color: var(--text);
+  white-space: nowrap;
 }
 
-.status-ok {
-  background: var(--ok-bg);
-  color: var(--ok-text);
+.badge::before {
+  content: "";
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: currentColor;
 }
 
-.status-offline {
-  background: var(--err-bg);
-  color: var(--err-text);
+.badge--available {
+  background: var(--badge-available-bg);
+  color: var(--badge-available-fg);
+}
+
+.badge--out {
+  background: var(--badge-out-bg);
+  color: var(--badge-out-fg);
+}
+
+.badge--reference {
+  background: var(--badge-reference-bg);
+  color: var(--badge-reference-fg);
+}
+
+.badge--unavailable {
+  background: var(--badge-unavailable-bg);
+  color: var(--badge-unavailable-fg);
+}
+
+.badge--none {
+  background: var(--badge-none-bg);
+  color: var(--badge-none-fg);
+}
+
+/* Loading / empty / error */
+.state-loading {
+  display: grid;
+  gap: 16px;
+}
+
+.skeleton {
+  height: 104px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: linear-gradient(90deg, var(--surface) 25%, var(--skeleton-shine) 50%, var(--surface) 75%);
+  background-size: 200% 100%;
+  animation: shimmer 1.4s linear infinite;
+}
+
+@keyframes shimmer {
+  to {
+    background-position: -200% 0;
+  }
+}
+
+.state-box {
+  display: grid;
+  justify-items: start;
+  gap: 12px;
+  padding: 36px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--muted);
+}
+
+.state-box__title {
+  font-size: 24px;
+  color: var(--ink);
+}
+
+.state-box--error {
+  border-color: var(--error-border);
+  background: var(--error-bg);
+  color: var(--error-text);
+}
+
+.state-box--error .state-box__title {
+  color: var(--error-title);
+}
+
+/* Keep the header's scroll colour switch active so text stays legible when scrolled,
+   while disabling all motion and transitions elsewhere. */
+@media (prefers-reduced-motion: reduce) {
+  *:not(.site-header--over-hero),
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+@media (max-width: 720px) {
+  body {
+    font-size: 16px;
+  }
+
+  .wrap {
+    width: min(1240px, 100% - 32px);
+  }
+
+  .section__head--row {
+    grid-template-columns: 1fr;
+    justify-items: start;
+  }
+
+  .state-box {
+    padding: 24px;
+  }
 }

@@ -1,24 +1,23 @@
-import { useEffect, useState } from "react";
-import { apiRequest } from "./core/apiClient.js";
+import { Route, Routes } from "react-router";
+import PublicLayout from "./shared/layouts/PublicLayout.jsx";
+import HomePage from "./features/site/HomePage.jsx";
+import AboutPage from "./features/site/AboutPage.jsx";
+import ServicesPage from "./features/site/ServicesPage.jsx";
+import ContactPage from "./features/site/ContactPage.jsx";
+import NotFoundPage from "./features/site/NotFoundPage.jsx";
+import SearchPage from "./features/catalog/SearchPage.jsx";
 
 export default function App() {
-  const [apiStatus, setApiStatus] = useState("checking");
-
-  useEffect(() => {
-    apiRequest("/health")
-      .then((data) => setApiStatus(data.status || "ok"))
-      .catch(() => setApiStatus("offline"));
-  }, []);
-
   return (
-    <main className="container">
-      <header className="hero">
-        <h1>Hệ thống Quản lý Thư viện Số</h1>
-        <p>Nhóm 120 YÊN LÃNG — Cơ sở dữ liệu Web và Hệ thống thông tin</p>
-        <span className={`status-badge status-${apiStatus}`}>
-          Backend API: {apiStatus}
-        </span>
-      </header>
-    </main>
+    <Routes>
+      <Route element={<PublicLayout />}>
+        <Route index element={<HomePage />} />
+        <Route path="gioi-thieu" element={<AboutPage />} />
+        <Route path="dich-vu" element={<ServicesPage />} />
+        <Route path="tra-cuu" element={<SearchPage />} />
+        <Route path="lien-he" element={<ContactPage />} />
+        <Route path="*" element={<NotFoundPage />} />
+      </Route>
+    </Routes>
   );
 }
