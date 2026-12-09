@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Link, useNavigate, useSearchParams } from "react-router";
+import { Link, Navigate, useNavigate, useSearchParams } from "react-router";
 import { useAuth } from "../../core/auth/AuthContext.jsx";
 import { useLanguage } from "../../core/i18n/LanguageContext.jsx";
 import { useToast } from "../../shared/components/ToastContext.jsx";
@@ -8,7 +8,7 @@ import "./auth.css";
 
 export default function LoginPage() {
   const { t } = useLanguage();
-  const { login } = useAuth();
+  const { user, isAuthenticated, login } = useAuth();
   const { notify } = useToast();
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
@@ -17,6 +17,11 @@ export default function LoginPage() {
   const [errors, setErrors] = useState({});
   const [serverError, setServerError] = useState("");
   const [submitting, setSubmitting] = useState(false);
+
+  if (isAuthenticated) {
+    const dest = user?.must_change_password ? "/doi-mat-khau" : defaultLandingRoute(user);
+    return <Navigate to={dest} replace />;
+  }
 
   async function handleSubmit(event) {
     event.preventDefault();
@@ -29,10 +34,14 @@ export default function LoginPage() {
 
     setSubmitting(true);
     try {
-      const user = await login(form);
-      notify({ kind: "success", title: t("auth.login.successTitle"), message: user.full_name || user.email });
+      const loggedUser = await login(form);
+      notify({ kind: "success", title: t("auth.login.successTitle"), message: loggedUser.full_name || loggedUser.email });
+      if (loggedUser.must_change_password) {
+        navigate("/doi-mat-khau", { replace: true });
+        return;
+      }
       const nextPath = searchParams.get("next");
-      const safeNext = nextPath && nextPath.startsWith("/") && !nextPath.startsWith("//") ? nextPath : defaultLandingRoute(user);
+      const safeNext = nextPath && nextPath.startsWith("/") && !nextPath.startsWith("//") ? nextPath : defaultLandingRoute(loggedUser);
       navigate(safeNext, { replace: true });
     } catch (error) {
       if (error.status === 423) setServerError(t("auth.err.locked"));

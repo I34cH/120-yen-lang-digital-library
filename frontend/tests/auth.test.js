@@ -5,6 +5,7 @@ import {
   hasRole,
   isPendingReader,
   isStaffUser,
+  validateChangePasswordForm,
   validateLoginForm,
   validateRegisterForm,
 } from "../src/features/auth/authApi.js";
@@ -57,4 +58,31 @@ test("validateRegisterForm validates student code, email format and password mat
   assert.equal(bad.email, "auth.err.emailInvalid");
   assert.equal(bad.password, "auth.err.passwordMin");
   assert.equal(bad.confirm_password, "auth.err.passwordMismatch");
+});
+
+test("validateChangePasswordForm enforces non-empty current, length >= 8, distinctness and match", () => {
+  assert.deepEqual(
+    validateChangePasswordForm({
+      current_password: "OldPassword1",
+      new_password: "NewPassword2",
+      confirm_password: "NewPassword2",
+    }),
+    {}
+  );
+
+  const missingAndShort = validateChangePasswordForm({
+    current_password: "",
+    new_password: "123",
+    confirm_password: "456",
+  });
+  assert.equal(missingAndShort.current_password, "auth.err.currentPasswordRequired");
+  assert.equal(missingAndShort.new_password, "auth.err.passwordMin");
+  assert.equal(missingAndShort.confirm_password, "auth.err.passwordMismatch");
+
+  const sameAsOld = validateChangePasswordForm({
+    current_password: "SamePassword1",
+    new_password: "SamePassword1",
+    confirm_password: "SamePassword1",
+  });
+  assert.equal(sameAsOld.new_password, "auth.err.passwordSameAsOld");
 });

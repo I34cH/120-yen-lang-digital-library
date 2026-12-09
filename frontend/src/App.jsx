@@ -1,14 +1,18 @@
 import { Route, Routes } from "react-router";
 import BackofficeLayout from "./shared/layouts/BackofficeLayout.jsx";
 import PublicLayout from "./shared/layouts/PublicLayout.jsx";
+import ChangePasswordPage from "./features/auth/ChangePasswordPage.jsx";
 import LoginPage from "./features/auth/LoginPage.jsx";
 import ProtectedRoute from "./features/auth/ProtectedRoute.jsx";
 import RegisterPage from "./features/auth/RegisterPage.jsx";
 import { STAFF_ROLES } from "./features/auth/authApi.js";
 import BackofficeHomePage from "./features/backoffice/BackofficeHomePage.jsx";
+import DataQualityQueuePage from "./features/backoffice/DataQualityQueuePage.jsx";
+import ExcelImportPage from "./features/backoffice/ExcelImportPage.jsx";
 import CirculationDeskPage from "./features/borrowing/CirculationDeskPage.jsx";
 import DocumentDetailPage from "./features/catalog/DocumentDetailPage.jsx";
 import SearchPage from "./features/catalog/SearchPage.jsx";
+import ReaderPortalPage from "./features/reader/ReaderPortalPage.jsx";
 import ReportsPage from "./features/reports/ReportsPage.jsx";
 import AboutPage from "./features/site/AboutPage.jsx";
 import ContactPage from "./features/site/ContactPage.jsx";
@@ -28,6 +32,22 @@ export default function App() {
         <Route path="lien-he" element={<ContactPage />} />
         <Route path="dang-nhap" element={<LoginPage />} />
         <Route path="dang-ky" element={<RegisterPage />} />
+        <Route
+          path="doi-mat-khau"
+          element={
+            <ProtectedRoute>
+              <ChangePasswordPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="tai-khoan"
+          element={
+            <ProtectedRoute>
+              <ReaderPortalPage />
+            </ProtectedRoute>
+          }
+        />
         <Route path="*" element={<NotFoundPage />} />
       </Route>
 
@@ -45,8 +65,8 @@ export default function App() {
         <Route path="giu-cho" element={<BackofficeHomePage title="Giữ chỗ chờ lấy" />} />
         <Route path="phieu-phat" element={<BackofficeHomePage title="Phiếu phạt & thu tiền" />} />
         <Route path="tai-lieu" element={<BackofficeHomePage title="Quản lý tài liệu & bản sao" />} />
-        <Route path="chuan-hoa" element={<BackofficeHomePage title="Hàng đợi chuẩn hoá dữ liệu (L3)" />} />
-        <Route path="nhap-excel" element={<BackofficeHomePage title="Nhập danh mục từ Excel" />} />
+        <Route path="chuan-hoa" element={<DataQualityQueuePage />} />
+        <Route path="nhap-excel" element={<ExcelImportPage />} />
         <Route path="bao-cao" element={<ReportsPage />} />
         <Route
           path="quan-tri/*"

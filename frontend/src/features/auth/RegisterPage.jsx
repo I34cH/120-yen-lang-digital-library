@@ -1,9 +1,9 @@
 import { useState } from "react";
-import { Link } from "react-router";
+import { Link, Navigate } from "react-router";
 import { useAuth } from "../../core/auth/AuthContext.jsx";
 import { useLanguage } from "../../core/i18n/LanguageContext.jsx";
 import { useToast } from "../../shared/components/ToastContext.jsx";
-import { validateRegisterForm } from "./authApi.js";
+import { defaultLandingRoute, validateRegisterForm } from "./authApi.js";
 import "./auth.css";
 
 const EMPTY_FORM = {
@@ -16,7 +16,7 @@ const EMPTY_FORM = {
 
 export default function RegisterPage() {
   const { t } = useLanguage();
-  const { register } = useAuth();
+  const { user, isAuthenticated, register } = useAuth();
   const { notify } = useToast();
 
   const [form, setForm] = useState(EMPTY_FORM);
@@ -24,6 +24,10 @@ export default function RegisterPage() {
   const [serverError, setServerError] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [created, setCreated] = useState(false);
+
+  if (isAuthenticated) {
+    return <Navigate to={defaultLandingRoute(user)} replace />;
+  }
 
   async function handleSubmit(event) {
     event.preventDefault();

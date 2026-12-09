@@ -88,9 +88,13 @@ export default function PublicLayout() {
             <LanguageSwitch />
             {isAuthenticated ? (
               <>
-                {isStaff && (
+                {isStaff ? (
                   <Link className="hdr-auth-btn hdr-auth-btn--accent" to="/thu-thu">
                     {t("nav.backoffice")}
+                  </Link>
+                ) : (
+                  <Link className="hdr-auth-btn hdr-auth-btn--accent" to="/tai-khoan">
+                    {t("nav.account")}
                   </Link>
                 )}
                 <button type="button" className="hdr-auth-btn" onClick={logout} title={user?.full_name || user?.email}>

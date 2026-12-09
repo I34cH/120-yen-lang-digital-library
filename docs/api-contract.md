@@ -226,3 +226,13 @@ Quyền: Khách, Bạn đọc, Thủ thư, Admin (không cần đăng nhập). D
 - **`POST /api/v1/fines/{id}/payments`** — Ghi nhận thu tiền phạt tại quầy: `{ "amount": 50000, "method": "cash | transfer" }` (`201 Created` / `409` nếu thu vượt dư nợ).
 - **`GET /api/v1/reports/loans-summary` (S2)** — Query: `year`, `doc_type`, `faculty_id`. Response `200 OK`: `{ "items": [{ "month": "2026-12", "doc_type": "book", "faculty_name": "...", "loan_count": 42 }], "total_loans": 42, "faculties": [{ "id": 1, "name": "..." }] }`.
 - **`GET /api/v1/reports/overdue-debt` (S3)** — Query: `faculty_id`, `min_days_late`, `page`, `page_size`. Response `200 OK`: `{ "items": [{ "loan_item_id": 1, "card_no": "...", "reader_name": "...", "faculty_name": "...", "title": "...", "barcode": "...", "due_at": "2026-12-01", "days_overdue": 8, "reader_debt": 40000 }], "total": 12, "page": 1, "page_size": 10, "faculties": [...] }`.
+
+---
+
+### Đổi mật khẩu (M1), Trang của Bạn đọc (`/tai-khoan`) & Luồng L3 (M4)
+
+> **Trạng thái: đề xuất từ Frontend (nhánh `feat/fe-complete-scope`), chờ Backend duyệt.**
+
+- **`POST /api/v1/auth/change-password`** — `{ "current_password": "...", "new_password": "..." }` (`200 OK` / `400`).
+- **Bạn đọc (`/api/v1/reader/*`, Bearer token):** `GET /loans`, `POST /loan-items/{id}/renew`, `GET /reservations`, `DELETE /reservations/{id}`, `GET /fines`, `GET /bookmarks`, `DELETE /bookmarks/{title_id}`, `GET /purchase-requests`, `POST /purchase-requests`, `GET /notifications`, `POST /notifications/{id}/read`.
+- **Chuẩn hoá & Nhập Excel (L3 — Thủ thư/Admin):** `GET /api/v1/catalog/quality-queue`, `PATCH /api/v1/catalog/batch-update`, `POST /api/v1/catalog/titles/{id}/flags`, `POST /api/v1/catalog/imports` (`multipart/form-data`, field `file`, `<= 5 MB`).

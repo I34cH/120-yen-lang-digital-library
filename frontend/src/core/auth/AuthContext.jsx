@@ -1,11 +1,13 @@
-import { createContext, useContext, useEffect, useMemo, useState } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
 import {
+  changePasswordRequest,
   fetchCurrentUser,
   isPendingReader,
   isStaffUser,
   loginRequest,
   registerRequest,
 } from "../../features/auth/authApi.js";
+import { useToast } from "../../shared/components/ToastContext.jsx";
 
 const STORAGE_KEY = "lib.auth.token";
 const AuthContext = createContext(null);
@@ -28,9 +30,30 @@ function writeStoredToken(token) {
 }
 
 export function AuthProvider({ children }) {
+  const { notify } = useToast();
   const [token, setToken] = useState(readStoredToken);
   const [user, setUser] = useState(null);
   const [checking, setChecking] = useState(() => Boolean(readStoredToken()));
+
+  const logout = useCallback(() => {
+    writeStoredToken("");
+    setToken("");
+    setUser(null);
+  }, []);
+
+  // Global 401 handler: automatically ends session when JWT expires mid-session.
+  useEffect(() => {
+    const handleUnauthorized = () => {
+      logout();
+      notify({
+        kind: "warning",
+        title: "Phiên đăng nhập đã hết hạn",
+        message: "Vui lòng đăng nhập lại để tiếp tục thao tác.",
+      });
+    };
+    window.addEventListener("auth:unauthorized", handleUnauthorized);
+    return () => window.removeEventListener("auth:unauthorized", handleUnauthorized);
+  }, [logout, notify]);
 
   useEffect(() => {
     if (!token) {
@@ -74,10 +97,12 @@ export function AuthProvider({ children }) {
     return registerRequest(payload);
   }
 
-  function logout() {
-    writeStoredToken("");
-    setToken("");
-    setUser(null);
+  async function changePassword(payload) {
+    const res = await changePasswordRequest(payload, token);
+    if (user?.must_change_password) {
+      setUser({ ...user, must_change_password: false });
+    }
+    return res;
   }
 
   const value = useMemo(
@@ -90,9 +115,10 @@ export function AuthProvider({ children }) {
       isPending: isPendingReader(user),
       login,
       register,
+      changePassword,
       logout,
     }),
-    [token, user, checking]
+    [token, user, checking, logout]
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

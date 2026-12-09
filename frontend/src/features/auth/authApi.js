@@ -42,6 +42,17 @@ export function validateRegisterForm({ student_code, full_name, email, password,
   return errors;
 }
 
+export function validateChangePasswordForm({ current_password, new_password, confirm_password }) {
+  const errors = {};
+  const cur = String(current_password || "");
+  const next = String(new_password || "");
+  if (!cur) errors.current_password = "auth.err.currentPasswordRequired";
+  if (next.length < 8) errors.new_password = "auth.err.passwordMin";
+  else if (next === cur) errors.new_password = "auth.err.passwordSameAsOld";
+  if (next !== String(confirm_password || "")) errors.confirm_password = "auth.err.passwordMismatch";
+  return errors;
+}
+
 export function loginRequest({ identifier, password }, options) {
   return apiRequest("/api/v1/auth/login", {
     method: "POST",
@@ -65,4 +76,12 @@ export function registerRequest({ student_code, full_name, email, password }, op
 
 export function fetchCurrentUser(token, options) {
   return apiRequest("/api/v1/auth/me", { token, ...options });
+}
+
+export function changePasswordRequest({ current_password, new_password }, token) {
+  return apiRequest("/api/v1/auth/change-password", {
+    method: "POST",
+    token,
+    body: { current_password, new_password },
+  });
 }
