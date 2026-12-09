@@ -23,7 +23,7 @@ export default function ContactPage() {
       <section className="section">
         <div className="wrap contact">
           <div className="contact__card">
-            <h2 className="display display--small">{t("contact.info.title")}</h2>
+            <h2 className="display--small">{t("contact.info.title")}</h2>
             <dl className="contact__details">
               {details.map((item) => (
                 <div key={item.label}>
@@ -37,7 +37,7 @@ export default function ContactPage() {
           </div>
 
           <div>
-            <h2 className="display display--small">{t("contact.faq.title")}</h2>
+            <h2 className="cern-section-title">{t("contact.faq.title")}</h2>
             <dl className="faq">
               {QUESTIONS.map((item) => (
                 <div key={item}>

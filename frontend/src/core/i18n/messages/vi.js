@@ -1,6 +1,7 @@
 // Chữ trên giao diện, tiếng Việt. Thêm khoá ở đây thì thêm cả ở en.js (có test kiểm tra).
 export default {
-  brand: "Thư viện",
+  brand: "Danh mục Thư viện",
+  "brand.sub": "Hệ thống thư viện số · 120 Yên Lãng",
   skip: "Bỏ qua, tới nội dung chính",
 
   "nav.label": "Điều hướng chính",
@@ -31,10 +32,14 @@ export default {
   "docTypeDesc.proceedings": "Kỷ yếu hội thảo, hội nghị. Đọc tại phòng đọc.",
   "docTypeDesc.research_report": "Báo cáo nghiên cứu khoa học của sinh viên và giảng viên.",
 
-  "home.hero.title": "Tìm. Mượn. Đọc.",
+  "home.hero.title": "Danh mục Thư viện Số Học thuật",
   "home.hero.lead":
-    "Tra cứu sách, luận án, luận văn, khoá luận, kỷ yếu và báo cáo khoa học. Biết trước còn bao nhiêu bản và nằm ở kệ nào.",
-  "home.hero.browse": "Xem toàn bộ danh mục",
+    "Tra cứu sách giáo trình, luận án, luận văn, khoá luận, kỷ yếu và báo cáo khoa học. Kiểm tra trực tiếp số bản còn trên kệ và vị trí lưu trữ.",
+  "home.hero.browse": "Toàn bộ danh mục",
+  "home.quick.newest": "Mới bổ sung",
+  "home.quick.mostLoaned": "Mượn nhiều nhất",
+  "home.quick.available": "Đang còn bản",
+  "home.quick.collections": "6 loại tư liệu",
   "home.search.label": "Từ khoá",
   "home.search.placeholder": "Tên tài liệu, tác giả, ký hiệu kho…",
   "home.search.submit": "Tìm kiếm",
@@ -182,6 +187,8 @@ export default {
   "search.view": "Chế độ hiển thị",
   "search.view.grid": "Dạng lưới bìa",
   "search.view.list": "Dạng danh sách",
+  "search.guideLink": "Hướng dẫn & quy định mượn đọc",
+  "search.browseAll": "Hiển thị tất cả tài liệu",
   "role.supervisor": "GVHD",
   "role.editor": "Chủ biên",
 
@@ -205,7 +212,13 @@ export default {
   "notFound.home": "Về trang chủ",
 
   "footer.tagline": "Tư liệu của khoa, tra cứu ở một nơi.",
+  "footer.aboutCol": "Giới thiệu",
+  "footer.helpCol": "Bạn cần hỗ trợ?",
+  "footer.libraryCol": "Thư viện Khoa",
+  "footer.collectionsCol": "Danh mục tư liệu",
+  "footer.faq": "Câu hỏi thường gặp (F.A.Q.)",
+  "footer.rules": "Quy định mượn & giữ chỗ",
   "footer.explore": "Khám phá",
   "footer.contact": "Liên hệ",
-  "footer.credit": "Đồ án học phần Cơ sở dữ liệu Web và Hệ thống thông tin, nhóm 120 Yên Lãng.",
+  "footer.credit": "Đồ án học phần Cơ sở dữ liệu Web và Hệ thống thông tin — Nhóm 120 Yên Lãng.",
 };

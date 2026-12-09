@@ -14,15 +14,15 @@ export default function AboutPage() {
       <PageBand
         title={t("about.title")}
         lead={t("about.lead")}
-        image="/media/hero-1920.webp"
-        imageSrcSet="/media/hero-640.webp 640w, /media/hero-960.webp 960w, /media/hero-1920.webp 1920w"
-        imageWidth={1920}
-        imageHeight={1280}
+        image="/media/about.webp"
+        imageSrcSet="/media/about-640.webp 640w, /media/about.webp 1200w"
+        imageWidth={1200}
+        imageHeight={798}
       />
 
       <section className="section">
         <div className="wrap">
-          <h2 className="display">{t("about.mission.title")}</h2>
+          <h2 className="cern-section-title">{t("about.mission.title")}</h2>
           <ul className="missions">
             {MISSIONS.map((item) => (
               <li key={item}>
@@ -37,14 +37,14 @@ export default function AboutPage() {
       <section className="section section--mist">
         <div className="wrap split split--top">
           <div>
-            <h2 className="display">{t("about.types.title")}</h2>
+            <h2 className="cern-section-title">{t("about.types.title")}</h2>
             <p className="split__body">{t("about.types.lead")}</p>
             <div className="split__media">
               <img
                 className="split__image"
                 src="/media/collection.webp"
                 srcSet="/media/collection-640.webp 640w, /media/collection.webp 1200w"
-                sizes="(max-width: 960px) 100vw, 580px"
+                sizes="(max-width: 960px) 100vw, 560px"
                 width="1200"
                 height="800"
                 alt=""
@@ -77,7 +77,7 @@ export default function AboutPage() {
 
       <section className="section">
         <div className="wrap">
-          <h2 className="display">{t("about.who.title")}</h2>
+          <h2 className="cern-section-title">{t("about.who.title")}</h2>
           <div className="audiences">
             {AUDIENCES.map((who) => (
               <article key={who} className={`audience-card audience-card--${who}`}>

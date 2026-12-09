@@ -1,6 +1,7 @@
 // Interface text, English. Keys must match vi.js (a test checks this).
 export default {
-  brand: "Library",
+  brand: "Library Catalogue",
+  "brand.sub": "Faculty Digital Library · 120 Yên Lãng",
   skip: "Skip to main content",
 
   "nav.label": "Main navigation",
@@ -31,10 +32,14 @@ export default {
   "docTypeDesc.proceedings": "Conference and workshop proceedings. Read in the reading room.",
   "docTypeDesc.research_report": "Research reports by students and lecturers.",
 
-  "home.hero.title": "Find. Borrow. Read.",
+  "home.hero.title": "Academic Digital Library Catalogue",
   "home.hero.lead":
-    "Search books, dissertations, theses, proceedings and research reports. See how many copies are left and which shelf they are on.",
-  "home.hero.browse": "Browse the full catalogue",
+    "Search textbooks, dissertations, theses, proceedings and research reports. Check live copy availability and shelf locations.",
+  "home.hero.browse": "Full catalogue",
+  "home.quick.newest": "Recently added",
+  "home.quick.mostLoaned": "Most loaned",
+  "home.quick.available": "Available now",
+  "home.quick.collections": "6 material types",
   "home.search.label": "Keyword",
   "home.search.placeholder": "Title, author, call number…",
   "home.search.submit": "Search",
@@ -182,6 +187,8 @@ export default {
   "search.view": "Display mode",
   "search.view.grid": "Cover grid",
   "search.view.list": "List view",
+  "search.guideLink": "Borrowing rules & search guide",
+  "search.browseAll": "Browse all literature",
   "role.supervisor": "Supervisor",
   "role.editor": "Editor",
 
@@ -205,7 +212,13 @@ export default {
   "notFound.home": "Back to home",
 
   "footer.tagline": "The faculty's documents, searchable in one place.",
+  "footer.aboutCol": "About",
+  "footer.helpCol": "Need help?",
+  "footer.libraryCol": "Faculty Library",
+  "footer.collectionsCol": "Literature types",
+  "footer.faq": "Frequently asked questions (F.A.Q.)",
+  "footer.rules": "Borrowing & hold rules",
   "footer.explore": "Explore",
   "footer.contact": "Contact",
-  "footer.credit": "Course project for Web Databases and Information Systems, team 120 Yên Lãng.",
+  "footer.credit": "Course project for Web Databases and Information Systems — Team 120 Yên Lãng.",
 };
