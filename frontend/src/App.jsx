@@ -6,8 +6,10 @@ import ProtectedRoute from "./features/auth/ProtectedRoute.jsx";
 import RegisterPage from "./features/auth/RegisterPage.jsx";
 import { STAFF_ROLES } from "./features/auth/authApi.js";
 import BackofficeHomePage from "./features/backoffice/BackofficeHomePage.jsx";
+import CirculationDeskPage from "./features/borrowing/CirculationDeskPage.jsx";
 import DocumentDetailPage from "./features/catalog/DocumentDetailPage.jsx";
 import SearchPage from "./features/catalog/SearchPage.jsx";
+import ReportsPage from "./features/reports/ReportsPage.jsx";
 import AboutPage from "./features/site/AboutPage.jsx";
 import ContactPage from "./features/site/ContactPage.jsx";
 import HomePage from "./features/site/HomePage.jsx";
@@ -38,14 +40,14 @@ export default function App() {
         }
       >
         <Route index element={<BackofficeHomePage />} />
-        <Route path="luu-thong" element={<BackofficeHomePage title="Quầy lưu thông (L1 / L2)" />} />
+        <Route path="luu-thong" element={<CirculationDeskPage />} />
         <Route path="ban-doc" element={<BackofficeHomePage title="Quản lý bạn đọc & thẻ" />} />
         <Route path="giu-cho" element={<BackofficeHomePage title="Giữ chỗ chờ lấy" />} />
         <Route path="phieu-phat" element={<BackofficeHomePage title="Phiếu phạt & thu tiền" />} />
         <Route path="tai-lieu" element={<BackofficeHomePage title="Quản lý tài liệu & bản sao" />} />
         <Route path="chuan-hoa" element={<BackofficeHomePage title="Hàng đợi chuẩn hoá dữ liệu (L3)" />} />
         <Route path="nhap-excel" element={<BackofficeHomePage title="Nhập danh mục từ Excel" />} />
-        <Route path="bao-cao" element={<BackofficeHomePage title="Báo cáo thống kê (S2 · S3 · Q1)" />} />
+        <Route path="bao-cao" element={<ReportsPage />} />
         <Route
           path="quan-tri/*"
           element={

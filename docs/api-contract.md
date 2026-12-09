@@ -211,3 +211,18 @@ Quyền: Khách, Bạn đọc, Thủ thư, Admin (không cần đăng nhập). D
 - **`GET /api/v1/auth/me`** *(yêu cầu header `Authorization: Bearer <token>`)*
   - Response `200 OK`: `{ "id": 1, "email": "...", "full_name": "...", "role": "reader | librarian | admin", "reader_status": "pending | active | locked | closed | null" }`
   - Lỗi: `401` (token thiếu, hết hạn hoặc không hợp lệ).
+
+---
+
+### Quầy lưu thông (L1, L2 — M5, M7) & Báo cáo thống kê (S2, S3)
+
+> **Trạng thái: đề xuất từ Frontend (nhánh `feat/fe-circulation-reports`), chờ Backend và CSDL duyệt.** Toàn bộ yêu cầu header `Authorization: Bearer <token>` với vai trò `librarian` hoặc `admin`.
+
+- **`GET /api/v1/borrowing/readers/{card_no}`** — Tra cứu hồ sơ & điều kiện mượn của bạn đọc theo mã thẻ hoặc mã SV (`card_status`, `card_expiry`, `is_expired`, `overdue_count`, `debt_total`, `max_debt`, `active_loans_count`, `max_items`, `active_loans[]`, `unpaid_fines[]`). Lỗi: `404`.
+- **`POST /api/v1/borrowing/checkout` (L1 — 1 transaction)** — Request: `{ "card_no": "...", "barcodes": ["BC-001"], "loan_type": "home | in_library" }`. Response `201 Created`: `{ "loan_id": 10, "due_at": "2026-12-23", "items": [...] }`. Lỗi: **`409`** (tranh chấp bản sao cuối cùng vừa bị mượn / đang giữ cho người khác / đã mượn bản cùng đầu sách), `422` (thẻ không đủ điều kiện).
+- **`POST /api/v1/borrowing/return` (L2 — 1 transaction)** — Request: `{ "barcode": "BC-001", "condition": "normal | light_damage | heavy_damage" }`. Response `200 OK`: `{ "barcode": "...", "title": "...", "returned_at": "...", "days_late": 0, "fine_amount": 0, "next_copy_status": "available | on_hold | in_repair | withdrawn", "hold_assigned": false }`. Lỗi: `404` / `409`.
+- **`POST /api/v1/borrowing/loan-items/{id}/renew`** — Gia hạn 1 lượt mượn đang mở (`200 OK` / `409`).
+- **`POST /api/v1/borrowing/loan-items/{id}/report-lost`** — Ghi nhận báo mất bản sao đang mượn (`200 OK`).
+- **`POST /api/v1/fines/{id}/payments`** — Ghi nhận thu tiền phạt tại quầy: `{ "amount": 50000, "method": "cash | transfer" }` (`201 Created` / `409` nếu thu vượt dư nợ).
+- **`GET /api/v1/reports/loans-summary` (S2)** — Query: `year`, `doc_type`, `faculty_id`. Response `200 OK`: `{ "items": [{ "month": "2026-12", "doc_type": "book", "faculty_name": "...", "loan_count": 42 }], "total_loans": 42, "faculties": [{ "id": 1, "name": "..." }] }`.
+- **`GET /api/v1/reports/overdue-debt` (S3)** — Query: `faculty_id`, `min_days_late`, `page`, `page_size`. Response `200 OK`: `{ "items": [{ "loan_item_id": 1, "card_no": "...", "reader_name": "...", "faculty_name": "...", "title": "...", "barcode": "...", "due_at": "2026-12-01", "days_overdue": 8, "reader_debt": 40000 }], "total": 12, "page": 1, "page_size": 10, "faculties": [...] }`.
