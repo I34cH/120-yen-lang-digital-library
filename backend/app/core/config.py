@@ -18,6 +18,14 @@ class Settings:
         "CORS_ORIGINS",
         "http://localhost:5173,http://127.0.0.1:5173",
     )
+    jwt_secret: str = os.getenv("JWT_SECRET", "")
+    jwt_issuer: str = os.getenv("JWT_ISSUER", "digital-library")
+    jwt_audience: str = os.getenv("JWT_AUDIENCE", "digital-library-api")
+    storage_endpoint: str = os.getenv("STORAGE_ENDPOINT", "http://127.0.0.1:9000")
+    storage_access_key: str = os.getenv("STORAGE_ACCESS_KEY", "")
+    storage_secret_key: str = os.getenv("STORAGE_SECRET_KEY", "")
+    storage_bucket: str = os.getenv("STORAGE_BUCKET", "digital-library-files")
+    storage_region: str = os.getenv("STORAGE_REGION", "us-east-1")
 
     @property
     def cors_origins(self) -> list[str]:

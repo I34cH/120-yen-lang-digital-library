@@ -1,2 +1,6 @@
 -- Bản tổng hợp schema hiện tại của Hệ thống Quản lý Thư viện Số.
 -- Nguồn chạy chính thức nằm trong database/migrations/.
+-- PostgreSQL/psql entry point for rebuilding the current schema in an EMPTY database.
+-- \ir resolves paths relative to this file. Never include *_rollback.sql here.
+\ir migrations/001_init.sql
+\ir migrations/002_title_files.sql
