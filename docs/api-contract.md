@@ -105,3 +105,91 @@ Frontend đổi các số này thành 5 nhãn của spec mục 5.6, xét theo th
 | Mã | Khi nào |
 |---|---|
 | `422` | Tham số sai kiểu hoặc ngoài khoảng (ví dụ `year_from` không phải số) |
+
+---
+
+### `GET /api/v1/documents/{id}` – xem chi tiết tài liệu (M3, M9)
+
+> **Trạng thái: đề xuất từ Frontend (nhánh `feat/fe-document-detail`), chờ Backend và CSDL duyệt.** Trang Chi tiết tài liệu (`/tai-lieu/:id`) gọi endpoint theo cấu trúc dưới đây. Nếu Backend đổi tên trường, Frontend chỉ cần chỉnh `frontend/src/features/catalog/documentDetailApi.js` và các component hiển thị trong `frontend/src/features/catalog/`.
+
+Quyền: Khách, Bạn đọc, Thủ thư, Admin (không cần đăng nhập). Dữ liệu cá nhân của người đang mượn sách **không trả về** ở endpoint công khai này (chỉ trả về `due_at`).
+
+**Response `200 OK`**
+
+```json
+{
+  "id": 12,
+  "doc_type": "thesis",
+  "call_number": "LV.01",
+  "title": "Nghiên cứu tối ưu hoá truy vấn trên cơ sở dữ liệu quan hệ quy mô lớn",
+  "pub_year": 2024,
+  "pub_year_raw": "2024",
+  "publisher": "Khoa Toán - Cơ - Tin học",
+  "isbn": null,
+  "language": "Tiếng Việt",
+  "abstract": "Tóm tắt nội dung tài liệu…",
+  "degree_level": "Thạc sĩ",
+  "program_type": "Chính quy",
+  "cohort": "K28",
+  "survey_org": null,
+  "cover_url": null,
+  "categories": [
+    { "id": 3, "name": "Cơ sở dữ liệu" }
+  ],
+  "contributors": [
+    { "name": "Nguyễn Văn A", "role": "author" },
+    { "name": "PGS.TS. Trần Văn B", "role": "supervisor" }
+  ],
+  "availability": {
+    "total": 2,
+    "lend_total": 0,
+    "lend_available": 0,
+    "out_of_service": 0,
+    "earliest_due_at": null,
+    "waiting_count": 0,
+    "shelves": ["B1-11"]
+  },
+  "copies": [
+    {
+      "id": 101,
+      "barcode": "BC-000101",
+      "shelf": "B1-11",
+      "circulation_type": "reference",
+      "status": "available",
+      "due_at": null
+    }
+  ],
+  "files": [
+    {
+      "id": 55,
+      "kind": "toc",
+      "original_name": "muc-luc.pdf",
+      "mime_type": "application/pdf",
+      "file_size": 248320,
+      "access_level": "public",
+      "download_url": "/api/v1/documents/12/files/55/download"
+    },
+    {
+      "id": 56,
+      "kind": "full_text",
+      "original_name": "toan-van.pdf",
+      "mime_type": "application/pdf",
+      "file_size": 3401200,
+      "access_level": "member",
+      "download_url": "/api/v1/documents/12/files/56/download"
+    }
+  ]
+}
+```
+
+- `copies[].circulation_type`: `lend` | `reference` (theo M3b).
+- `copies[].status`: `available` | `on_loan` | `on_hold` | `in_repair` | `lost` | `withdrawn` (theo mục 5.1; bản `withdrawn` được loại khỏi thống kê sẵn có).
+- `files[].kind`: `cover` | `full_text` | `toc` | `abstract` (theo M3c).
+- `files[].access_level`: `public` | `member` (theo M3c; `download_url` luôn đi qua Backend để kiểm tra quyền và ghi `title_views`).
+
+**Lỗi**
+
+| Mã | Khi nào |
+|---|---|
+| `404` | Không tìm thấy đầu tài liệu ứng với `id` |
+| `422` | `id` không hợp lệ |

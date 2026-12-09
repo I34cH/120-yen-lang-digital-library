@@ -223,13 +223,17 @@ export default function SearchPage() {
 
                   return (
                     <li className={viewMode === "grid" ? "result-card" : "result"} key={item.id}>
-                      <DocumentCover item={item} typeLabel={typeLabel} />
+                      <Link className="result__cover-link" to={`/tai-lieu/${item.id}`} tabIndex={-1} aria-hidden="true">
+                        <DocumentCover item={item} typeLabel={typeLabel} />
+                      </Link>
                       <div className="result__info">
                         <div className="result__eyebrow">
                           <span className="result__doctype">{typeLabel}</span>
                           {item.call_number && <span className="result__pid">{item.call_number}</span>}
                         </div>
-                        <h2 className="result__title">{item.title}</h2>
+                        <h2 className="result__title">
+                          <Link to={`/tai-lieu/${item.id}`}>{item.title}</Link>
+                        </h2>
                         {contributorText && <p className="result__authors">{contributorText}</p>}
                         {item.pub_year && <p className="result__year tabular">{item.pub_year}</p>}
                         <AvailabilityBadge availability={item.availability} />

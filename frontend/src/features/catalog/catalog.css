@@ -536,12 +536,26 @@
   overflow-wrap: anywhere;
 }
 
+.result__cover-link {
+  display: block;
+  text-decoration: none;
+}
+
 .result__title {
   font-size: 18px;
   font-weight: 700;
   line-height: 1.32;
   color: var(--link);
   overflow-wrap: anywhere;
+}
+
+.result__title a {
+  color: inherit;
+  text-decoration: none;
+}
+
+.result__title a:hover {
+  text-decoration: underline;
 }
 
 .result__authors {
