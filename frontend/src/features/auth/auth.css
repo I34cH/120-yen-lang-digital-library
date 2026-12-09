@@ -1,0 +1,136 @@
+/* CERN Auth pages (Login & Register) + ProtectedRoute guard */
+
+.auth-shell {
+  padding-block: clamp(36px, 5vw, 64px);
+  background: var(--surface);
+  min-height: calc(100vh - var(--header-h) - 220px);
+}
+
+.auth-shell__inner {
+  display: flex;
+  justify-content: center;
+}
+
+.auth-card {
+  width: min(440px, 100%);
+  padding: 28px 28px 24px;
+  border: 1px solid var(--line-strong);
+  border-top: 2px solid var(--cern-orange);
+  border-radius: 0 0 var(--radius) var(--radius);
+  background: var(--paper);
+  display: grid;
+  gap: 18px;
+}
+
+.auth-card__head {
+  display: grid;
+  gap: 6px;
+}
+
+.auth-card__head h1 {
+  font-size: 22px;
+}
+
+.auth-card__head p {
+  font-size: 14px;
+  color: var(--text-soft);
+}
+
+.auth-form {
+  display: grid;
+  gap: 14px;
+}
+
+.form-field {
+  display: grid;
+  gap: 5px;
+}
+
+.form-field label {
+  font-size: 13.5px;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.form-field input {
+  width: 100%;
+  min-height: 40px;
+  padding: 0 12px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius);
+  background: var(--paper);
+  color: var(--ink);
+  font: 14.5px var(--font);
+}
+
+.form-field input[aria-invalid="true"] {
+  border-color: var(--error-title);
+}
+
+.form-field__error {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--error-title);
+}
+
+.auth-form__submit {
+  width: 100%;
+  margin-top: 4px;
+}
+
+.form-alert {
+  display: grid;
+  gap: 4px;
+  padding: 12px 14px;
+  border: 1px solid var(--line-strong);
+  border-left: 3px solid var(--cern-steel);
+  border-radius: var(--radius);
+  background: var(--cern-steel-soft);
+  font-size: 13.5px;
+  color: var(--ink);
+}
+
+.form-alert--error {
+  border-color: var(--error-border);
+  border-left-color: var(--error-title);
+  background: var(--error-bg);
+  color: var(--error-title);
+}
+
+.form-alert--success {
+  border-color: var(--badge-available-border);
+  border-left-color: var(--badge-available-fg);
+  background: var(--badge-available-bg);
+  color: var(--badge-available-fg);
+}
+
+.auth-success {
+  display: grid;
+  gap: 14px;
+}
+
+.auth-card__note {
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.auth-card__switch {
+  font-size: 14px;
+  color: var(--text-soft);
+}
+
+.auth-card__switch a {
+  font-weight: 700;
+}
+
+.auth-guard {
+  padding-block: 44px;
+  display: grid;
+  gap: 16px;
+}
+
+.auth-guard__back {
+  margin: 0;
+}

@@ -8,17 +8,18 @@ export function buildApiUrl(path, baseUrl = DEFAULT_BASE_URL) {
   return `${normalizedBase}${normalizedPath}`;
 }
 
-export async function apiRequest(path, { method = "GET", body, signal, headers = {} } = {}) {
+export async function apiRequest(path, { method = "GET", body, signal, headers = {}, token } = {}) {
   const url = buildApiUrl(path);
+  const mergedHeaders = { ...headers };
+  if (token) mergedHeaders.Authorization = `Bearer ${token}`;
+  if (body !== undefined) mergedHeaders["Content-Type"] = "application/json";
+
   let response;
   try {
     response = await fetch(url, {
       method,
       signal,
-      headers:
-        body === undefined
-          ? headers
-          : { "Content-Type": "application/json", ...headers },
+      headers: mergedHeaders,
       body: body === undefined ? undefined : JSON.stringify(body),
     });
   } catch (error) {

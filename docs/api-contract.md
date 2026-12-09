@@ -193,3 +193,21 @@ Quyền: Khách, Bạn đọc, Thủ thư, Admin (không cần đăng nhập). D
 |---|---|
 | `404` | Không tìm thấy đầu tài liệu ứng với `id` |
 | `422` | `id` không hợp lệ |
+
+---
+
+### `POST /api/v1/auth/login`, `POST /api/v1/auth/register`, `GET /api/v1/auth/me` (M1)
+
+> **Trạng thái: đề xuất từ Frontend (nhánh `feat/fe-auth-backoffice`), chờ Backend duyệt.** Dùng JWT Bearer token (`Authorization: Bearer <access_token>`).
+
+- **`POST /api/v1/auth/login`**
+  - Request: `{ "identifier": "email-hoac-ma-sv", "password": "..." }`
+  - Response `200 OK`: `{ "access_token": "<jwt>", "token_type": "bearer", "user": { "id": 1, "email": "...", "full_name": "...", "role": "reader | librarian | admin", "reader_status": "pending | active | locked | closed | null" } }`
+  - Lỗi: `401` (sai tài khoản/mật khẩu), `423` (khoá tạm 15 phút sau 5 lần sai liên tiếp), `422` (thiếu trường).
+- **`POST /api/v1/auth/register`** *(chỉ tạo tài khoản bạn đọc `role = reader`, `reader_status = pending`; không tự đăng ký vai trò nhân viên)*
+  - Request: `{ "student_code": "23001522", "full_name": "...", "email": "...", "password": "..." }`
+  - Response `201 Created`: `{ "user": { "id": 12, "email": "...", "full_name": "...", "role": "reader", "reader_status": "pending" } }`
+  - Lỗi: `409` (trùng mã SV hoặc email), `422` (dữ liệu không hợp lệ).
+- **`GET /api/v1/auth/me`** *(yêu cầu header `Authorization: Bearer <token>`)*
+  - Response `200 OK`: `{ "id": 1, "email": "...", "full_name": "...", "role": "reader | librarian | admin", "reader_status": "pending | active | locked | closed | null" }`
+  - Lỗi: `401` (token thiếu, hết hạn hoặc không hợp lệ).

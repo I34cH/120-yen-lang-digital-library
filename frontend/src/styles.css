@@ -606,6 +606,77 @@ a:hover {
   color: var(--error-title);
 }
 
+/* Shared Toast Notifications (CERN #notifications.compact) */
+.toast-stack {
+  position: fixed;
+  top: calc(var(--header-h) + 14px);
+  right: 16px;
+  z-index: 300;
+  display: grid;
+  gap: 10px;
+  width: min(360px, calc(100vw - 32px));
+}
+
+.toast {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 14px;
+  border: 1px solid var(--line-strong);
+  border-left: 3px solid var(--cern-steel);
+  border-radius: var(--radius);
+  background: var(--paper);
+  box-shadow: var(--shadow-md);
+  color: var(--ink);
+  font-size: 13.5px;
+}
+
+.toast--success {
+  border-color: var(--badge-available-border);
+  border-left-color: var(--badge-available-fg);
+  background: var(--badge-available-bg);
+  color: var(--badge-available-fg);
+}
+
+.toast--error {
+  border-color: var(--error-border);
+  border-left-color: var(--error-title);
+  background: var(--error-bg);
+  color: var(--error-title);
+}
+
+.toast--warning {
+  border-color: var(--badge-out-border);
+  border-left-color: var(--badge-out-fg);
+  background: var(--badge-out-bg);
+  color: var(--badge-out-fg);
+}
+
+.toast__body {
+  display: grid;
+  gap: 2px;
+}
+
+.toast__title {
+  font-size: 13.5px;
+}
+
+.toast__msg {
+  font-size: 13px;
+}
+
+.toast__close {
+  min-width: 26px;
+  min-height: 26px;
+  border: 0;
+  border-radius: var(--radius);
+  background: transparent;
+  color: inherit;
+  font: 700 18px/1 var(--font);
+  cursor: pointer;
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

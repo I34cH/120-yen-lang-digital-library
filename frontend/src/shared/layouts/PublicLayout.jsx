@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link, NavLink, Outlet, useLocation } from "react-router";
+import { useAuth } from "../../core/auth/AuthContext.jsx";
 import { useLanguage } from "../../core/i18n/LanguageContext.jsx";
 import { DOC_TYPES } from "../../features/catalog/docTypes.js";
 import { SITE_INFO } from "../../features/site/siteInfo.js";
@@ -22,6 +23,7 @@ const LINKS = [
 // - Two-tier 4-column footer (.footer-upper gradient + #2a2d34 .footer-lower)
 export default function PublicLayout() {
   const { t, lang } = useLanguage();
+  const { user, isAuthenticated, isStaff, isPending, logout } = useAuth();
   const { pathname } = useLocation();
   const [menuOpen, setMenuOpen] = useState(false);
 
@@ -84,11 +86,32 @@ export default function PublicLayout() {
           <div className="site-header__tools">
             <ThemeSwitch />
             <LanguageSwitch />
+            {isAuthenticated ? (
+              <>
+                {isStaff && (
+                  <Link className="hdr-auth-btn hdr-auth-btn--accent" to="/thu-thu">
+                    {t("nav.backoffice")}
+                  </Link>
+                )}
+                <button type="button" className="hdr-auth-btn" onClick={logout} title={user?.full_name || user?.email}>
+                  {t("nav.logout")}
+                </button>
+              </>
+            ) : (
+              <Link className="hdr-auth-btn" to="/dang-nhap">
+                {t("nav.login")}
+              </Link>
+            )}
           </div>
         </div>
       </header>
 
       <main id="main">
+        {isPending && (
+          <div className="pending-banner" role="status">
+            <div className="wrap">{t("auth.pendingBanner")}</div>
+          </div>
+        )}
         <Outlet />
       </main>
 
