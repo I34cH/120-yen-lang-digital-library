@@ -19,7 +19,20 @@ git config user.email "email-github@example.com"
 cp .env.example .env
 cp backend/.env.example backend/.env
 cp frontend/.env.example frontend/.env
+
+# 4. Cài thư viện
+python -m pip install -r backend/requirements-dev.txt
+cd frontend && npm ci && cd ..
 ```
+
+### Dữ liệu dùng chung (không có trong Git)
+
+File danh mục gốc `DANH MỤC TƯ LIỆU KHOA.xlsx` và các bộ file lớn (file số mẫu, dump…) **không commit**, để trên Google Drive của nhóm:
+
+- Link: <https://drive.google.com/drive/folders/1l3r50BtnhMEMO6EoCyuC2_chG5NKQKkM?usp=drive_link>
+- Chưa có quyền: bấm **Yêu cầu quyền truy cập** trên Drive, Bách (`I34cH`) duyệt.
+- Tải về và đặt đúng tên, đúng chỗ để script chạy được: `local/[Bản chuẩn] DANH MỤC TƯ LIỆU KHOA.xlsx` (thư mục `local/` đã ignore).
+- Không gửi link hoặc file ra ngoài nhóm: trong file có tên tác giả, người hướng dẫn thật.
 
 ---
 
@@ -45,7 +58,7 @@ cp frontend/.env.example frontend/.env
 | `feat/*`, `fix/*`, `db/*`, `docs/*`, `chore/*` | Không, xoá sau khi merge | – | – |
 | `hotfix/*` | Không | Tạo từ `main`, PR vào `main`, sau đó merge `main` ngược về `staging` và `develop` | Prod |
 
-**Không code/push trực tiếp lên `develop`, `staging`, `main`.** Ba nhánh này bật branch protection trên GitHub: bắt buộc PR, CI xanh, ít nhất 1 approve.
+**Không code/push trực tiếp lên `develop`, `staging`, `main`.** Ba nhánh này cần bật branch protection trên GitHub (chủ repo: **Settings → Branches**): bắt buộc PR, CI xanh, ít nhất 1 approve, cấm force-push. Khi chưa bật, GitHub không chặn — mọi người tự giữ luật.
 
 ### Mỗi môi trường = một bộ FE + BE + DB + Storage, KHÔNG phải mỗi thành phần một nhánh
 
@@ -68,7 +81,13 @@ Mỗi nhiệm vụ tạo **1 nhánh riêng** từ `develop` theo mẫu:
 
 ---
 
-## 3. Quy trình 6 bước cho mỗi nhiệm vụ
+## 3. Quy trình cho mỗi nhiệm vụ
+
+### Bước 0: Có Issue trước khi code
+- Mọi việc (tính năng, sửa lỗi, tài liệu, cấu hình) đều phải có **một GitHub Issue**: tab **Issues → New issue →** chọn mẫu *Feature Task* hoặc *Bug Report*.
+- Issue ghi: việc cần làm, phạm vi (DB/BE/FE), tiêu chí hoàn thành. Gán **Assignees** = người làm, thêm **Labels** (`enhancement`, `bug`, `documentation`).
+- Bắt đầu làm thì comment kế hoạch ngắn vào Issue (agent lên plan cũng dán vào đây). Thấy việc khác ngoài phạm vi → tạo Issue mới, không làm lẫn.
+- Tên nhánh nên kèm số Issue cho dễ tra: `feat/12-be-loan-checkout`.
 
 ### Bước 1: Chuyển về `develop` và kéo code mới nhất về máy
 ```bash
@@ -84,9 +103,9 @@ git checkout -b feat/catalog-search
 
 ### Bước 3: Code, chạy thử & chạy test
 - Sửa/viết code trong đúng module được giao (`backend/app/modules/...`, `frontend/src/features/...`, `database/migrations/...`).
-- Chạy test trước khi commit:
-  - Backend: `cd backend && pytest`
-  - Frontend: `cd frontend && npm test`
+- Chạy test trước khi commit (giống CI, chạy từ thư mục gốc repo):
+  - Backend: `python -m pytest backend/tests -q`
+  - Frontend: `cd frontend && npm test && npm run build`
 
 ### Bước 4: Kiểm tra file thay đổi & Commit
 ```bash
@@ -96,9 +115,11 @@ git status
 # Stage file muốn commit
 git add backend/app/modules/catalog backend/tests/test_catalog.py
 
-# Commit theo quy ước
-git commit -m "feat(catalog): add search endpoint by title and faculty"
+# Commit theo quy ước (xem mục 6)
+git commit -m "feat(be-catalog): add search endpoint by title and faculty" -m "Refs #12"
 ```
+- **Không dùng `git add .` / `git add -A`** khi chưa xem `git status`: dễ dính file nháp, file `.env`.
+- Mỗi commit một thay đổi có nghĩa (làm xong một bước, test chạy được). Không gom "sửa linh tinh" vào một commit lớn.
 
 ### Bước 5: Push nhánh lên GitHub
 ```bash
@@ -189,14 +210,47 @@ git merge origin/develop
 
 ## 6. Quy ước Commit Message
 
-Theo chuẩn Conventional Commits: `<type>(<scope>): <mô tả ngắn gọn>`
+Theo chuẩn Conventional Commits: `<type>(<scope>): <mô tả ngắn gọn>` — tiếng Anh hoặc tiếng Việt đều được, viết ở thể mệnh lệnh, không quá ~72 ký tự.
 
-- `feat(auth): add jwt login endpoint`
-- `fix(reader): handle missing pdf url`
-- `db(migrations): add 002_create_documents.sql`
-- `test(catalog): add unit tests for search filter`
+| `type` | Dùng khi |
+|---|---|
+| `feat` | Thêm tính năng |
+| `fix` | Sửa lỗi |
+| `db` | Migration, seed, script SQL |
+| `test` | Chỉ thêm/sửa test |
+| `docs` | Chỉ sửa tài liệu |
+| `refactor` | Đổi cấu trúc code, không đổi hành vi |
+| `chore` | Cấu hình, CI, dependency, Docker |
+
+**`scope`** cho biết phần nào của hệ thống: `be-<module>` (Backend), `fe-<feature>` (Frontend), `migrations`, `infra`, `ci`, `deps`, `readme`…
+
+- `feat(be-auth): add jwt login endpoint`
+- `feat(fe-catalog): add availability badge`
+- `fix(be-loans): lock last copy with SELECT ... FOR UPDATE`
+- `db(migrations): add 002_create_titles.sql`
+- `test(be-catalog): add unit tests for search filter`
 - `docs(readme): update local setup steps`
 - `chore(deps): add python-multipart to requirements`
+
+**Liên kết với Issue:**
+- Trong commit: thêm dòng `Refs #<số>` ở thân commit (lệnh `-m` thứ hai) để Issue hiện lịch sử commit.
+- Trong mô tả PR: ghi `Closes #<số>` → merge PR là Issue tự đóng.
+- Commit có AI hỗ trợ: vẫn phải hiểu và giải thích được; ghi phạm vi vào `AI_USAGE.md` trong cùng PR.
+
+---
+
+## 6b. Quản lý công việc trên GitHub
+
+| Ở đâu | Dùng để |
+|---|---|
+| **Issues** | Danh sách việc. Mỗi Issue: 1 người phụ trách, tiêu chí hoàn thành. Lọc việc của mình: `is:open assignee:@me` |
+| **Pull requests** | Kết quả của Issue. Review, CI, thảo luận code |
+| **Labels** | `enhancement`, `bug`, `documentation`, `question`… |
+| **README – Bảng phân công** | Cập nhật cột *Minh chứng* bằng link PR/Issue (môn học yêu cầu) |
+
+- Trạng thái một việc: Issue **mở, chưa assign** = chưa ai nhận · **có assignee** = đang làm · **có PR liên kết** = chờ review · **đóng** = đã merge.
+- Mỗi tuần (hoặc trước buổi họp), Trưởng nhóm lọc Issue mở, nhắc việc trễ, gom việc đã merge để lên `staging`.
+- Bị chặn (chờ API, chờ schema của bạn khác): comment trong Issue và tag người liên quan, đừng chỉ nhắn riêng — để lại dấu vết cho báo cáo.
 
 ---
 
