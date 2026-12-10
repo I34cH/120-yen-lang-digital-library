@@ -1,68 +1,67 @@
-/* Search page: CERN-inspired catalogue toolbar, book-cover grid & list views, theme-aware filters. */
+/* CERN Library Catalogue LiteratureSearch styles (react-invenio-app-ils):
+   - Full-width #ebedf1 .literature-search-band with #c6c4d0 bottom border
+   - 3:13 desktop split (240px flat square-cornered uppercase facets + results column)
+   - CERN .ui.divided.items list rows (.pid-field top-right, discrete uppercase doc-type)
+   - CERN .fs-book-card cover grid with aligned bottom availability row */
 
-.search-form {
+.literature-search-band {
+  background: var(--surface);
+  border-bottom: 1px solid var(--line-strong);
+  box-shadow: var(--shadow-search-band);
+  padding: 26px 0 18px;
+}
+
+.literature-search-band__inner {
+  display: grid;
+  gap: 10px;
+  max-width: 920px;
+}
+
+.literature-search-band__links {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 8px;
-  max-width: 860px;
-  margin-top: 6px;
-  padding: 6px 6px 6px 18px;
-  border: 1px solid var(--line-strong);
-  border-radius: var(--radius-pill);
-  background: var(--paper);
-  box-shadow: var(--shadow-sm);
-  transition:
-    border-color 0.2s ease,
-    box-shadow 0.2s ease;
+  justify-content: space-between;
+  gap: 8px 18px;
+  font-size: 13px;
 }
 
-.search-form:focus-within {
-  border-color: var(--accent);
-  outline: 3px solid var(--accent);
-  outline-offset: 2px;
+.literature-search-band__links a {
+  color: var(--link);
+  text-decoration: none;
+  font-weight: 600;
 }
 
-.search-form__icon {
-  width: 20px;
-  height: 20px;
-  color: var(--muted);
-  flex-shrink: 0;
+.literature-search-band__links a:hover {
+  text-decoration: underline;
 }
 
-.search-form input {
-  flex: 1;
-  min-width: 0;
-  min-height: 44px;
-  padding: 0 8px;
+.link-btn {
+  padding: 0;
   border: 0;
-  border-radius: var(--radius-pill);
   background: transparent;
-  color: var(--ink);
-  font: 16px var(--font);
+  color: var(--cern-orange);
+  font: 700 13px var(--font);
+  cursor: pointer;
 }
 
-.search-form input::placeholder {
-  color: var(--muted);
+.link-btn:hover {
+  text-decoration: underline;
 }
 
-/* Single outer ring via :focus-within; transparent outline keeps forced-colors mode accessible. */
-.search-form input:focus,
-.search-form input:focus-visible {
-  outline: 2px solid transparent;
-}
-
+/* 3:13 CERN Search Layout (LiteratureSearch.js: width=3 aggregations + width=13 results) */
 .catalog {
   display: grid;
-  grid-template-columns: 264px minmax(0, 1fr);
-  gap: clamp(24px, 3.8vw, 48px);
+  grid-template-columns: 240px minmax(0, 1fr);
+  gap: clamp(24px, 3.2vw, 38px);
   align-items: start;
-  padding-block: clamp(24px, 3.5vw, 40px) clamp(64px, 8vw, 112px);
+  padding-block: 28px clamp(56px, 7vw, 88px);
 }
 
-/* ---------- Filters rail ---------- */
+/* ---------- Left Facet Aggregations (.search-aggregations in card.overrides) ---------- */
 .filters {
   position: sticky;
-  top: calc(var(--header-h) + 20px);
+  top: calc(var(--header-h) + 18px);
 }
 
 .filters .filters__toggle {
@@ -70,124 +69,114 @@
 }
 
 .filters__panel {
-  padding: 22px 20px;
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
+  display: grid;
+  gap: 20px;
+}
+
+.facet-card {
+  padding: 0 0 18px;
+  border-bottom: 1px solid var(--line);
+  border-radius: var(--radius-media);
+}
+
+.facet-card fieldset {
+  display: grid;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.facet-card__header {
+  width: 100%;
+  margin-bottom: 10px;
+  padding: 0 0 8px;
+  border-bottom: 1px solid var(--line);
+  color: var(--ink);
+  font-size: 12.5px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
+/* site.overrides line 270: .search-aggregations label { font-weight: normal; } */
+.facet-option {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-height: 34px;
+  padding: 4px 8px;
+  margin-inline: -8px;
+  border-left: 2px solid transparent;
+  border-radius: 0 var(--radius) var(--radius) 0;
+  color: var(--text);
+  font-size: 14px;
+  font-weight: 400;
+  cursor: pointer;
+  transition: background-color 0.14s ease;
+}
+
+.facet-option:hover {
   background: var(--surface);
 }
 
-.filters__heading {
-  margin-bottom: 18px;
-  padding-bottom: 14px;
-  border-bottom: 1px solid var(--line);
+.facet-option.is-checked {
+  border-left-color: var(--cern-orange);
+  background: var(--surface);
   color: var(--ink);
-  font-size: 16px;
-  font-weight: 600;
-  letter-spacing: -0.01em;
+  font-weight: 700;
 }
 
-.filters fieldset {
-  display: grid;
-  gap: 2px;
-  margin: 0 0 20px;
-  padding: 0 0 20px;
-  border: 0;
-  border-bottom: 1px solid var(--line);
-}
-
-.filters fieldset:last-child {
-  margin-bottom: 0;
-  padding-bottom: 0;
-  border-bottom: 0;
-}
-
-.filters legend {
-  margin-bottom: 10px;
-  padding: 0;
-  color: var(--muted);
-  font-size: 14px;
-  font-weight: 600;
-}
-
-.filters label {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  min-height: 44px;
-  padding: 0 10px;
-  margin-inline: -10px;
-  border-radius: var(--radius);
-  color: var(--ink);
-  font-size: 15px;
-  cursor: pointer;
-  transition: background-color 0.15s ease;
-}
-
-.filters label:hover {
-  background: var(--surface-strong);
-}
-
-.filters label.is-checked {
-  background: var(--accent-soft);
-  color: var(--accent);
-  font-weight: 600;
-}
-
-.filters input[type="radio"],
-.filters input[type="checkbox"] {
-  width: 18px;
-  height: 18px;
+.facet-option input[type="radio"],
+.facet-option input[type="checkbox"] {
+  width: 15px;
+  height: 15px;
   margin: 0;
-  accent-color: var(--accent-btn);
+  accent-color: var(--cern-orange);
   flex-shrink: 0;
 }
 
 .filters__years {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 10px;
-  margin-bottom: 12px;
+  gap: 8px;
+  margin-bottom: 10px;
 }
 
-.filters__years label {
+.filters__year-field {
   display: grid;
   gap: 4px;
-  margin-inline: 0;
-  padding: 0;
   color: var(--muted);
-  font-size: 13px;
+  font-size: 12px;
   font-weight: 600;
 }
 
-.filters__years label:hover {
-  background: transparent;
-}
-
-.filters__years input {
+.filters__year-field input {
   width: 100%;
-  min-height: 44px;
-  padding: 0 12px;
+  min-height: 36px;
+  padding: 0 10px;
   border: 1px solid var(--line-strong);
   border-radius: var(--radius);
   background: var(--paper);
   color: var(--ink);
-  font: 15px var(--font);
+  font: 14px var(--font);
   font-variant-numeric: tabular-nums;
 }
 
 .filters__apply {
   width: 100%;
+  min-height: 36px;
 }
 
-/* ---------- Results toolbar (CERN-inspired: view toggle + count badge + numbered pager + sort) ---------- */
+/* ---------- Results Controls Toolbar (.search-controls in grid.overrides) ---------- */
 .results__bar {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 12px 16px;
-  padding-bottom: 18px;
-  margin-bottom: 20px;
+  padding-bottom: 14px;
+  margin-bottom: 16px;
   border-bottom: 1px solid var(--line);
 }
 
@@ -195,56 +184,59 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 14px;
+  gap: 12px;
 }
 
 .view-switch {
   display: inline-flex;
-  padding: 2px;
   border: 1px solid var(--line-strong);
   border-radius: var(--radius);
-  background: var(--surface);
+  background: var(--paper);
+  overflow: hidden;
 }
 
 .view-switch button {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-width: 44px;
-  min-height: 44px;
+  min-width: 38px;
+  min-height: 36px;
   border: 0;
-  border-radius: var(--radius);
+  border-right: 1px solid var(--line);
   background: transparent;
   color: var(--muted);
   cursor: pointer;
   transition:
-    background-color 0.2s ease,
-    color 0.2s ease,
-    box-shadow 0.2s ease;
+    background-color 0.15s ease,
+    color 0.15s ease;
+}
+
+.view-switch button:last-child {
+  border-right: 0;
 }
 
 .view-switch button:hover:not([aria-pressed="true"]) {
+  background: var(--surface);
   color: var(--ink);
 }
 
 .view-switch button[aria-pressed="true"] {
-  background: var(--paper);
-  color: var(--accent);
-  box-shadow: var(--shadow-sm);
+  background: var(--header-bg);
+  color: #ffffff;
 }
 
 .view-switch svg {
-  width: 18px;
-  height: 18px;
+  width: 16px;
+  height: 16px;
 }
 
 .results__count {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
-  font-size: 15px;
+  gap: 7px;
+  font-size: 14px;
   font-weight: 600;
-  color: var(--muted);
+  color: var(--text-soft);
   font-variant-numeric: tabular-nums;
 }
 
@@ -252,42 +244,43 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-height: 28px;
-  padding: 0 10px;
+  min-height: 24px;
+  padding: 0 8px;
   border-radius: var(--radius);
-  background: var(--accent-btn);
-  color: var(--on-accent);
-  font-size: 14px;
-  font-weight: 600;
+  background: var(--cern-orange);
+  color: #ffffff;
+  font-size: 13px;
+  font-weight: 700;
 }
 
 .results__sort {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
   color: var(--muted);
-  font-size: 15px;
+  font-size: 13.5px;
+  font-weight: 600;
 }
 
 .results__sort select {
-  min-height: 44px;
-  padding: 0 38px 0 16px;
+  min-height: 36px;
+  padding: 0 34px 0 12px;
   border: 1px solid var(--line-strong);
   border-radius: var(--radius);
-  background: var(--paper) var(--select-chevron) no-repeat right 12px center;
+  background: var(--paper) var(--select-chevron) no-repeat right 10px center;
   appearance: none;
   color: var(--ink);
-  font: 600 15px var(--font);
+  font: 600 13.5px var(--font);
   cursor: pointer;
 }
 
-/* ---------- Active filter chips ---------- */
+/* ---------- Active Filter Labels (.ui.label.highlighted in label.overrides) ---------- */
 .chips {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 8px;
-  margin: 0 0 22px;
+  margin: 0 0 18px;
   padding: 0;
   list-style: none;
 }
@@ -296,24 +289,28 @@
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  padding: 2px 4px 2px 14px;
-  border: 1px solid var(--accent-line);
-  border-radius: 999px;
-  background: var(--accent-soft);
-  color: var(--accent);
-  font-size: 14px;
-  font-weight: 600;
+  padding: 2px 4px 2px 10px;
+  border: 1px solid var(--cern-orange);
+  border-radius: var(--radius);
+  background: var(--paper);
+  color: var(--cern-orange);
+  font-size: 13px;
+  font-weight: 700;
 }
 
 .chips button {
-  min-width: 44px;
-  min-height: 44px;
+  min-width: 28px;
+  min-height: 28px;
   border: 0;
-  border-radius: 999px;
+  border-radius: 2px;
   background: transparent;
-  color: var(--accent);
-  font: 20px var(--font);
+  color: var(--cern-orange);
+  font: 700 16px/1 var(--font);
   cursor: pointer;
+}
+
+.chips button:hover {
+  background: var(--surface);
 }
 
 .chips .chips__clear {
@@ -323,14 +320,14 @@
 }
 
 .chips .chips__clear button {
-  padding: 0 10px;
+  padding: 0 8px;
   color: var(--link);
-  font-size: 14px;
+  font-size: 13px;
   font-weight: 600;
   text-decoration: underline;
 }
 
-/* ---------- Minimalist architectural book cover (CERN-inspired) ---------- */
+/* ---------- Architectural Book Cover (0px sharp corners + CERN ground shadow) ---------- */
 .doc-cover {
   position: relative;
   display: grid;
@@ -338,14 +335,11 @@
   width: 100%;
   aspect-ratio: 3 / 4;
   overflow: hidden;
-  border: 1px solid var(--cover-border, var(--line));
-  border-radius: var(--radius);
+  border: 1px solid var(--cover-border, var(--line-strong));
+  border-radius: var(--radius-media);
   background: var(--cover-bg, var(--cover-book-bg));
   color: var(--cover-ink, var(--cover-book-ink));
   box-shadow: var(--cover-shadow);
-  transition:
-    translate 0.25s var(--ease),
-    box-shadow 0.25s var(--ease);
 }
 
 .doc-cover--image {
@@ -367,51 +361,57 @@
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  padding: 14px 14px 14px 12px;
+  padding: 12px 11px;
   text-align: left;
 }
 
 .doc-cover__type {
-  font-size: 12px;
-  font-weight: 600;
+  font-size: 11px;
+  font-weight: 700;
   line-height: 1.25;
+  text-transform: uppercase;
   color: var(--cover-ink);
 }
 
 .doc-cover__lines {
   display: grid;
-  gap: 6px;
+  gap: 5px;
   margin-block: auto;
-  padding-block: 10px;
+  padding-block: 8px;
 }
 
 .doc-cover__lines span {
   display: block;
-  height: 6px;
-  border-radius: 999px;
+  height: 5px;
   background: var(--cover-line, var(--cover-book-line));
 }
 
 .doc-cover__lines span:last-child {
-  width: 68%;
+  width: 66%;
 }
 
 .doc-cover__foot {
   display: flex;
   align-items: baseline;
   justify-content: space-between;
-  gap: 6px;
-  font-size: 12px;
-  font-weight: 600;
+  gap: 4px;
+  font-size: 11px;
+  font-weight: 700;
   font-variant-numeric: tabular-nums;
   color: var(--cover-ink);
 }
 
-.doc-cover__year {
-  opacity: 0.78;
+.doc-cover__code {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
-/* Theme-driven palette per document type (values defined in styles.css) */
+.doc-cover__year {
+  opacity: 0.78;
+  flex-shrink: 0;
+}
+
 .doc-cover--book {
   --cover-bg: var(--cover-book-bg);
   --cover-spine: var(--cover-book-spine);
@@ -460,69 +460,7 @@
   --cover-line: var(--cover-report-line);
 }
 
-/* ---------- Grid view (CERN book-cover cards) ---------- */
-.result-grid {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 20px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.result-card {
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-  padding: 20px;
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
-  background: var(--paper);
-  transition:
-    background-color 0.2s ease,
-    border-color 0.2s ease,
-    box-shadow 0.25s var(--ease);
-}
-
-.result-card:hover {
-  background: var(--surface);
-  border-color: var(--line-strong);
-  box-shadow: var(--shadow-md);
-}
-
-.result-card .doc-cover {
-  max-width: 148px;
-  margin-inline: auto;
-}
-
-.result-card:hover .doc-cover {
-  translate: 0 -2px;
-  box-shadow: var(--cover-shadow-hover);
-}
-
-.result-card .result__info {
-  display: flex;
-  flex-direction: column;
-  flex: 1;
-  gap: 8px;
-}
-
-.result-card .result__title {
-  font-size: 18px;
-  line-height: 1.3;
-}
-
-.result-card .result__meta {
-  font-size: 14px;
-  line-height: 1.5;
-}
-
-.result-card .availability {
-  margin-top: auto;
-  padding-top: 8px;
-}
-
-/* ---------- List view (compact horizontal rows with thumbnail cover) ---------- */
+/* ---------- List View (.ui.divided.items in item.overrides — Default CERN View) ---------- */
 .result-list {
   margin: 0;
   padding: 0;
@@ -532,12 +470,12 @@
 
 .result {
   display: grid;
-  grid-template-columns: 76px minmax(0, 1fr);
-  gap: 20px;
+  grid-template-columns: 88px minmax(0, 1fr);
+  gap: 18px;
   align-items: start;
-  padding: 22px 16px;
+  padding: 18px 12px;
   border-bottom: 1px solid var(--line);
-  transition: background-color 0.2s ease;
+  transition: background-color 0.14s ease;
 }
 
 .result:hover {
@@ -545,7 +483,7 @@
 }
 
 .result .doc-cover {
-  width: 76px;
+  width: 88px;
 }
 
 .result .doc-cover__body {
@@ -568,45 +506,145 @@
 
 .result__info {
   display: grid;
-  gap: 6px;
+  gap: 5px;
+  min-width: 0;
+}
+
+.result__eyebrow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px 12px;
+}
+
+.result__doctype {
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+/* CERN .pid-field in item.overrides */
+.result__pid {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+
+.result__cover-link {
+  display: block;
+  text-decoration: none;
 }
 
 .result__title {
-  font-size: clamp(19px, 2vw, 23px);
-  line-height: 1.25;
-  color: var(--ink);
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 1.32;
+  color: var(--link);
+  overflow-wrap: anywhere;
 }
 
-.result__meta {
+.result__title a {
+  color: inherit;
+  text-decoration: none;
+}
+
+.result__title a:hover {
+  text-decoration: underline;
+}
+
+.result__authors {
+  color: var(--text);
+  font-size: 14px;
+  line-height: 1.45;
+}
+
+.result__year {
   color: var(--muted);
-  font-size: 15px;
+  font-size: 13.5px;
+}
+
+/* ---------- Grid View (.ui.card.fs-book-card in card.overrides) ---------- */
+.result-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 18px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.result-card {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 18px 16px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--paper);
+  transition:
+    border-color 0.15s ease,
+    box-shadow 0.18s ease;
+}
+
+.result-card:hover {
+  border-color: var(--cern-orange);
+  box-shadow: var(--shadow-md);
+}
+
+.result-card .doc-cover {
+  max-width: 136px;
+  margin-inline: auto;
+}
+
+.result-card .result__info {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  gap: 6px;
+}
+
+.result-card .result__title {
+  font-size: 16px;
+  line-height: 1.34;
+}
+
+.result-card .availability {
+  margin-top: auto;
+  padding-top: 8px;
 }
 
 .availability {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 6px 12px;
+  gap: 6px 10px;
   margin-top: 4px;
   color: var(--muted);
-  font-size: 14px;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
 }
 
-/* ---------- Numbered pagination (CERN-style) ---------- */
+/* ---------- Numbered Pagination (.search-footer-pagination) ---------- */
 .results__footer {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 16px;
-  margin-top: 32px;
-  padding-top: 20px;
+  gap: 14px;
+  margin-top: 26px;
+  padding-top: 18px;
   border-top: 1px solid var(--line);
 }
 
 .results__page-label {
   color: var(--muted);
-  font-size: 14px;
+  font-size: 13.5px;
   font-weight: 600;
   font-variant-numeric: tabular-nums;
 }
@@ -623,31 +661,31 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-width: 44px;
-  min-height: 44px;
-  padding: 0 10px;
-  border: 1px solid var(--line);
+  min-width: 36px;
+  min-height: 36px;
+  padding: 0 9px;
+  border: 1px solid var(--line-strong);
   border-radius: var(--radius);
   background: var(--paper);
   color: var(--ink);
-  font: 600 14px var(--font);
+  font: 700 13.5px var(--font);
   cursor: pointer;
   transition:
-    background-color 0.2s ease,
-    border-color 0.2s ease,
-    color 0.2s ease;
+    background-color 0.14s ease,
+    border-color 0.14s ease,
+    color 0.14s ease;
 }
 
 .pager__btn:hover:not(:disabled),
 .pager__num:hover:not([aria-current="page"]) {
   background: var(--surface);
-  border-color: var(--line-strong);
+  border-color: var(--muted);
 }
 
 .pager__num[aria-current="page"] {
-  background: var(--accent-btn);
-  border-color: var(--accent-btn);
-  color: var(--on-accent);
+  background: var(--cern-orange);
+  border-color: var(--cern-orange);
+  color: #ffffff;
 }
 
 .pager__btn:disabled {
@@ -656,18 +694,19 @@
 }
 
 .pager__btn svg {
-  width: 18px;
-  height: 18px;
+  width: 16px;
+  height: 16px;
 }
 
 .pager__dots {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-width: 28px;
+  min-width: 24px;
   color: var(--muted);
 }
 
+/* ---------- Responsive Breakpoints ---------- */
 @media (max-width: 1120px) {
   .result-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -681,6 +720,7 @@
 @media (max-width: 900px) {
   .catalog {
     grid-template-columns: 1fr;
+    gap: 18px;
   }
 
   .filters {
@@ -691,50 +731,33 @@
     display: inline-flex;
   }
 
-  .filters__heading {
-    display: none;
-  }
-
   .filters__panel {
     display: none;
-    margin-top: 14px;
+    margin-top: 12px;
+    padding: 16px;
+    border: 1px solid var(--line-strong);
+    border-top: 2px solid var(--cern-orange);
+    background: var(--surface);
   }
 
   .filters__panel.is-open {
-    display: block;
+    display: grid;
   }
 }
 
 @media (max-width: 560px) {
-  .search-form {
-    flex-direction: column;
-    align-items: stretch;
-    padding: 6px;
-    border-radius: var(--radius);
-  }
-
-  .search-form__icon {
-    display: none;
-  }
-
-  .search-form input {
-    min-height: 44px;
-    padding-inline: 10px;
-    border-radius: var(--radius);
-  }
-
   .result-grid {
     grid-template-columns: 1fr;
   }
 
   .result {
-    grid-template-columns: 64px minmax(0, 1fr);
-    gap: 14px;
-    padding: 18px 8px;
+    grid-template-columns: 68px minmax(0, 1fr);
+    gap: 12px;
+    padding: 16px 6px;
   }
 
   .result .doc-cover {
-    width: 64px;
+    width: 68px;
   }
 
   .results__footer {

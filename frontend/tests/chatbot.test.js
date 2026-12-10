@@ -1,0 +1,45 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {
+  MAX_CHAT_LENGTH,
+  MAX_HISTORY_TURNS,
+  normalizeChatReply,
+  trimChatHistory,
+  validateChatQuestion,
+} from "../src/features/chatbot/chatbotApi.js";
+
+test("validateChatQuestion enforces non-empty text and max length", () => {
+  assert.equal(validateChatQuestion("Tìm giáo trình CSDL"), "");
+  assert.equal(validateChatQuestion("   "), "chat.err.empty");
+  assert.equal(validateChatQuestion("a".repeat(MAX_CHAT_LENGTH + 1)), "chat.err.tooLong");
+});
+
+test("trimChatHistory drops error items and keeps only the latest turns", () => {
+  const raw = [
+    { role: "error", text: "timeout" },
+    ...Array.from({ length: 10 }, (_, idx) => ({
+      role: idx % 2 === 0 ? "user" : "assistant",
+      text: `msg-${idx}`,
+    })),
+  ];
+  const trimmed = trimChatHistory(raw);
+  assert.equal(trimmed.length, MAX_HISTORY_TURNS);
+  assert.equal(trimmed[0].content, "msg-4");
+  assert.equal(trimmed[trimmed.length - 1].content, "msg-9");
+});
+
+test("normalizeChatReply extracts answer and valid source citations, rejecting empty answers", () => {
+  const reply = normalizeChatReply({
+    answer: "Thư viện có 2 tài liệu phù hợp.",
+    sources: [
+      { id: 12, title: "Cơ sở dữ liệu", call_number: "S-TV.012" },
+      null,
+      { id: null, title: "Quy chế mượn trả" },
+    ],
+  });
+  assert.equal(reply.answer, "Thư viện có 2 tài liệu phù hợp.");
+  assert.equal(reply.sources.length, 2);
+  assert.equal(reply.sources[0].call_number, "S-TV.012");
+
+  assert.throws(() => normalizeChatReply({ answer: "   " }), /không hợp lệ/i);
+});

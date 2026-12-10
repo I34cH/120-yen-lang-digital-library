@@ -1,192 +1,264 @@
-/* Global styles: light and dark colour tokens, typography, buttons, badges, and shared states.
-   Page-specific rules live next to each feature (layout.css, site.css, catalog.css). */
+/* Global styles: CERN Library Catalogue (cds-ils / react-invenio-app-ils) colour tokens,
+   high-density academic typography, 0px/4px geometry, buttons, 5-level availability labels,
+   and shared loading/empty/error states. */
 
 :root {
   color-scheme: light;
 
+  /* === CERN InvenioILS Surfaces === */
   --paper: #ffffff;
-  --surface: #eef2f7;
-  --surface-strong: #e2e8f0;
-  --ink: #0f172a;
-  --text: #0f172a;
-  --text-soft: #334155;
-  --muted: #475569;
-  --line: #dbe3ee;
-  --line-strong: #bfcce0;
+  --surface: #ebedf1;                /* @highlightBackgroundColor */
+  --surface-strong: #dfe2e8;
+  --bo-sidebar-bg: #eeeeee;          /* @boSidebarBackgroundColor */
+  --header-bg: #34373e;              /* @contrastColor */
+  --header-fg: #ffffff;
+  --header-sub: #c4c8d0;
+  --header-drawer-bg: #2b2e35;
+  --header-border-bottom: #23252a;
+  --footer-upper-bg: linear-gradient(155deg, #34373e 0%, #474b55 100%);
+  --footer-lower-bg: #2a2d34;
+  --footer-border: #262930;
+  --footer-fg: #d5d8df;
+  --footer-muted: #b4b8c2;
+  --footer-label: #9e9ea0;
+  --hero-bg: #23262d;
+  --cern-info-card-bg: #4e7fb8;
+  --dot-grid-color: rgb(159 158 169 / 0.48);
 
-  --accent: #1d4ed8;
-  --accent-btn: #1d4ed8;
-  --accent-btn-hover: #1e40af;
+  /* === Ink & Borders (WCAG 2.1 AA verified on #ffffff and #ebedf1) === */
+  --ink: #1b1c1d;
+  --text: #212121;                   /* rgba(0, 0, 0, 0.87) */
+  --text-soft: #434750;
+  --muted: #5a5e66;
+  --line: #d4d4d5;                   /* Semantic UI standard divider */
+  --line-strong: #c6c4d0;            /* @fsBorderColor / @highlightSectionBorder */
+
+  /* === CERN-ILS Brand & Functional Accents === */
+  --cern-orange: #f2711c;            /* @fsPrimaryColor */
+  --cern-orange-hover: #d95d0d;
+  --cern-steel: #6899d0;             /* @fsSecondaryColor */
+  --cern-steel-soft: #eef4fb;
+  --cern-steel-line: #bdd3ec;
+
+  --accent: #1e6bb8;
+  --accent-btn: #f2711c;
+  --accent-btn-hover: #d95d0d;
+  --loan-cta: #1a8f36;               /* @positiveColor tuned for AA white contrast */
+  --loan-cta-hover: #15762c;
   --on-accent: #ffffff;
-  --accent-soft: #eaf1ff;
-  --accent-line: #bfd4fe;
-  --accent-ring: rgb(29 78 216 / 0.24);
-  --link: #1d4ed8;
+  --accent-soft: #eef4fb;
+  --accent-line: #b8d2f0;
+  --accent-ring: rgb(30 107 184 / 0.28);
+  --link: #1e6bb8;
+  --link-hover: #134b85;
 
-  --btn-active-bg: #0f172a;
+  --btn-active-bg: #34373e;
   --btn-active-fg: #ffffff;
 
-  --header-shadow: 0 4px 16px -8px rgb(15 23 42 / 0.16);
-  --skeleton-shine: #e2e8f0;
+  --header-shadow: 0 2px 6px rgb(0 0 0 / 0.18);
+  --skeleton-shine: #dcdfe6;
 
-  --badge-available-bg: #dcfce7;
-  --badge-available-fg: #14532d;
-  --badge-out-bg: #fef3c7;
-  --badge-out-fg: #713f12;
-  --badge-reference-bg: #dbeafe;
-  --badge-reference-fg: #1e3a8a;
-  --badge-unavailable-bg: #fee2e2;
-  --badge-unavailable-fg: #7f1d1d;
-  --badge-none-bg: #e5e9f0;
-  --badge-none-fg: #334155;
+  /* === 5-Level Availability Badges (Spec 5.6 + InvenioILS status palette) === */
+  --badge-available-bg: #e5f5e9;
+  --badge-available-fg: #136528;
+  --badge-available-border: #b7e2c1;
+  --badge-out-bg: #fff3e3;
+  --badge-out-fg: #8a4300;
+  --badge-out-border: #f5d0a1;
+  --badge-reference-bg: #f4ece6;
+  --badge-reference-fg: #6e3f20;
+  --badge-reference-border: #dfc7b5;
+  --badge-unavailable-bg: #fdeaea;
+  --badge-unavailable-fg: #991b1b;
+  --badge-unavailable-border: #f5bcbc;
+  --badge-none-bg: #ebedf1;
+  --badge-none-fg: #34373e;
+  --badge-none-border: #c6c4d0;
 
-  --error-bg: #fef2f2;
-  --error-border: #fca5a5;
-  --error-title: #7f1d1d;
-  --error-text: #475569;
+  --error-bg: #fdf2f2;
+  --error-border: #e5a3a3;
+  --error-title: #8b1a1a;
+  --error-text: #434750;
 
-  --select-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 20 20' fill='none'%3E%3Cpath d='m5.5 7.75 4.5 4.5 4.5-4.5' stroke='%23475569' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  --select-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='15' height='15' viewBox='0 0 20 20' fill='none'%3E%3Cpath d='m5.5 7.75 4.5 4.5 4.5-4.5' stroke='%23434750' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
 
+  /* === Architectural Typographic Book Covers (Square 0px + CERN ground shadow) === */
   --cover-spine-edge: rgb(255 255 255 / 0.55);
-  --cover-shadow: 0 8px 20px -12px rgb(15 23 42 / 0.16);
-  --cover-shadow-hover: 0 14px 28px -12px rgb(15 23 42 / 0.22);
+  --cover-shadow: 0 18px 11px -15px rgb(72 75 82 / 0.72);
+  --cover-shadow-hover: 0 20px 14px -14px rgb(52 55 62 / 0.85);
 
-  --cover-book-bg: #eef3fb;
-  --cover-book-spine: #d4e2f8;
-  --cover-book-border: #c5d7f4;
-  --cover-book-ink: #1e3a8a;
-  --cover-book-line: rgb(30 58 138 / 0.14);
+  --cover-book-bg: #edf2f9;
+  --cover-book-spine: #d3e0f2;
+  --cover-book-border: #bdcfe8;
+  --cover-book-ink: #1b4b72;
+  --cover-book-line: rgb(27 75 114 / 0.16);
 
-  /* Archival ochre tone for doctoral dissertations (no violet/indigo). */
-  --cover-dissertation-bg: #f6f2eb;
-  --cover-dissertation-spine: #e7dcc8;
-  --cover-dissertation-border: #d7c7aa;
-  --cover-dissertation-ink: #6b4c1e;
-  --cover-dissertation-line: rgb(107 76 30 / 0.14);
+  --cover-dissertation-bg: #f5f1ea;
+  --cover-dissertation-spine: #e5dac6;
+  --cover-dissertation-border: #d3c3a6;
+  --cover-dissertation-ink: #66481c;
+  --cover-dissertation-line: rgb(102 72 28 / 0.16);
 
-  --cover-thesis-bg: #edf7f6;
-  --cover-thesis-spine: #cae9e4;
-  --cover-thesis-border: #b6dfd8;
-  --cover-thesis-ink: #115e59;
-  --cover-thesis-line: rgb(17 94 89 / 0.14);
+  --cover-thesis-bg: #ecf5f4;
+  --cover-thesis-spine: #cbe5e1;
+  --cover-thesis-border: #b3d8d2;
+  --cover-thesis-ink: #135854;
+  --cover-thesis-line: rgb(19 88 84 / 0.16);
 
-  --cover-graduation-bg: #edf6fd;
-  --cover-graduation-spine: #cde5f9;
-  --cover-graduation-border: #b8daf5;
-  --cover-graduation-ink: #075985;
-  --cover-graduation-line: rgb(7 89 133 / 0.14);
+  --cover-graduation-bg: #edf5fb;
+  --cover-graduation-spine: #cde2f4;
+  --cover-graduation-border: #b6d3ec;
+  --cover-graduation-ink: #12547d;
+  --cover-graduation-line: rgb(18 84 125 / 0.16);
 
-  --cover-proceedings-bg: #f1f4f8;
-  --cover-proceedings-spine: #dce3ec;
-  --cover-proceedings-border: #cbd5e1;
-  --cover-proceedings-ink: #334155;
-  --cover-proceedings-line: rgb(51 65 85 / 0.14);
+  --cover-proceedings-bg: #eff1f5;
+  --cover-proceedings-spine: #dadfe8;
+  --cover-proceedings-border: #c6ccd8;
+  --cover-proceedings-ink: #34373e;
+  --cover-proceedings-line: rgb(52 55 62 / 0.16);
 
-  --cover-report-bg: #eef7f1;
-  --cover-report-spine: #cde8d5;
-  --cover-report-border: #b8dfc4;
-  --cover-report-ink: #166534;
-  --cover-report-line: rgb(22 101 52 / 0.14);
+  --cover-report-bg: #edf5ef;
+  --cover-report-spine: #cce3d2;
+  --cover-report-border: #b6d6bf;
+  --cover-report-ink: #195e33;
+  --cover-report-line: rgb(25 94 51 / 0.16);
 
-  /* One unified radius scale: square media (0), crisp boxes (8px), pill controls (999px). */
-  --header-h: 72px;
+  /* === CERN InvenioILS Geometry & Scale === */
+  --header-h: 73px;                  /* @headerMenuHeight: 73px */
+  --bo-sidebar-w: 230px;             /* @boSidebarWidth: 230px */
+  --container-max: clamp(1140px, 78vw, 1680px);
+  --fluid-gutter: clamp(14px, 2.6vw, 40px);
   --radius-media: 0px;
-  --radius: 8px;
-  --radius-pill: 999px;
-  --shadow-sm: 0 2px 10px rgb(15 23 42 / 0.06);
-  --shadow-md: 0 12px 32px -12px rgb(15 23 42 / 0.14);
+  --radius: 4px;                     /* @defaultBorderRadius: 4px */
+  --radius-panel: 6px;               /* @detailsBorderRadius: 6px */
+  --radius-pill: 4px;                /* Crisp academic labels, no bubbly 999px pills */
+  --shadow-sm: 0 1px 3px 0 rgb(0 0 0 / 0.08);
+  --shadow-md: 0 6px 18px -6px rgb(27 28 29 / 0.16);
+  --shadow-search-band: 0 10px 20px -14px rgb(0 0 0 / 0.24);
   --ease: cubic-bezier(0.16, 1, 0.3, 1);
-  --font: "Be Vietnam Pro", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font: "Be Vietnam Pro", "Lato", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --font-mono: ui-monospace, "Cascadia Mono", "Segoe UI Mono", Consolas, monospace;
 }
 
 [data-theme="dark"] {
   color-scheme: dark;
 
-  --paper: #0f172a;
-  --surface: #182338;
-  --surface-strong: #23334f;
-  --ink: #f8fafc;
-  --text: #f1f5f9;
-  --text-soft: #cbd5e1;
-  --muted: #a8b6cc;
-  --line: #28354d;
-  --line-strong: #3d4f6e;
+  --paper: #181a20;
+  --surface: #22252e;
+  --surface-strong: #2c303b;
+  --bo-sidebar-bg: #1e2028;
+  --header-bg: #121418;
+  --header-fg: #ffffff;
+  --header-sub: #b8bec9;
+  --header-drawer-bg: #1b1e25;
+  --header-border-bottom: #2a2e38;
+  --footer-upper-bg: linear-gradient(155deg, #1b1d24 0%, #262933 100%);
+  --footer-lower-bg: #111317;
+  --footer-border: #252831;
+  --footer-fg: #d5d8df;
+  --footer-muted: #a6acb8;
+  --footer-label: #8e94a0;
+  --hero-bg: #16181e;
+  --cern-info-card-bg: #263b57;
+  --dot-grid-color: rgb(148 156 173 / 0.22);
 
-  --accent: #7cb7ff;
-  --accent-btn: #2563eb;
-  --accent-btn-hover: #1d4ed8;
+  --ink: #f3f4f6;
+  --text: #e5e7eb;
+  --text-soft: #c5c9d3;
+  --muted: #9da3b0;
+  --line: #303440;
+  --line-strong: #414757;
+
+  --cern-orange: #f57f2e;
+  --cern-orange-hover: #f2711c;
+  --cern-steel: #7eaee2;
+  --cern-steel-soft: #1f2b3d;
+  --cern-steel-line: #344c6e;
+
+  --accent: #7cb6f4;
+  --accent-btn: #f2711c;
+  --accent-btn-hover: #e06310;
+  --loan-cta: #219e40;
+  --loan-cta-hover: #1b8736;
   --on-accent: #ffffff;
-  --accent-soft: #172747;
-  --accent-line: #2b4a80;
-  --accent-ring: rgb(124 183 255 / 0.3);
-  --link: #7cb7ff;
+  --accent-soft: #1e2a3b;
+  --accent-line: #334b6d;
+  --accent-ring: rgb(124 182 244 / 0.32);
+  --link: #7cb6f4;
+  --link-hover: #a5cdf9;
 
-  --btn-active-bg: #f1f5f9;
-  --btn-active-fg: #0f172a;
+  --btn-active-bg: #e5e7eb;
+  --btn-active-fg: #181a20;
 
-  --header-shadow: 0 6px 20px -6px rgb(2 6 23 / 0.6);
-  --skeleton-shine: #24334d;
+  --header-shadow: 0 3px 10px rgb(0 0 0 / 0.5);
+  --skeleton-shine: #2e3340;
 
-  --badge-available-bg: #103224;
+  --badge-available-bg: #132f1c;
   --badge-available-fg: #86efac;
-  --badge-out-bg: #3b2809;
-  --badge-out-fg: #fde047;
-  --badge-reference-bg: #152b54;
-  --badge-reference-fg: #93c5fd;
-  --badge-unavailable-bg: #3f151b;
+  --badge-available-border: #215732;
+  --badge-out-bg: #36230a;
+  --badge-out-fg: #fcd34d;
+  --badge-out-border: #634112;
+  --badge-reference-bg: #2f231b;
+  --badge-reference-fg: #e7c3a8;
+  --badge-reference-border: #574031;
+  --badge-unavailable-bg: #381619;
   --badge-unavailable-fg: #fca5a5;
-  --badge-none-bg: #232f42;
-  --badge-none-fg: #cbd5e1;
+  --badge-unavailable-border: #69282e;
+  --badge-none-bg: #262a34;
+  --badge-none-fg: #d1d5db;
+  --badge-none-border: #3d4352;
 
-  --error-bg: #2e1217;
+  --error-bg: #2c1518;
   --error-border: #7f1d1d;
   --error-title: #fca5a5;
-  --error-text: #e2e8f0;
+  --error-text: #e5e7eb;
 
-  --select-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 20 20' fill='none'%3E%3Cpath d='m5.5 7.75 4.5 4.5 4.5-4.5' stroke='%23a8b6cc' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  --select-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='15' height='15' viewBox='0 0 20 20' fill='none'%3E%3Cpath d='m5.5 7.75 4.5 4.5 4.5-4.5' stroke='%23c5c9d3' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
 
   --cover-spine-edge: rgb(255 255 255 / 0.14);
-  --cover-shadow: 0 8px 20px -10px rgb(2 6 23 / 0.55);
-  --cover-shadow-hover: 0 14px 28px -10px rgb(2 6 23 / 0.72);
+  --cover-shadow: 0 14px 16px -12px rgb(0 0 0 / 0.72);
+  --cover-shadow-hover: 0 18px 22px -10px rgb(0 0 0 / 0.86);
 
-  --cover-book-bg: #182742;
-  --cover-book-spine: #21375c;
-  --cover-book-border: #2e4a78;
-  --cover-book-ink: #bfdbfe;
-  --cover-book-line: rgb(191 219 254 / 0.22);
+  --cover-book-bg: #1b283d;
+  --cover-book-spine: #243654;
+  --cover-book-border: #334d75;
+  --cover-book-ink: #c3dcf7;
+  --cover-book-line: rgb(195 220 247 / 0.22);
 
-  --cover-dissertation-bg: #2b2418;
-  --cover-dissertation-spine: #3d3220;
-  --cover-dissertation-border: #57472d;
-  --cover-dissertation-ink: #f3d9a4;
-  --cover-dissertation-line: rgb(243 217 164 / 0.22);
+  --cover-dissertation-bg: #2b2419;
+  --cover-dissertation-spine: #3b3121;
+  --cover-dissertation-border: #54452e;
+  --cover-dissertation-ink: #f1d7a4;
+  --cover-dissertation-line: rgb(241 215 164 / 0.22);
 
-  --cover-thesis-bg: #122d2e;
-  --cover-thesis-spine: #1a4042;
-  --cover-thesis-border: #26595c;
-  --cover-thesis-ink: #99f6e4;
-  --cover-thesis-line: rgb(153 246 228 / 0.22);
+  --cover-thesis-bg: #142b2c;
+  --cover-thesis-spine: #1c3c3e;
+  --cover-thesis-border: #285659;
+  --cover-thesis-ink: #9ef0e2;
+  --cover-thesis-line: rgb(158 240 226 / 0.22);
 
-  --cover-graduation-bg: #132a3e;
-  --cover-graduation-spine: #1b3d59;
-  --cover-graduation-border: #285478;
-  --cover-graduation-ink: #bae6fd;
-  --cover-graduation-line: rgb(186 230 253 / 0.22);
+  --cover-graduation-bg: #15283a;
+  --cover-graduation-spine: #1d3952;
+  --cover-graduation-border: #2a5173;
+  --cover-graduation-ink: #bae2fb;
+  --cover-graduation-line: rgb(186 226 251 / 0.22);
 
-  --cover-proceedings-bg: #1e2736;
-  --cover-proceedings-spine: #2b374b;
-  --cover-proceedings-border: #3e4d66;
-  --cover-proceedings-ink: #e2e8f0;
-  --cover-proceedings-line: rgb(226 232 240 / 0.22);
+  --cover-proceedings-bg: #212530;
+  --cover-proceedings-spine: #2d3342;
+  --cover-proceedings-border: #40485c;
+  --cover-proceedings-ink: #e5e7eb;
+  --cover-proceedings-line: rgb(229 231 235 / 0.22);
 
-  --cover-report-bg: #132c20;
-  --cover-report-spine: #1c402f;
-  --cover-report-border: #295942;
+  --cover-report-bg: #152b1f;
+  --cover-report-spine: #1e3d2c;
+  --cover-report-border: #2b573f;
   --cover-report-ink: #bbf7d0;
   --cover-report-line: rgb(187 247 208 / 0.22);
 
-  --shadow-sm: 0 2px 10px rgb(2 6 23 / 0.35);
-  --shadow-md: 0 12px 32px -12px rgb(2 6 23 / 0.55);
+  --shadow-sm: 0 1px 3px rgb(0 0 0 / 0.4);
+  --shadow-md: 0 10px 24px -8px rgb(0 0 0 / 0.65);
+  --shadow-search-band: 0 10px 20px -12px rgb(0 0 0 / 0.55);
 }
 
 *,
@@ -202,13 +274,27 @@ html {
 
 body {
   margin: 0;
+  min-height: 100vh;
+  min-height: 100dvh;
+  overflow-x: clip;
   font-family: var(--font);
-  font-size: 17px;
-  line-height: 1.65;
+  font-size: clamp(0.9375rem, 0.89rem + 0.22vw, 1.1875rem);
+  line-height: 1.55;
   color: var(--text);
   background: var(--paper);
   caret-color: var(--accent);
   -webkit-font-smoothing: antialiased;
+}
+
+#root {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+main {
+  flex: 1;
+  padding-top: var(--header-h);
 }
 
 ::selection {
@@ -225,12 +311,12 @@ video {
 
 h1,
 h2,
-h3 {
+h3,
+h4 {
   margin: 0;
-  font-weight: 600;
-  line-height: 1.18;
-  letter-spacing: -0.015em;
-  text-wrap: balance;
+  font-weight: 700;
+  line-height: 1.28;
+  letter-spacing: -0.01em;
   color: var(--ink);
 }
 
@@ -240,19 +326,27 @@ p {
 
 a {
   color: var(--link);
-  text-underline-offset: 0.22em;
-  text-decoration-thickness: 1.5px;
+  text-underline-offset: 0.2em;
+  text-decoration-thickness: 1px;
+}
+
+a:hover {
+  color: var(--link-hover);
 }
 
 :focus-visible {
-  outline: 3px solid var(--accent);
-  outline-offset: 3px;
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
   border-radius: var(--radius);
 }
 
 .wrap {
-  width: min(1240px, 100% - 48px);
+  width: min(var(--container-max), 100% - max(var(--fluid-gutter) * 2, env(safe-area-inset-left) + env(safe-area-inset-right)));
   margin-inline: auto;
+}
+
+.tabular {
+  font-variant-numeric: tabular-nums;
 }
 
 .visually-hidden {
@@ -266,176 +360,213 @@ a {
 
 .skip-link {
   position: fixed;
-  top: 10px;
-  left: 10px;
-  z-index: 100;
-  padding: 10px 18px;
-  border-radius: var(--radius-pill);
-  background: var(--accent-btn);
+  top: 8px;
+  left: 8px;
+  z-index: 200;
+  padding: 8px 14px;
+  border-radius: var(--radius);
+  background: var(--cern-orange);
   color: var(--on-accent);
-  font-weight: 600;
+  font-weight: 700;
   text-decoration: none;
   translate: 0 -220%;
-  transition: translate 0.2s var(--ease);
+  transition: translate 0.18s var(--ease);
 }
 
 .skip-link:focus {
   translate: 0 0;
 }
 
-/* Headings used for section titles: one consistent h2 scale. */
+/* CERN section titles (.ui.header.section-header.highlight in react-invenio-app-ils) */
 .display {
-  font-size: clamp(28px, 3.6vw, 44px);
-  line-height: 1.16;
-  letter-spacing: -0.015em;
+  font-size: clamp(21px, 2.2vw, 27px);
+  font-weight: 700;
+  line-height: 1.28;
+  color: var(--ink);
 }
 
 .display--small {
-  font-size: clamp(24px, 2.8vw, 34px);
-  line-height: 1.2;
-  letter-spacing: -0.01em;
+  font-size: clamp(18px, 1.8vw, 22px);
+  font-weight: 700;
+  line-height: 1.3;
 }
 
-/* Buttons: one clean pair — secondary outline (.btn) and primary fill (.btn--primary). */
+.cern-section-title {
+  position: relative;
+  display: inline-block;
+  padding-bottom: 14px;
+  font-size: clamp(21px, 2.2vw, 26px);
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.cern-section-title::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: 52px;
+  height: 2px;
+  background: var(--cern-orange);
+}
+
+.cern-section-title--center {
+  text-align: center;
+}
+
+.cern-section-title--center::after {
+  left: 50%;
+  translate: -50% 0;
+}
+
+/* CERN Semantic UI Buttons: crisp 4px corners, flat academic authority */
 .btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 8px;
-  min-height: 46px;
-  padding: 10px 22px;
+  min-height: 40px;
+  padding: 8px 16px;
   border: 1px solid var(--line-strong);
-  border-radius: var(--radius-pill);
+  border-radius: var(--radius);
   background: var(--paper);
   color: var(--ink);
-  font: 600 15px var(--font);
+  font: 700 14px/1.2 var(--font);
   text-decoration: none;
   cursor: pointer;
   transition:
-    translate 0.2s var(--ease),
-    background-color 0.2s ease,
-    border-color 0.2s ease,
-    color 0.2s ease;
+    background-color 0.16s ease,
+    border-color 0.16s ease,
+    color 0.16s ease;
 }
 
 .btn:hover:not(:disabled) {
-  translate: 0 -2px;
-  border-color: var(--ink);
-}
-
-.btn:active:not(:disabled) {
-  translate: 0 0;
+  background: var(--surface);
+  border-color: var(--muted);
+  color: var(--ink);
 }
 
 .btn:disabled {
-  opacity: 0.45;
+  opacity: 0.48;
   cursor: not-allowed;
 }
 
 .btn svg {
-  width: 18px;
-  height: 18px;
+  width: 16px;
+  height: 16px;
   flex-shrink: 0;
-  transition: translate 0.2s var(--ease);
-}
-
-.btn:hover:not(:disabled) svg {
-  translate: 3px 0;
 }
 
 .btn--primary {
-  background: var(--accent-btn);
-  border-color: var(--accent-btn);
+  background: var(--cern-orange);
+  border-color: var(--cern-orange);
   color: var(--on-accent);
 }
 
 .btn--primary:hover:not(:disabled) {
-  background: var(--accent-btn-hover);
-  border-color: var(--accent-btn-hover);
+  background: var(--cern-orange-hover);
+  border-color: var(--cern-orange-hover);
+  color: var(--on-accent);
 }
 
-/* Sections */
+.btn--ghost-light {
+  background: transparent;
+  border-color: rgb(255 255 255 / 0.45);
+  color: #ffffff;
+}
+
+.btn--ghost-light:hover:not(:disabled) {
+  background: rgb(255 255 255 / 0.12);
+  border-color: #ffffff;
+  color: #ffffff;
+}
+
+/* Sections (matching container.overrides .section & .fs-landing-page-section) */
 .section {
-  padding-block: clamp(64px, 7vw, 96px);
+  padding-block: clamp(40px, 5vw, 64px);
 }
 
 .section--mist {
   background: var(--surface);
-  border-block: 1px solid var(--line);
+  border-block: 1px solid var(--line-strong);
 }
 
 .section__head {
   display: grid;
-  gap: 14px;
-  margin-bottom: clamp(28px, 4vw, 48px);
-  max-width: 60ch;
+  gap: 10px;
+  margin-bottom: clamp(24px, 3vw, 36px);
+  max-width: 66ch;
   color: var(--muted);
 }
 
-.section__head .display {
-  color: var(--ink);
+.section__head--center {
+  margin-inline: auto;
+  justify-items: center;
+  text-align: center;
 }
 
-.section__head--row {
-  max-width: none;
-  grid-template-columns: 1fr auto;
-  align-items: end;
-  gap: 20px;
-}
-
-/* Availability labels (spec 5.6). Each one has text and a dot shape, never colour alone. */
+/* Availability labels (spec 5.6 + Semantic UI crisp 4px label) */
 .badge {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
-  padding: 5px 13px;
-  border-radius: var(--radius-pill);
-  font-size: 14px;
-  font-weight: 600;
+  gap: 6px;
+  padding: 3px 9px;
+  border: 1px solid transparent;
+  border-radius: var(--radius);
+  font-size: 12.5px;
+  font-weight: 700;
+  line-height: 1.35;
   white-space: nowrap;
+  font-variant-numeric: tabular-nums;
 }
 
 .badge::before {
   content: "";
-  width: 8px;
-  height: 8px;
+  width: 7px;
+  height: 7px;
   border-radius: 50%;
   background: currentColor;
+  flex-shrink: 0;
 }
 
 .badge--available {
   background: var(--badge-available-bg);
+  border-color: var(--badge-available-border);
   color: var(--badge-available-fg);
 }
 
 .badge--out {
   background: var(--badge-out-bg);
+  border-color: var(--badge-out-border);
   color: var(--badge-out-fg);
 }
 
 .badge--reference {
   background: var(--badge-reference-bg);
+  border-color: var(--badge-reference-border);
   color: var(--badge-reference-fg);
 }
 
 .badge--unavailable {
   background: var(--badge-unavailable-bg);
+  border-color: var(--badge-unavailable-border);
   color: var(--badge-unavailable-fg);
 }
 
 .badge--none {
   background: var(--badge-none-bg);
+  border-color: var(--badge-none-border);
   color: var(--badge-none-fg);
 }
 
-/* Loading / empty / error */
+/* Loading / empty / error (Zero-CLS academic segments) */
 .state-loading {
   display: grid;
-  gap: 16px;
+  gap: 12px;
 }
 
 .skeleton {
-  height: 104px;
+  height: 124px;
   border: 1px solid var(--line);
   border-radius: var(--radius);
   background: linear-gradient(90deg, var(--surface) 25%, var(--skeleton-shine) 50%, var(--surface) 75%);
@@ -452,21 +583,24 @@ a {
 .state-box {
   display: grid;
   justify-items: start;
-  gap: 12px;
-  padding: 36px;
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
+  gap: 10px;
+  padding: 24px 28px;
+  border: 1px solid var(--line-strong);
+  border-top: 2px solid var(--cern-orange);
+  border-radius: 0 0 var(--radius) var(--radius);
   background: var(--surface);
-  color: var(--muted);
+  color: var(--text-soft);
 }
 
 .state-box__title {
-  font-size: 24px;
+  font-size: 18px;
+  font-weight: 700;
   color: var(--ink);
 }
 
 .state-box--error {
   border-color: var(--error-border);
+  border-top: 2px solid var(--error-title);
   background: var(--error-bg);
   color: var(--error-text);
 }
@@ -475,10 +609,79 @@ a {
   color: var(--error-title);
 }
 
-/* Keep the header's scroll colour switch active so text stays legible when scrolled,
-   while disabling all motion and transitions elsewhere. */
+/* Shared Toast Notifications (CERN #notifications.compact) */
+.toast-stack {
+  position: fixed;
+  top: calc(var(--header-h) + 14px);
+  right: 16px;
+  z-index: 300;
+  display: grid;
+  gap: 10px;
+  width: min(360px, calc(100vw - 32px));
+}
+
+.toast {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 14px;
+  border: 1px solid var(--line-strong);
+  border-left: 3px solid var(--cern-steel);
+  border-radius: var(--radius);
+  background: var(--paper);
+  box-shadow: var(--shadow-md);
+  color: var(--ink);
+  font-size: 13.5px;
+}
+
+.toast--success {
+  border-color: var(--badge-available-border);
+  border-left-color: var(--badge-available-fg);
+  background: var(--badge-available-bg);
+  color: var(--badge-available-fg);
+}
+
+.toast--error {
+  border-color: var(--error-border);
+  border-left-color: var(--error-title);
+  background: var(--error-bg);
+  color: var(--error-title);
+}
+
+.toast--warning {
+  border-color: var(--badge-out-border);
+  border-left-color: var(--badge-out-fg);
+  background: var(--badge-out-bg);
+  color: var(--badge-out-fg);
+}
+
+.toast__body {
+  display: grid;
+  gap: 2px;
+}
+
+.toast__title {
+  font-size: 13.5px;
+}
+
+.toast__msg {
+  font-size: 13px;
+}
+
+.toast__close {
+  min-width: 26px;
+  min-height: 26px;
+  border: 0;
+  border-radius: var(--radius);
+  background: transparent;
+  color: inherit;
+  font: 700 18px/1 var(--font);
+  cursor: pointer;
+}
+
 @media (prefers-reduced-motion: reduce) {
-  *:not(.site-header--over-hero),
+  *,
   *::before,
   *::after {
     animation: none !important;
@@ -488,20 +691,63 @@ a {
 }
 
 @media (max-width: 720px) {
-  body {
-    font-size: 16px;
-  }
-
-  .wrap {
-    width: min(1240px, 100% - 32px);
-  }
-
-  .section__head--row {
-    grid-template-columns: 1fr;
-    justify-items: start;
-  }
-
   .state-box {
-    padding: 24px;
+    padding: 20px;
+  }
+}
+
+/* Touch devices (phones & tablets): comfortable 44px tap targets automatically */
+@media (pointer: coarse) {
+  .btn,
+  .desk-sm-btn,
+  .bo-menu a,
+  .chat-prompt-btn {
+    min-height: 44px;
+  }
+}
+
+/* Print stylesheet for receipts, fine statements, and graduation clearance certificates */
+@media print {
+  .site-header,
+  .site-footer,
+  .bo-topbar,
+  .bo-sidebar,
+  .bo-subtabs,
+  .report-filters,
+  .bo-actions-cell,
+  .bo-form-actions,
+  .toast-region,
+  .skip-link,
+  button,
+  .btn {
+    display: none !important;
+  }
+
+  body,
+  .bo-content,
+  .report-table-wrap,
+  .bo-form-panel {
+    background: #fff !important;
+    color: #000 !important;
+    border-color: #bbb !important;
+    box-shadow: none !important;
+    padding: 0 !important;
+  }
+
+  main {
+    padding-top: 0 !important;
+  }
+
+  .backoffice {
+    display: block !important;
+  }
+
+  table {
+    page-break-inside: auto;
+  }
+
+  tr {
+    page-break-inside: avoid;
+    page-break-after: auto;
   }
 }

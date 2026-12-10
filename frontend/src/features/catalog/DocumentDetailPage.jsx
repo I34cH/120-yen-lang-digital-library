@@ -1,0 +1,204 @@
+import { Fragment, useEffect, useState } from "react";
+import { Link, useParams, useSearchParams } from "react-router";
+import { apiRequest } from "../../core/apiClient.js";
+import { useLanguage } from "../../core/i18n/LanguageContext.jsx";
+import { EmptyState, ErrorState } from "../../shared/components/States.jsx";
+import DocumentCirculationBox from "./DocumentCirculationBox.jsx";
+import DocumentCover from "./DocumentCover.jsx";
+import DocumentDetailTabs from "./DocumentDetailTabs.jsx";
+import { buildDocumentDetailPath, readDetailTab } from "./documentDetailApi.js";
+import { DOC_TYPES } from "./docTypes.js";
+import "./documentDetail.css";
+
+const ABSTRACT_PREVIEW_LIMIT = 420;
+
+function DetailSkeleton({ label }) {
+  return (
+    <div className="detail-skeleton" role="status" aria-label={label}>
+      <div className="skeleton detail-skeleton__cover" />
+      <div className="detail-skeleton__main">
+        <div className="skeleton detail-skeleton__title" />
+        <div className="skeleton detail-skeleton__line" />
+        <div className="skeleton detail-skeleton__body" />
+      </div>
+      <div className="skeleton detail-skeleton__box" />
+    </div>
+  );
+}
+
+// CERN Library Catalogue DocumentDetails page (/tai-lieu/:id):
+// - Breadcrumb trail
+// - 3-column top .literature-panel (200px cover | bibliographic summary | sticky orange-topped circulation box)
+// - URL-synced underlined tabs (?tab=copies|details|files)
+export default function DocumentDetailPage() {
+  const { id } = useParams();
+  const { t, lang } = useLanguage();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const activeTab = readDetailTab(searchParams);
+  const requestPath = buildDocumentDetailPath(id);
+
+  const [state, setState] = useState({ status: "loading" });
+  const [attempt, setAttempt] = useState(0);
+  const [expandedAbstract, setExpandedAbstract] = useState(false);
+
+  useEffect(() => {
+    setExpandedAbstract(false);
+    if (!requestPath) {
+      setState({ status: "notFound" });
+      return undefined;
+    }
+
+    const controller = new AbortController();
+    setState({ status: "loading" });
+    apiRequest(requestPath, { signal: controller.signal })
+      .then((data) => {
+        if (!data || typeof data !== "object" || !data.title) {
+          throw new Error(t("state.error.format"));
+        }
+        setState({ status: "ready", doc: data });
+      })
+      .catch((error) => {
+        if (error.name === "AbortError") return;
+        if (error.status === 404) {
+          setState({ status: "notFound" });
+          return;
+        }
+        setState({ status: "error", message: error.message });
+      });
+
+    return () => controller.abort();
+  }, [requestPath, attempt]);
+
+  function handleSelectTab(nextTab) {
+    const next = new URLSearchParams(searchParams);
+    if (nextTab === "copies") next.delete("tab");
+    else next.set("tab", nextTab);
+    setSearchParams(next, { replace: true });
+  }
+
+  const doc = state.status === "ready" ? state.doc : null;
+  const typeLabel = doc
+    ? DOC_TYPES.includes(doc.doc_type)
+      ? t(`docType.${doc.doc_type}`)
+      : doc.doc_type
+    : "";
+  const abstractText = (doc?.abstract || "").trim();
+  const canCollapseAbstract = abstractText.length > ABSTRACT_PREVIEW_LIMIT;
+  const shownAbstract =
+    canCollapseAbstract && !expandedAbstract ? `${abstractText.slice(0, ABSTRACT_PREVIEW_LIMIT).trimEnd()}…` : abstractText;
+
+  return (
+    <div className="wrap detail-page">
+      <nav className="breadcrumbs" aria-label={t("detail.breadcrumb")}>
+        <ol>
+          <li>
+            <Link to="/">{t("nav.home")}</Link>
+          </li>
+          <li>
+            <Link to="/tra-cuu">{t("nav.search")}</Link>
+          </li>
+          <li aria-current="page">{doc ? doc.title : t("detail.current")}</li>
+        </ol>
+      </nav>
+
+      {state.status === "loading" && <DetailSkeleton label={t("state.loading")} />}
+
+      {state.status === "notFound" && (
+        <EmptyState title={t("detail.notFound.title")} hint={t("detail.notFound.hint")}>
+          <Link className="btn btn--primary" to="/tra-cuu">
+            {t("detail.backToSearch")}
+          </Link>
+        </EmptyState>
+      )}
+
+      {state.status === "error" && (
+        <ErrorState
+          title={t("detail.error.title")}
+          message={state.message}
+          onRetry={() => setAttempt(attempt + 1)}
+        />
+      )}
+
+      {doc && (
+        <>
+          <article className="literature-panel">
+            <div className="literature-panel__cover">
+              <DocumentCover item={doc} typeLabel={typeLabel} />
+            </div>
+
+            <div className="literature-panel__summary">
+              <div className="literature-panel__eyebrow">
+                <span className="literature-panel__doctype">{typeLabel}</span>
+                {doc.call_number && <span className="literature-panel__call tabular">{doc.call_number}</span>}
+              </div>
+
+              <h1 className="literature-panel__title">{doc.title}</h1>
+
+              {doc.contributors?.length > 0 && (
+                <p className="literature-panel__contributors">
+                  {doc.contributors.map((person, idx) => (
+                    <Fragment key={`${person.role}-${person.name}-${idx}`}>
+                      {idx > 0 && <span className="literature-panel__sep"> · </span>}
+                      {person.role !== "author" && (
+                        <span className="literature-panel__role">{t(`role.${person.role}`)}: </span>
+                      )}
+                      <Link to={`/tra-cuu?q=${encodeURIComponent(person.name)}`}>{person.name}</Link>
+                    </Fragment>
+                  ))}
+                </p>
+              )}
+
+              {(doc.publisher || doc.pub_year || doc.pub_year_raw) && (
+                <p className="literature-panel__imprint">
+                  {doc.publisher && (
+                    <>
+                      <span>{t("detail.publishedBy")} </span>
+                      <strong>{doc.publisher}</strong>
+                    </>
+                  )}
+                  {(doc.pub_year || doc.pub_year_raw) && (
+                    <>
+                      {doc.publisher && " · "}
+                      <strong className="tabular">{doc.pub_year || doc.pub_year_raw}</strong>
+                    </>
+                  )}
+                </p>
+              )}
+
+              {shownAbstract && (
+                <div className="literature-panel__abstract">
+                  <p>{shownAbstract}</p>
+                  {canCollapseAbstract && (
+                    <button
+                      type="button"
+                      className="link-btn literature-panel__more"
+                      onClick={() => setExpandedAbstract(!expandedAbstract)}
+                    >
+                      {expandedAbstract ? t("detail.showLess") : t("detail.showMore")}
+                    </button>
+                  )}
+                </div>
+              )}
+
+              {doc.categories?.length > 0 && (
+                <ul className="detail-tags" aria-label={t("detail.meta.categories")}>
+                  {doc.categories.map((cat) => (
+                    <li key={cat.id || cat.name}>
+                      <Link className="cern-tag" to={`/tra-cuu?q=${encodeURIComponent(cat.name)}`}>
+                        {cat.name}
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+
+            <DocumentCirculationBox doc={doc} lang={lang} t={t} onOpenTab={handleSelectTab} />
+          </article>
+
+          <DocumentDetailTabs doc={doc} activeTab={activeTab} onSelectTab={handleSelectTab} lang={lang} t={t} />
+        </>
+      )}
+    </div>
+  );
+}
