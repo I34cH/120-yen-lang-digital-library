@@ -12,6 +12,7 @@ server {
     }
 
     location /api/ {
+        client_max_body_size 21m;
         proxy_pass http://<VM2_IP>:8000/;
         proxy_set_header Host $host;
         proxy_set_header X-Real-IP $remote_addr;
