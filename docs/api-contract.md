@@ -248,3 +248,14 @@ Quyền: Khách, Bạn đọc, Thủ thư, Admin (không cần đăng nhập). D
 - **Biên mục, Bản sao & Tệp số (M3):** `POST /api/v1/catalog/titles`, `POST /api/v1/catalog/titles/{id}/copies`, `POST /api/v1/catalog/titles/{id}/files` (`multipart/form-data`, `<= 20 MB`), `GET /api/v1/catalog/titles/{id}/edits`, `POST /api/v1/catalog/edits/{edit_id}/undo`.
 - **Giữ chỗ chờ lấy (M6) & Phiếu phạt (M7):** `GET /api/v1/reservations`, `POST /api/v1/reservations/{id}/{fulfill|expire|cancel}`; `GET /api/v1/fines`, `POST /api/v1/fines/{id}/payments`, `POST /api/v1/fines/{id}/waive` (Admin, bắt buộc `reason`), `POST /api/v1/fines/{id}/refund`.
 - **Quản trị Admin (M11 & M4c):** `GET /api/v1/admin/staff`, `POST /api/v1/admin/staff`, `PATCH /api/v1/admin/staff/{id}/status`; `GET /api/v1/admin/reader-types`, `PATCH /api/v1/admin/reader-types/{id}`; `GET /api/v1/admin/duplicates?entity=authors|publishers|categories`, `POST /api/v1/admin/duplicates/merge`; `GET /api/v1/admin/audit-logs`.
+
+---
+
+### Trợ lý hỏi đáp thư viện (Chatbot — Điểm cộng đề cương)
+
+> **Trạng thái: đề xuất từ Frontend (nhánh `feat/fe-chatbot-widget`), chờ Backend duyệt.** Cho phép cả Khách và Bạn đọc (gửi kèm Bearer token nếu đã đăng nhập).
+
+- **`POST /api/v1/chat/ask`**
+  - Request: `{ "question": "Gợi ý tài liệu về CSDL", "history": [{ "role": "user | assistant", "content": "..." }], "lang": "vi | en" }`
+  - Response `200 OK`: `{ "answer": "...", "sources": [{ "id": 12, "title": "Giáo trình Cơ sở dữ liệu", "call_number": "S-TV.014" }] }`
+  - Lỗi: `422` (câu hỏi rỗng hoặc vượt 500 ký tự), `429` (giới hạn tần suất), `503` (dịch vụ AI tạm gián đoạn).

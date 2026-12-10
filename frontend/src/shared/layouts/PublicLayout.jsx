@@ -3,6 +3,7 @@ import { Link, NavLink, Outlet, useLocation } from "react-router";
 import { useAuth } from "../../core/auth/AuthContext.jsx";
 import { useLanguage } from "../../core/i18n/LanguageContext.jsx";
 import { DOC_TYPES } from "../../features/catalog/docTypes.js";
+import LibraryChatbotWidget from "../../features/chatbot/LibraryChatbotWidget.jsx";
 import { SITE_INFO } from "../../features/site/siteInfo.js";
 import LanguageSwitch from "../components/LanguageSwitch.jsx";
 import Logo from "../components/Logo.jsx";
@@ -194,6 +195,8 @@ export default function PublicLayout() {
           </div>
         </div>
       </footer>
+
+      <LibraryChatbotWidget />
     </div>
   );
 }
