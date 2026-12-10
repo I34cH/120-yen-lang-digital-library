@@ -82,7 +82,7 @@ Phân loại: 15 luận án, 25 luận văn, 30 khoá luận, 25 báo cáo khoa 
 .\backend\.venv\Scripts\python.exe -m database.scripts.run_sample_demo_api
 ```
 
-Swagger: `http://127.0.0.1:8001/docs`; health: `http://127.0.0.1:8001/health`. Chưa có UI tra cứu catalog hoặc endpoint login trong bản này. `title_id/file_id` xem từ DB; các endpoint upload/download đã có trong Swagger.
+Swagger: `http://127.0.0.1:8001/docs`; health: `http://127.0.0.1:8001/health`. Sau khi tích hợp `upstream/develop`, Frontend đã có trang tra cứu nhưng API danh sách/chi tiết catalog và endpoint login chưa triển khai, nên trang tra cứu chưa lấy được bộ dữ liệu demo. `title_id/file_id` xem từ DB; các endpoint upload/download đã có trong Swagger.
 
 Để mở lại DB sau khi tắt Docker: chạy lại lệnh setup; nó chỉ áp migration chưa có, không xoá volume. Volume tên `library-sample-demo_sample_demo_data`; dừng bằng `docker compose --project-name library-sample-demo --env-file local/demo.env -f compose.demo.yaml stop`. Đừng dùng `down -v` nếu muốn giữ dữ liệu. Backup cần cả PostgreSQL volume, `local/demo-title-files` và file cấu hình local được lưu an toàn; không commit credentials.
 
@@ -111,3 +111,5 @@ LIMIT 10;
 ```
 
 Kiểm chứng sau khi đổi cổng ngày 2026-12-10: container healthy, setup lại 0 insert, SQL còn 120 titles/280 file hoạt động, hash 280 objects đạt; HTTP tải đủ 160 public đúng hash và chặn 120 member với 401 khi không đăng nhập. Backend 42 passed/1 skipped MinIO thật; frontend test/build và Compose config đạt.
+
+Kiểm thử lại sau khi tích hợp `upstream/develop` cho PR #21: Backend **42 passed, 1 skipped** (MinIO thật); Frontend **13 passed** và build đạt. HTTP với mã nguồn đã tích hợp: 160 public tải đúng hash, 120 member tải đúng hash khi dùng JWT kiểm thử hợp lệ và đều trả 401 cho khách; health/Swagger trả 200. JWT kiểm thử chỉ dùng trong phiên xác minh local, không thêm endpoint cấp token hoặc bypass quyền. Hướng dẫn dựng data + API Docker riêng cho thành viên được theo dõi riêng tại [Issue #22](https://github.com/I34cH/120-yen-lang-digital-library/issues/22).
