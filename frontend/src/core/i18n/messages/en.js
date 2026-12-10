@@ -373,6 +373,7 @@ export default {
   "reader.err.reasonRequired": "Enter a brief reason for your suggestion.",
 
   "chat.title": "Library assistant",
+  "chat.subtitle": "Catalogue & borrowing help",
   "chat.open": "Open library assistant",
   "chat.close": "Close library assistant",
   "chat.clear": "Clear",

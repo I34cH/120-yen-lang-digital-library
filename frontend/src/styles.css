@@ -126,7 +126,8 @@
   /* === CERN InvenioILS Geometry & Scale === */
   --header-h: 73px;                  /* @headerMenuHeight: 73px */
   --bo-sidebar-w: 230px;             /* @boSidebarWidth: 230px */
-  --container-max: 1180px;
+  --container-max: clamp(1140px, 78vw, 1680px);
+  --fluid-gutter: clamp(14px, 2.6vw, 40px);
   --radius-media: 0px;
   --radius: 4px;                     /* @defaultBorderRadius: 4px */
   --radius-panel: 6px;               /* @detailsBorderRadius: 6px */
@@ -274,8 +275,10 @@ html {
 body {
   margin: 0;
   min-height: 100vh;
+  min-height: 100dvh;
+  overflow-x: clip;
   font-family: var(--font);
-  font-size: 15px;
+  font-size: clamp(0.9375rem, 0.89rem + 0.22vw, 1.1875rem);
   line-height: 1.55;
   color: var(--text);
   background: var(--paper);
@@ -338,7 +341,7 @@ a:hover {
 }
 
 .wrap {
-  width: min(var(--container-max), 100% - 40px);
+  width: min(var(--container-max), 100% - max(var(--fluid-gutter) * 2, env(safe-area-inset-left) + env(safe-area-inset-right)));
   margin-inline: auto;
 }
 
@@ -688,12 +691,18 @@ a:hover {
 }
 
 @media (max-width: 720px) {
-  .wrap {
-    width: min(var(--container-max), 100% - 28px);
-  }
-
   .state-box {
     padding: 20px;
+  }
+}
+
+/* Touch devices (phones & tablets): comfortable 44px tap targets automatically */
+@media (pointer: coarse) {
+  .btn,
+  .desk-sm-btn,
+  .bo-menu a,
+  .chat-prompt-btn {
+    min-height: 44px;
   }
 }
 

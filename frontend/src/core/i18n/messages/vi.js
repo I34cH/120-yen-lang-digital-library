@@ -373,6 +373,7 @@ export default {
   "reader.err.reasonRequired": "Nhập lý do đề xuất phục vụ học tập/nghiên cứu.",
 
   "chat.title": "Trợ lý thư viện",
+  "chat.subtitle": "Hỏi đáp & tra cứu nhanh",
   "chat.open": "Mở hộp thoại trợ lý thư viện",
   "chat.close": "Đóng trợ lý thư viện",
   "chat.clear": "Xoá lịch sử",

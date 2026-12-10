@@ -7,7 +7,45 @@ import "./chatbot.css";
 
 const QUICK_PROMPT_KEYS = ["chat.prompt.hours", "chat.prompt.search", "chat.prompt.renew"];
 
-// Floating CERN-styled Library Assistant drawer for guests and readers.
+function AssistantEmblem() {
+  return (
+    <svg className="chat-emblem" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+      <path
+        d="M4.5 6.5C4.5 5.67 5.17 5 6 5h4.2c1.1 0 1.8.52 1.8 1.45V18.5c-.55-.48-1.35-.75-2.25-.75H6c-.83 0-1.5-.67-1.5-1.5V6.5Z"
+        stroke="currentColor"
+        strokeWidth="1.75"
+        strokeLinejoin="round"
+      />
+      <path
+        d="M19.5 11.2v5.05c0 .83-.67 1.5-1.5 1.5h-3.75c-.9 0-1.7.27-2.25.75V6.45c0-.93.7-1.45 1.8-1.45h1.2"
+        stroke="currentColor"
+        strokeWidth="1.75"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+      <path
+        d="M18.2 3.2l.55 1.85 1.85.55-1.85.55-.55 1.85-.55-1.85-1.85-.55 1.85-.55.55-1.85Z"
+        fill="currentColor"
+      />
+    </svg>
+  );
+}
+
+function SendArrowIcon() {
+  return (
+    <svg width="16" height="16" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+      <path
+        d="M10 15V5m0 0-4.5 4.5M10 5l4.5 4.5"
+        stroke="currentColor"
+        strokeWidth="2"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
+}
+
+// Compact circular FAB (expands label on hover) + full-height Copilot-style right side drawer.
 export default function LibraryChatbotWidget() {
   const { t, lang } = useLanguage();
   const { token } = useAuth();
@@ -80,20 +118,31 @@ export default function LibraryChatbotWidget() {
     return (
       <button
         type="button"
-        className="chat-launcher"
+        className="chat-fab"
         aria-label={t("chat.open")}
         onClick={() => setOpen(true)}
       >
-        {t("chat.title")}
+        <span className="chat-fab__icon" aria-hidden="true">
+          <AssistantEmblem />
+        </span>
+        <span className="chat-fab__label">{t("chat.title")}</span>
       </button>
     );
   }
 
   return (
-    <aside className="chat-panel" aria-label={t("chat.title")}>
-      <header className="chat-panel__head">
-        <h2 className="chat-panel__title">{t("chat.title")}</h2>
-        <div className="chat-panel__head-actions">
+    <aside className="chat-drawer" aria-label={t("chat.title")}>
+      <header className="chat-drawer__head">
+        <div className="chat-drawer__brand">
+          <span className="chat-drawer__badge" aria-hidden="true">
+            <AssistantEmblem />
+          </span>
+          <div>
+            <h2 className="chat-drawer__title">{t("chat.title")}</h2>
+            <p className="chat-drawer__sub">{t("chat.subtitle")}</p>
+          </div>
+        </div>
+        <div className="chat-drawer__head-actions">
           {messages.length > 0 && (
             <button
               type="button"
@@ -109,7 +158,7 @@ export default function LibraryChatbotWidget() {
           )}
           <button
             type="button"
-            className="chat-icon-btn"
+            className="chat-icon-btn chat-icon-btn--close"
             aria-label={t("chat.close")}
             onClick={() => setOpen(false)}
           >
@@ -118,7 +167,7 @@ export default function LibraryChatbotWidget() {
         </div>
       </header>
 
-      <div ref={logRef} className="chat-panel__log" role="log" aria-live="polite">
+      <div ref={logRef} className="chat-drawer__log" role="log" aria-live="polite">
         {messages.length === 0 && (
           <div className="chat-welcome">
             <p>{t("chat.welcome")}</p>
@@ -131,7 +180,8 @@ export default function LibraryChatbotWidget() {
                   disabled={sending}
                   onClick={() => submitQuestion(t(key))}
                 >
-                  {t(key)}
+                  <span>{t(key)}</span>
+                  <span className="chat-prompt-btn__arrow" aria-hidden="true">→</span>
                 </button>
               ))}
             </div>
@@ -151,10 +201,9 @@ export default function LibraryChatbotWidget() {
                       key={`${msg.id}-s-${idx}`}
                       to={`/tai-lieu/${src.id}`}
                       className="chat-source-link"
-                      onClick={() => setOpen(false)}
                     >
-                      {src.title}
-                      {src.call_number ? ` (${src.call_number})` : ""}
+                      <span>{src.title}</span>
+                      {src.call_number && <span className="chat-source-code">{src.call_number}</span>}
                     </Link>
                   ) : (
                     <span key={`${msg.id}-s-${idx}`} className="chat-source-link">
@@ -176,12 +225,12 @@ export default function LibraryChatbotWidget() {
         )}
       </div>
 
-      <form className="chat-panel__form" onSubmit={handleFormSubmit} noValidate>
-        <div className="chat-panel__row">
+      <form className="chat-drawer__form" onSubmit={handleFormSubmit} noValidate>
+        <div className="chat-composer">
           <input
             ref={inputRef}
             type="text"
-            className="chat-panel__input"
+            className="chat-composer__input"
             maxLength={MAX_CHAT_LENGTH}
             placeholder={t("chat.placeholder")}
             value={draft}
@@ -191,12 +240,17 @@ export default function LibraryChatbotWidget() {
               if (inputError) setInputError("");
             }}
           />
-          <button type="submit" className="btn btn--primary" disabled={sending}>
-            {t("chat.send")}
+          <button
+            type="submit"
+            className="chat-composer__send"
+            disabled={sending || !draft.trim()}
+            aria-label={t("chat.send")}
+          >
+            <SendArrowIcon />
           </button>
         </div>
-        <div className="chat-panel__meta">
-          <span className="chat-panel__err">{inputError}</span>
+        <div className="chat-drawer__meta">
+          <span className="chat-drawer__err">{inputError}</span>
           <span>
             {draft.length}/{MAX_CHAT_LENGTH}
           </span>
