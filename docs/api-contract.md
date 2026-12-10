@@ -236,3 +236,15 @@ Quyền: Khách, Bạn đọc, Thủ thư, Admin (không cần đăng nhập). D
 - **`POST /api/v1/auth/change-password`** — `{ "current_password": "...", "new_password": "..." }` (`200 OK` / `400`).
 - **Bạn đọc (`/api/v1/reader/*`, Bearer token):** `GET /loans`, `POST /loan-items/{id}/renew`, `GET /reservations`, `DELETE /reservations/{id}`, `GET /fines`, `GET /bookmarks`, `DELETE /bookmarks/{title_id}`, `GET /purchase-requests`, `POST /purchase-requests`, `GET /notifications`, `POST /notifications/{id}/read`.
 - **Chuẩn hoá & Nhập Excel (L3 — Thủ thư/Admin):** `GET /api/v1/catalog/quality-queue`, `PATCH /api/v1/catalog/batch-update`, `POST /api/v1/catalog/titles/{id}/flags`, `POST /api/v1/catalog/imports` (`multipart/form-data`, field `file`, `<= 5 MB`).
+
+---
+
+### Các phân hệ Backoffice còn lại (S1, M2, M3, M6, M7 & Admin M11/M4c)
+
+> **Trạng thái: đề xuất từ Frontend (nhánh `feat/fe-backoffice-modules`), chờ Backend duyệt.** Toàn bộ yêu cầu Bearer token với vai trò `librarian` hoặc `admin` (nhóm `/api/v1/admin/*` và miễn phạt chỉ cho `admin`).
+
+- **Tổng quan (S1):** `GET /api/v1/reports/dashboard` (`active_loans`, `loans_today`, `overdue_items`, `unpaid_fines_total`, `ready_holds`, `waiting_holds`, `pending_readers`, `new_purchase_requests`, `avg_quality_score`, `incomplete_titles`).
+- **Bạn đọc & Thẻ (M2):** `GET /api/v1/readers`, `POST /api/v1/readers` (tạo tại quầy, trả `temp_password`), `POST /api/v1/readers/{id}/approve`, `POST /api/v1/readers/{id}/renew-card`, `POST /api/v1/readers/{id}/lock`, `POST /api/v1/readers/{id}/unlock`, `POST /api/v1/readers/{id}/reissue-card`, `POST /api/v1/readers/{id}/close`.
+- **Biên mục, Bản sao & Tệp số (M3):** `POST /api/v1/catalog/titles`, `POST /api/v1/catalog/titles/{id}/copies`, `POST /api/v1/catalog/titles/{id}/files` (`multipart/form-data`, `<= 20 MB`), `GET /api/v1/catalog/titles/{id}/edits`, `POST /api/v1/catalog/edits/{edit_id}/undo`.
+- **Giữ chỗ chờ lấy (M6) & Phiếu phạt (M7):** `GET /api/v1/reservations`, `POST /api/v1/reservations/{id}/{fulfill|expire|cancel}`; `GET /api/v1/fines`, `POST /api/v1/fines/{id}/payments`, `POST /api/v1/fines/{id}/waive` (Admin, bắt buộc `reason`), `POST /api/v1/fines/{id}/refund`.
+- **Quản trị Admin (M11 & M4c):** `GET /api/v1/admin/staff`, `POST /api/v1/admin/staff`, `PATCH /api/v1/admin/staff/{id}/status`; `GET /api/v1/admin/reader-types`, `PATCH /api/v1/admin/reader-types/{id}`; `GET /api/v1/admin/duplicates?entity=authors|publishers|categories`, `POST /api/v1/admin/duplicates/merge`; `GET /api/v1/admin/audit-logs`.

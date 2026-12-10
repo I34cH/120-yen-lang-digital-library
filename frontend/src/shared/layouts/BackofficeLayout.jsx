@@ -34,6 +34,7 @@ const ADMIN_GROUP = {
     { to: "/thu-thu/quan-tri/nhan-vien", label: "Tài khoản nhân viên" },
     { to: "/thu-thu/quan-tri/chinh-sach", label: "Chính sách bạn đọc" },
     { to: "/thu-thu/quan-tri/gop-trung", label: "Gộp trùng danh mục" },
+    { to: "/thu-thu/quan-tri/nhat-ky", label: "Nhật ký thay đổi" },
   ],
 };
 

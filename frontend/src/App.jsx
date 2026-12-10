@@ -6,9 +6,14 @@ import LoginPage from "./features/auth/LoginPage.jsx";
 import ProtectedRoute from "./features/auth/ProtectedRoute.jsx";
 import RegisterPage from "./features/auth/RegisterPage.jsx";
 import { STAFF_ROLES } from "./features/auth/authApi.js";
+import AdminManagementPage from "./features/backoffice/AdminManagementPage.jsx";
 import BackofficeHomePage from "./features/backoffice/BackofficeHomePage.jsx";
+import CatalogManagementPage from "./features/backoffice/CatalogManagementPage.jsx";
 import DataQualityQueuePage from "./features/backoffice/DataQualityQueuePage.jsx";
 import ExcelImportPage from "./features/backoffice/ExcelImportPage.jsx";
+import FinesManagementPage from "./features/backoffice/FinesManagementPage.jsx";
+import ReadersManagementPage from "./features/backoffice/ReadersManagementPage.jsx";
+import ReservationsPage from "./features/backoffice/ReservationsPage.jsx";
 import CirculationDeskPage from "./features/borrowing/CirculationDeskPage.jsx";
 import DocumentDetailPage from "./features/catalog/DocumentDetailPage.jsx";
 import SearchPage from "./features/catalog/SearchPage.jsx";
@@ -61,18 +66,26 @@ export default function App() {
       >
         <Route index element={<BackofficeHomePage />} />
         <Route path="luu-thong" element={<CirculationDeskPage />} />
-        <Route path="ban-doc" element={<BackofficeHomePage title="Quản lý bạn đọc & thẻ" />} />
-        <Route path="giu-cho" element={<BackofficeHomePage title="Giữ chỗ chờ lấy" />} />
-        <Route path="phieu-phat" element={<BackofficeHomePage title="Phiếu phạt & thu tiền" />} />
-        <Route path="tai-lieu" element={<BackofficeHomePage title="Quản lý tài liệu & bản sao" />} />
+        <Route path="ban-doc" element={<ReadersManagementPage />} />
+        <Route path="giu-cho" element={<ReservationsPage />} />
+        <Route path="phieu-phat" element={<FinesManagementPage />} />
+        <Route path="tai-lieu" element={<CatalogManagementPage />} />
         <Route path="chuan-hoa" element={<DataQualityQueuePage />} />
         <Route path="nhap-excel" element={<ExcelImportPage />} />
         <Route path="bao-cao" element={<ReportsPage />} />
         <Route
-          path="quan-tri/*"
+          path="quan-tri"
           element={
             <ProtectedRoute allowedRoles={["admin"]}>
-              <BackofficeHomePage title="Quản trị hệ thống (Admin)" />
+              <AdminManagementPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="quan-tri/:section"
+          element={
+            <ProtectedRoute allowedRoles={["admin"]}>
+              <AdminManagementPage />
             </ProtectedRoute>
           }
         />
