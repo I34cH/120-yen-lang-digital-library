@@ -6,6 +6,7 @@ import App from "./App.jsx";
 import { AuthProvider } from "./core/auth/AuthContext.jsx";
 import { LanguageProvider } from "./core/i18n/LanguageContext.jsx";
 import { ThemeProvider } from "./core/theme/ThemeContext.jsx";
+import ErrorBoundary from "./shared/components/ErrorBoundary.jsx";
 import { ToastProvider } from "./shared/components/ToastContext.jsx";
 
 ReactDOM.createRoot(document.getElementById("root")).render(
@@ -15,7 +16,9 @@ ReactDOM.createRoot(document.getElementById("root")).render(
         <LanguageProvider>
           <ToastProvider>
             <AuthProvider>
-              <App />
+              <ErrorBoundary>
+                <App />
+              </ErrorBoundary>
             </AuthProvider>
           </ToastProvider>
         </LanguageProvider>

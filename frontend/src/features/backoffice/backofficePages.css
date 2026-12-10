@@ -1,4 +1,4 @@
-/* Shared CERN Backoffice panels for S1, M2, M3, M6, M7 & Admin */
+/* Shared CERN Backoffice panels (mapped 1:1 to styles.css tokens) */
 
 .bo-kpi-grid {
   display: grid;
@@ -8,24 +8,22 @@
 }
 
 .bo-kpi {
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-top: 2px solid var(--accent);
-  border-radius: var(--radius-sm);
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-top: 2px solid var(--cern-orange);
+  border-radius: var(--radius);
   padding: 0.9rem 1rem;
 }
 
 .bo-kpi--warn {
-  border-top-color: var(--danger);
+  border-top-color: var(--error-title);
 }
 
 .bo-kpi__label {
   display: block;
-  font-size: 0.76rem;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
-  color: var(--text-muted);
+  font-size: 0.84rem;
+  font-weight: 600;
+  color: var(--muted);
 }
 
 .bo-kpi__value {
@@ -33,29 +31,29 @@
   margin-top: 0.3rem;
   font-size: 1.55rem;
   font-weight: 700;
-  color: var(--text);
+  color: var(--ink);
   font-variant-numeric: tabular-nums;
 }
 
 .bo-kpi__sub {
   display: block;
   margin-top: 0.2rem;
-  font-size: 0.78rem;
-  color: var(--text-muted);
+  font-size: 0.82rem;
+  color: var(--muted);
 }
 
 .bo-form-panel {
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-top: 2px solid var(--accent);
-  border-radius: var(--radius-sm);
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-top: 2px solid var(--cern-orange);
+  border-radius: var(--radius);
   padding: 1rem 1.1rem;
   margin-bottom: 1rem;
 }
 
 .bo-form-panel h2 {
   margin: 0 0 0.75rem;
-  font-size: 1rem;
+  font-size: 1.02rem;
 }
 
 .bo-form-grid {
@@ -82,37 +80,37 @@
   display: inline-flex;
   align-items: center;
   padding: 0.14rem 0.5rem;
-  border-radius: var(--radius-sm);
-  font-size: 0.76rem;
-  font-weight: 700;
-  background: var(--bg-soft);
+  border-radius: var(--radius);
+  font-size: 0.8rem;
+  font-weight: 600;
+  background: var(--surface);
   color: var(--text);
-  border: 1px solid var(--border);
+  border: 1px solid var(--line);
 }
 
 .bo-pill--ok {
-  background: rgba(46, 125, 50, 0.12);
-  border-color: rgba(46, 125, 50, 0.35);
-  color: var(--status-ok);
+  background: var(--badge-available-bg);
+  border-color: var(--badge-available-border);
+  color: var(--badge-available-fg);
 }
 
 .bo-pill--warn {
-  background: rgba(242, 113, 28, 0.12);
-  border-color: rgba(242, 113, 28, 0.4);
-  color: var(--accent-hover);
+  background: var(--badge-out-bg);
+  border-color: var(--badge-out-border);
+  color: var(--badge-out-fg);
 }
 
 .bo-pill--danger {
-  background: rgba(180, 35, 24, 0.1);
-  border-color: rgba(180, 35, 24, 0.35);
-  color: var(--danger);
+  background: var(--badge-unavailable-bg);
+  border-color: var(--badge-unavailable-border);
+  color: var(--badge-unavailable-fg);
 }
 
 .bo-subtabs {
   display: flex;
   flex-wrap: wrap;
   gap: 0.35rem;
-  border-bottom: 1px solid var(--border);
+  border-bottom: 1px solid var(--line);
   margin-bottom: 1rem;
 }
 
@@ -122,8 +120,8 @@
   border: 0;
   border-bottom: 2px solid transparent;
   background: transparent;
-  color: var(--text-muted);
-  font-size: 0.88rem;
+  color: var(--muted);
+  font-size: 0.9rem;
   font-weight: 600;
   text-decoration: none;
   cursor: pointer;
@@ -131,16 +129,16 @@
 
 .bo-subtabs a.active,
 .bo-subtabs button.is-active {
-  color: var(--text);
-  border-bottom-color: var(--accent);
+  color: var(--ink);
+  border-bottom-color: var(--cern-orange);
 }
 
 .bo-inline-input {
-  width: 6.5rem;
-  padding: 0.25rem 0.4rem;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-sm);
-  background: var(--bg);
+  width: 6.2rem;
+  padding: 0.28rem 0.45rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--paper);
   color: var(--text);
   font-variant-numeric: tabular-nums;
 }

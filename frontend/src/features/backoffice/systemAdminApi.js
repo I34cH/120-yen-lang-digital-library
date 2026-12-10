@@ -16,13 +16,13 @@ export function validatePolicyRow(row) {
   const positiveFields = ["max_items", "loan_days", "max_renewals", "renew_days", "max_reservations", "hold_days"];
   for (const key of positiveFields) {
     if (!Number.isFinite(Number(row[key])) || Number(row[key]) <= 0) {
-      return `Trường ${key} phải lớn hơn 0 (spec 8.2).`;
+      return `Trường ${key} phải lớn hơn 0.`;
     }
   }
   const nonNegativeFields = ["fine_per_day", "lost_fee", "max_debt"];
   for (const key of nonNegativeFields) {
     if (!Number.isFinite(Number(row[key])) || Number(row[key]) < 0) {
-      return `Trường ${key} không được âm (spec 8.2).`;
+      return `Trường ${key} không được âm.`;
     }
   }
   return "";

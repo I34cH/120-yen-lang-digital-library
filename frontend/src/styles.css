@@ -696,3 +696,49 @@ a:hover {
     padding: 20px;
   }
 }
+
+/* Print stylesheet for receipts, fine statements, and graduation clearance certificates */
+@media print {
+  .site-header,
+  .site-footer,
+  .bo-topbar,
+  .bo-sidebar,
+  .bo-subtabs,
+  .report-filters,
+  .bo-actions-cell,
+  .bo-form-actions,
+  .toast-region,
+  .skip-link,
+  button,
+  .btn {
+    display: none !important;
+  }
+
+  body,
+  .bo-content,
+  .report-table-wrap,
+  .bo-form-panel {
+    background: #fff !important;
+    color: #000 !important;
+    border-color: #bbb !important;
+    box-shadow: none !important;
+    padding: 0 !important;
+  }
+
+  main {
+    padding-top: 0 !important;
+  }
+
+  .backoffice {
+    display: block !important;
+  }
+
+  table {
+    page-break-inside: auto;
+  }
+
+  tr {
+    page-break-inside: avoid;
+    page-break-after: auto;
+  }
+}

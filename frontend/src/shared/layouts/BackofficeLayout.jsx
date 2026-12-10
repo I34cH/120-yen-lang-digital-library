@@ -1,14 +1,15 @@
 import { Link, NavLink, Outlet, useNavigate } from "react-router";
 import { useAuth } from "../../core/auth/AuthContext.jsx";
 import Logo from "../components/Logo.jsx";
+import { useSearchShortcut } from "../hooks/useSearchShortcut.js";
 import "./backoffice.css";
 
 const STAFF_GROUPS = [
   {
     heading: "Lưu thông",
     items: [
-      { to: "/thu-thu", label: "Tổng quan (S1)", end: true },
-      { to: "/thu-thu/luu-thong", label: "Quầy lưu thông (L1/L2)" },
+      { to: "/thu-thu", label: "Tổng quan", end: true },
+      { to: "/thu-thu/luu-thong", label: "Quầy lưu thông" },
       { to: "/thu-thu/ban-doc", label: "Bạn đọc & Thẻ" },
       { to: "/thu-thu/giu-cho", label: "Giữ chỗ chờ lấy" },
       { to: "/thu-thu/phieu-phat", label: "Phiếu phạt & Thu tiền" },
@@ -18,13 +19,13 @@ const STAFF_GROUPS = [
     heading: "Biên mục & Dữ liệu",
     items: [
       { to: "/thu-thu/tai-lieu", label: "Tài liệu & Bản sao" },
-      { to: "/thu-thu/chuan-hoa", label: "Hàng đợi chuẩn hoá (L3)" },
+      { to: "/thu-thu/chuan-hoa", label: "Hàng đợi chuẩn hoá" },
       { to: "/thu-thu/nhap-excel", label: "Nhập Excel" },
     ],
   },
   {
     heading: "Thống kê",
-    items: [{ to: "/thu-thu/bao-cao", label: "Báo cáo S2 · S3 · Q1" }],
+    items: [{ to: "/thu-thu/bao-cao", label: "Báo cáo & Thống kê" }],
   },
 ];
 
@@ -44,6 +45,7 @@ export default function BackofficeLayout() {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
   const isAdmin = user?.role === "admin";
+  useSearchShortcut();
   const groups = isAdmin ? [...STAFF_GROUPS, ADMIN_GROUP] : STAFF_GROUPS;
 
   function handleLogout() {

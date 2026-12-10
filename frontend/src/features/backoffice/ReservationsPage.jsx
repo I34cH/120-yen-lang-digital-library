@@ -3,8 +3,14 @@ import { Link } from "react-router";
 import { useAuth } from "../../core/auth/AuthContext.jsx";
 import { EmptyState, ErrorState, Loading } from "../../shared/components/States.jsx";
 import { useToast } from "../../shared/components/ToastContext.jsx";
+import { useDebouncedValue } from "../../shared/hooks/useDebouncedValue.js";
 import { formatShortDate } from "../catalog/documentDetailApi.js";
-import { RESERVATION_STATUS_OPTIONS, actOnReservation, fetchReservationsQueue } from "./opsAdminApi.js";
+import {
+  RESERVATION_STATUS_LABELS,
+  RESERVATION_STATUS_OPTIONS,
+  actOnReservation,
+  fetchReservationsQueue,
+} from "./opsAdminApi.js";
 import "../borrowing/borrowing.css";
 import "../reports/reports.css";
 import "./backofficePages.css";
@@ -14,7 +20,9 @@ export default function ReservationsPage() {
   const { token } = useAuth();
   const { notify } = useToast();
 
-  const [filters, setFilters] = useState({ status: "ready", q: "" });
+  const [status, setStatus] = useState("ready");
+  const [query, setQuery] = useState("");
+  const debouncedQuery = useDebouncedValue(query, 300);
   const [state, setState] = useState({ status: "loading" });
   const [attempt, setAttempt] = useState(0);
   const [busyKey, setBusyKey] = useState("");
@@ -22,7 +30,7 @@ export default function ReservationsPage() {
   useEffect(() => {
     const controller = new AbortController();
     setState({ status: "loading" });
-    fetchReservationsQueue(filters, token, { signal: controller.signal })
+    fetchReservationsQueue({ status, q: debouncedQuery }, token, { signal: controller.signal })
       .then((data) => {
         if (!Array.isArray(data?.items)) throw new Error("Phản hồi danh sách giữ chỗ không hợp lệ.");
         setState({ status: "ready", items: data.items });
@@ -31,7 +39,7 @@ export default function ReservationsPage() {
         if (error.name !== "AbortError") setState({ status: "error", message: error.message });
       });
     return () => controller.abort();
-  }, [filters, token, attempt]);
+  }, [status, debouncedQuery, token, attempt]);
 
   async function handleAction(item, action, label) {
     if (busyKey) return;
@@ -51,7 +59,7 @@ export default function ReservationsPage() {
     <section>
       <div className="bo-page-head">
         <div>
-          <h1>Giữ chỗ chờ lấy (M6)</h1>
+          <h1>Giữ chỗ chờ lấy</h1>
           <p>Quản lý bản sao đang giữ trên kệ, xác nhận giao sách hoặc chuyển bản cho người kế tiếp khi quá hạn.</p>
         </div>
       </div>
@@ -59,10 +67,7 @@ export default function ReservationsPage() {
       <div className="report-filters">
         <label className="report-field">
           Trạng thái giữ chỗ
-          <select
-            value={filters.status}
-            onChange={(e) => setFilters((f) => ({ ...f, status: e.target.value }))}
-          >
+          <select value={status} onChange={(e) => setStatus(e.target.value)}>
             {RESERVATION_STATUS_OPTIONS.map((opt) => (
               <option key={opt.value} value={opt.value}>{opt.label}</option>
             ))}
@@ -70,11 +75,7 @@ export default function ReservationsPage() {
         </label>
         <label className="report-field">
           Tìm bạn đọc / tên tài liệu
-          <input
-            type="search"
-            value={filters.q}
-            onChange={(e) => setFilters((f) => ({ ...f, q: e.target.value }))}
-          />
+          <input type="search" value={query} onChange={(e) => setQuery(e.target.value)} />
         </label>
       </div>
 
@@ -115,7 +116,7 @@ export default function ReservationsPage() {
                   </td>
                   <td>
                     <span className={`bo-pill ${item.status === "ready" ? "bo-pill--ok" : item.status === "expired" ? "bo-pill--danger" : "bo-pill--warn"}`}>
-                      {item.status}
+                      {RESERVATION_STATUS_LABELS[item.status] || item.status}
                     </span>
                   </td>
                   <td className="num">

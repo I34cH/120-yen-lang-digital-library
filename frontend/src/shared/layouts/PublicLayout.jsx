@@ -7,6 +7,7 @@ import { SITE_INFO } from "../../features/site/siteInfo.js";
 import LanguageSwitch from "../components/LanguageSwitch.jsx";
 import Logo from "../components/Logo.jsx";
 import ThemeSwitch from "../components/ThemeSwitch.jsx";
+import { useSearchShortcut } from "../hooks/useSearchShortcut.js";
 import "./layout.css";
 
 const LINKS = [
@@ -26,6 +27,7 @@ export default function PublicLayout() {
   const { user, isAuthenticated, isStaff, isPending, logout } = useAuth();
   const { pathname } = useLocation();
   const [menuOpen, setMenuOpen] = useState(false);
+  useSearchShortcut();
 
   useEffect(() => {
     setMenuOpen(false);

@@ -1,31 +1,54 @@
 import { apiRequest } from "../../core/apiClient.js";
 
 export const RESERVATION_STATUS_OPTIONS = [
-  { value: "ready", label: "Sẵn sàng chờ lấy (ready)" },
-  { value: "waiting", label: "Đang xếp hàng (waiting)" },
-  { value: "expired", label: "Hết hạn lấy (expired)" },
+  { value: "ready", label: "Sẵn sàng chờ lấy" },
+  { value: "waiting", label: "Đang xếp hàng" },
+  { value: "expired", label: "Đã quá hạn lấy" },
   { value: "", label: "Tất cả trạng thái" },
 ];
 
+export const RESERVATION_STATUS_LABELS = {
+  ready: "Sẵn sàng chờ lấy",
+  waiting: "Đang xếp hàng",
+  expired: "Đã quá hạn lấy",
+  fulfilled: "Đã giao sách",
+  cancelled: "Đã huỷ",
+};
+
 export const FINE_STATUS_OPTIONS = [
-  { value: "unpaid", label: "Chưa thu (unpaid)" },
-  { value: "partial", label: "Thu một phần (partial)" },
-  { value: "paid", label: "Đã thu đủ (paid)" },
-  { value: "waived", label: "Đã miễn (waived)" },
-  { value: "refunded", label: "Đã hoàn tiền (refunded)" },
+  { value: "unpaid", label: "Chưa thu" },
+  { value: "partial", label: "Thu một phần" },
+  { value: "paid", label: "Đã thu đủ" },
+  { value: "waived", label: "Đã miễn phạt" },
+  { value: "refunded", label: "Đã hoàn tiền" },
   { value: "", label: "Tất cả trạng thái" },
 ];
+
+export const FINE_STATUS_LABELS = {
+  unpaid: "Chưa thu",
+  partial: "Thu một phần",
+  paid: "Đã thu đủ",
+  waived: "Đã miễn phạt",
+  refunded: "Đã hoàn tiền",
+};
+
+export const FINE_TYPE_LABELS = {
+  late: "Trả muộn",
+  damaged: "Hư hỏng sách",
+  lost: "Mất sách",
+  card_fee: "Phí làm lại thẻ",
+};
 
 export function validateFinePayment({ amount, remaining }) {
   const num = Number(amount);
   const rem = Number(remaining);
   if (!Number.isFinite(num) || num <= 0) return "Số tiền thu phải lớn hơn 0.";
-  if (Number.isFinite(rem) && num > rem) return "Số tiền thu không được vượt quá số còn nợ (spec M7).";
+  if (Number.isFinite(rem) && num > rem) return "Số tiền thu không được vượt quá số còn nợ.";
   return "";
 }
 
 export function validateWaiveReason(reason) {
-  if (!String(reason || "").trim()) return "Miễn phạt bắt buộc phải ghi rõ lý do (spec M7).";
+  if (!String(reason || "").trim()) return "Vui lòng nhập lý do miễn phạt.";
   return "";
 }
 

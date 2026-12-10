@@ -1,11 +1,16 @@
 import { useEffect, useState } from "react";
 import { useAuth } from "../../core/auth/AuthContext.jsx";
+import ConfirmDialog from "../../shared/components/ConfirmDialog.jsx";
 import { EmptyState, ErrorState, Loading } from "../../shared/components/States.jsx";
 import { useToast } from "../../shared/components/ToastContext.jsx";
+import { useConfirmAction } from "../../shared/hooks/useConfirmAction.js";
+import { useDebouncedValue } from "../../shared/hooks/useDebouncedValue.js";
 import { formatVnd } from "../borrowing/borrowingApi.js";
 import { formatShortDate } from "../catalog/documentDetailApi.js";
 import {
+  FINE_STATUS_LABELS,
   FINE_STATUS_OPTIONS,
+  FINE_TYPE_LABELS,
   collectFinePayment,
   fetchFinesList,
   refundFine,
@@ -22,8 +27,11 @@ export default function FinesManagementPage() {
   const { user, token } = useAuth();
   const { notify } = useToast();
   const isAdmin = user?.role === "admin";
+  const { pending, askConfirm, closeConfirm, acceptConfirm } = useConfirmAction();
 
-  const [filters, setFilters] = useState({ status: "unpaid", q: "" });
+  const [status, setStatus] = useState("unpaid");
+  const [query, setQuery] = useState("");
+  const debouncedQuery = useDebouncedValue(query, 300);
   const [state, setState] = useState({ status: "loading" });
   const [attempt, setAttempt] = useState(0);
   const [selectedFine, setSelectedFine] = useState(null);
@@ -34,7 +42,7 @@ export default function FinesManagementPage() {
   useEffect(() => {
     const controller = new AbortController();
     setState({ status: "loading" });
-    fetchFinesList(filters, token, { signal: controller.signal })
+    fetchFinesList({ status, q: debouncedQuery }, token, { signal: controller.signal })
       .then((data) => {
         if (!Array.isArray(data?.items)) throw new Error("Phản hồi danh sách phiếu phạt không hợp lệ.");
         setState({ status: "ready", items: data.items });
@@ -43,7 +51,7 @@ export default function FinesManagementPage() {
         if (error.name !== "AbortError") setState({ status: "error", message: error.message });
       });
     return () => controller.abort();
-  }, [filters, token, attempt]);
+  }, [status, debouncedQuery, token, attempt]);
 
   function openPayPanel(fine) {
     const remaining = fine.remaining_amount ?? Math.max(0, (fine.amount || 0) - (fine.paid_amount || 0));
@@ -111,9 +119,12 @@ export default function FinesManagementPage() {
     <section>
       <div className="bo-page-head">
         <div>
-          <h1>Phiếu phạt &amp; thu tiền (M7)</h1>
-          <p>Hỗ trợ thu nhiều đợt (unpaid → partial → paid), hoàn tiền khi tìm thấy sách mất và miễn phạt (Admin).</p>
+          <h1>Phiếu phạt &amp; thu tiền</h1>
+          <p>Thu tiền phạt một phần hoặc toàn bộ, hoàn tiền khi tìm thấy sách mất và miễn phạt có lý do.</p>
         </div>
+        <button type="button" className="btn" onClick={() => window.print()}>
+          In biên lai phạt
+        </button>
       </div>
 
       {selectedFine && (
@@ -121,7 +132,7 @@ export default function FinesManagementPage() {
           <div className="bo-page-head">
             <div>
               <h2>Thu tiền phiếu #{selectedFine.id} — {selectedFine.reader_name}</h2>
-              <p>Còn nợ: <strong>{formatVnd(selectedFine.remaining)}</strong> · Loại: {selectedFine.type}</p>
+              <p>Còn nợ: <strong>{formatVnd(selectedFine.remaining)}</strong> · Loại: {FINE_TYPE_LABELS[selectedFine.type] || selectedFine.type}</p>
             </div>
             <button type="button" className="desk-sm-btn" onClick={() => setSelectedFine(null)}>
               Đóng
@@ -172,7 +183,25 @@ export default function FinesManagementPage() {
                 value={waiveReason}
                 onChange={(e) => setWaiveReason(e.target.value)}
               />
-              <button type="button" className="desk-sm-btn" disabled={busyKey === "waive"} onClick={handleWaive}>
+              <button
+                type="button"
+                className="desk-sm-btn"
+                disabled={busyKey === "waive"}
+                onClick={() => {
+                  const err = validateWaiveReason(waiveReason);
+                  if (err) {
+                    notify({ kind: "error", title: "Thiếu lý do miễn phạt", message: err });
+                    return;
+                  }
+                  askConfirm({
+                    title: `Miễn phiếu phạt #${selectedFine.id}?`,
+                    message: `Lý do: ${waiveReason.trim()}. Phiếu sau khi miễn không thể chỉnh sửa số tiền.`,
+                    confirmLabel: "Xác nhận miễn phạt",
+                    tone: "danger",
+                    run: handleWaive,
+                  });
+                }}
+              >
                 Miễn phạt (Admin)
               </button>
             </div>
@@ -183,10 +212,7 @@ export default function FinesManagementPage() {
       <div className="report-filters">
         <label className="report-field">
           Trạng thái phiếu
-          <select
-            value={filters.status}
-            onChange={(e) => setFilters((f) => ({ ...f, status: e.target.value }))}
-          >
+          <select value={status} onChange={(e) => setStatus(e.target.value)}>
             {FINE_STATUS_OPTIONS.map((opt) => (
               <option key={opt.value} value={opt.value}>{opt.label}</option>
             ))}
@@ -194,11 +220,7 @@ export default function FinesManagementPage() {
         </label>
         <label className="report-field">
           Tìm bạn đọc / mã thẻ
-          <input
-            type="search"
-            value={filters.q}
-            onChange={(e) => setFilters((f) => ({ ...f, q: e.target.value }))}
-          />
+          <input type="search" value={query} onChange={(e) => setQuery(e.target.value)} />
         </label>
       </div>
 
@@ -237,11 +259,11 @@ export default function FinesManagementPage() {
                       <div className="num">{f.card_no || f.student_code}</div>
                     </td>
                     <td>
-                      {f.type} · <span className="num">{formatShortDate(f.created_at) || "—"}</span>
+                      {FINE_TYPE_LABELS[f.type] || f.type} · <span className="num">{formatShortDate(f.created_at) || "—"}</span>
                     </td>
                     <td className="num">{formatVnd(f.amount)}</td>
                     <td className="num"><strong>{formatVnd(rem)}</strong></td>
-                    <td><span className="bo-pill">{f.status}</span></td>
+                    <td><span className="bo-pill">{FINE_STATUS_LABELS[f.status] || f.status}</span></td>
                     <td className="bo-actions-cell">
                       {(f.status === "unpaid" || f.status === "partial") && (
                         <button type="button" className="desk-sm-btn" onClick={() => openPayPanel(f)}>
@@ -253,7 +275,15 @@ export default function FinesManagementPage() {
                           type="button"
                           className="desk-sm-btn"
                           disabled={Boolean(busyKey)}
-                          onClick={() => handleRefund(f)}
+                          onClick={() =>
+                            askConfirm({
+                              title: `Hoàn tiền phiếu phạt #${f.id}?`,
+                              message: `Xác nhận đã tìm thấy bản sao và hoàn lại ${formatVnd(f.amount)} cho ${f.reader_name}.`,
+                              confirmLabel: "Xác nhận hoàn tiền",
+                              tone: "default",
+                              run: () => handleRefund(f),
+                            })
+                          }
                         >
                           Hoàn tiền (tìm thấy sách)
                         </button>
@@ -266,6 +296,17 @@ export default function FinesManagementPage() {
           </table>
         </div>
       )}
+
+      <ConfirmDialog
+        open={Boolean(pending)}
+        title={pending?.title || ""}
+        message={pending?.message || ""}
+        confirmLabel={pending?.confirmLabel}
+        tone={pending?.tone}
+        busy={Boolean(busyKey)}
+        onCancel={closeConfirm}
+        onConfirm={acceptConfirm}
+      />
     </section>
   );
 }

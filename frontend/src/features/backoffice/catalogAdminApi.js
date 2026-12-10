@@ -2,6 +2,15 @@ import { apiRequest } from "../../core/apiClient.js";
 
 export const MAX_DIGITAL_FILE_BYTES = 20 * 1024 * 1024;
 
+export const DOC_TYPE_LABELS_VI = {
+  book: "Sách",
+  dissertation: "Luận án",
+  thesis: "Luận văn",
+  graduation_thesis: "Khoá luận",
+  proceedings: "Kỷ yếu",
+  research_report: "Báo cáo khoa học",
+};
+
 export const FILE_KIND_OPTIONS = [
   { value: "full_text", label: "Toàn văn (PDF)" },
   { value: "cover", label: "Ảnh bìa (JPG/PNG/WebP)" },
@@ -36,7 +45,7 @@ export function validateCopiesBatchForm({ count, shelf_code, price }) {
 export function validateDigitalFile(file, kind) {
   if (!file) return "Vui lòng chọn tệp số hoá để tải lên.";
   if (Number(file.size) > MAX_DIGITAL_FILE_BYTES) {
-    return "Dung lượng tệp vượt quá giới hạn 20 MB (spec M3c).";
+    return "Dung lượng tệp vượt quá giới hạn 20 MB.";
   }
   const name = String(file.name || "").toLowerCase();
   if (kind === "cover") {
