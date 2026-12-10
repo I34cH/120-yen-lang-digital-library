@@ -4,3 +4,4 @@
 -- \ir resolves paths relative to this file. Never include *_rollback.sql here.
 \ir migrations/001_init.sql
 \ir migrations/002_title_files.sql
+\ir migrations/003_sample_catalog.sql

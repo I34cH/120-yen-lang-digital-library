@@ -1,4 +1,6 @@
 from functools import lru_cache
+from pathlib import Path
+from uuid import UUID
 
 import boto3
 from botocore.config import Config
@@ -26,8 +28,43 @@ class ObjectStorage:
             body.close()
 
 
+class LocalStorage:
+    """Private development storage; the API remains the only download entry point."""
+    def __init__(self, root):
+        self.root = Path(root).resolve()
+        self.root.mkdir(parents=True, exist_ok=True)
+
+    def path(self, key):
+        # Reject paths and noncanonical keys even if a caller bypasses the service.
+        if str(UUID(key)) != key:
+            raise ValueError("Storage keys must be canonical UUIDs")
+        path = self.root / key
+        if path.is_symlink():
+            raise ValueError("Symlink objects are not supported")
+        return path
+
+    def put(self, key: str, data: bytes, mime: str) -> None:
+        path = self.path(key)
+        # Exclusive creation never overwrites an existing object. Service compensation
+        # removes partial writes if this operation fails.
+        with path.open("xb") as stream:
+            stream.write(data)
+
+    def delete(self, key: str) -> None:
+        self.path(key).unlink(missing_ok=True)
+
+    def get(self, key: str) -> bytes:
+        return self.path(key).read_bytes()
+
+
 @lru_cache
-def get_storage() -> ObjectStorage:
+def get_storage() -> ObjectStorage | LocalStorage:
+    if settings.storage_backend == "local":
+        if settings.app_env == "production":
+            raise ValueError("Local storage is for development/demo only")
+        return LocalStorage(settings.storage_local_root)
+    if settings.storage_backend != "s3":
+        raise ValueError("Unknown STORAGE_BACKEND")
     client = boto3.client(
         "s3",
         endpoint_url=settings.storage_endpoint,

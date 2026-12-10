@@ -17,3 +17,7 @@
 - `002_title_files.sql` tạo `title_files`, các bảng phụ thuộc tối thiểu và download log; có rollback riêng, chỉ chạy thủ công khi chấp nhận mất dữ liệu các bảng đó.
 - `schema.sql` là entry point psql (`\\ir`) dựng schema từ các migration tiến, chỉ dùng cho DB rỗng: `psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f database/schema.sql`. URL psql dùng `postgresql://`, không có `+psycopg`.
 - Nạp manifest, test upload và các phụ thuộc: xem [docs/title-files.md](../docs/title-files.md).
+
+## Demo từ PDF mẫu, không cần Excel
+
+Chạy `python -m database.scripts.setup_sample_demo --apply` từ root sau khi bật Docker: tạo DB demo riêng, áp migration tiến còn thiếu, trích catalog PDF, tạo tài khoản dịch vụ nạp và nạp manifest. Cấu hình riêng nằm ở `local/demo.env`, không ghi đè env của dự án. Migration 003 bổ sung metadata nguyên văn và nguồn trích xuất; không tự điền dữ liệu thiếu. File thực nằm ở `local/demo-title-files`; hướng dẫn API và kết quả nạp trong `docs/title-files.md`.

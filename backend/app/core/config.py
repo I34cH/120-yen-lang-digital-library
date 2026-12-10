@@ -26,6 +26,8 @@ class Settings:
     storage_secret_key: str = os.getenv("STORAGE_SECRET_KEY", "")
     storage_bucket: str = os.getenv("STORAGE_BUCKET", "digital-library-files")
     storage_region: str = os.getenv("STORAGE_REGION", "us-east-1")
+    storage_backend: str = os.getenv("STORAGE_BACKEND", "s3")
+    storage_local_root: str = os.getenv("STORAGE_LOCAL_ROOT", "local/title-files")
 
     @property
     def cors_origins(self) -> list[str]:

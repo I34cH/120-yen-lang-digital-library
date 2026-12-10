@@ -58,3 +58,7 @@ Bearer JWT HS256, bắt buộc `sub` (chuỗi ID user), `exp`, `iat`, `iss`, `au
 `GET /api/v1/files/{file_id}/download`: khách được tải `public`; `member` cần tài khoản hoạt động đã xác thực. File xoá mềm/không tồn tại trả `404`. Storage lỗi trả `503`. Ghi `title_views.action = download` sau khi lấy được object, trước khi trả response; đây là lượt download được phục vụ, không xác nhận client đã nhận đủ byte.
 
 Response binary có `Content-Disposition: attachment`, tên UTF-8, `X-Content-Type-Options: nosniff`, `Cache-Control: private, no-store`; không chuyển hướng sang storage và không phát presigned URL.
+
+### Môi trường demo local
+
+API cùng contract chạy tại `http://127.0.0.1:8001` với `local/demo.env`: PostgreSQL demo riêng và `STORAGE_BACKEND=local`. File vẫn chỉ tải qua Backend và có kiểm tra public/member. Không thay đổi API/auth hay tự mở file member thành public để nạp demo. Xem `docs/title-files.md` để dựng và nạp lại bộ mẫu.

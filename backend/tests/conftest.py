@@ -19,7 +19,7 @@ def pg_db():
     engine = create_engine(url, connect_args={"options": f"-csearch_path={schema},public"})
     try:
         with engine.connect() as connection:
-            for filename in ("001_init.sql", "002_title_files.sql"):
+            for filename in ("001_init.sql", "002_title_files.sql", "003_sample_catalog.sql"):
                 connection.exec_driver_sql(Path("database/migrations", filename).read_text(encoding="utf-8"))
                 connection.commit()
         with Session(engine) as db:

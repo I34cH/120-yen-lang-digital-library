@@ -37,3 +37,15 @@ erDiagram
 ## Phần chưa triển khai
 
 Metadata danh mục, tác giả, bản sao, bạn đọc, lưu thông và các bảng còn lại tuân theo mục 8 của `feature-spec.md`; sẽ được thiết kế/migrate theo từng Issue. Không coi danh sách dự kiến là bảng đã tồn tại.
+
+## Bổ sung demo mẫu (migration 003, yêu cầu người dùng 2026-12-10)
+
+Người dùng cho phép dùng PDF mẫu làm nguồn catalog trước khi có Excel. Đây là dữ liệu demo từ PDF AI sinh, không được ghi nhận như đã nhập Excel gốc.
+
+- `titles.doc_type`: nullable, CHECK sáu loại `book/dissertation/thesis/graduation_thesis/proceedings/research_report`.
+- `titles.pub_year`: nullable integer, CHECK 1800–2100; bộ trích xuất kiểm tra thêm không vượt năm hiện tại.
+- `titles.authors_raw`, `supervisor_raw`, `publisher_raw`: nullable text, giữ nguyên thông tin đọc được, không đoán hoặc tự tách tên dính.
+- `titles.source_metadata`: JSONB chứa loại nguồn `sample_pdf`, sheet, filename, SHA-256, trang nguồn, văn bản trang đầu, cảnh báo và cơ quan nguyên văn nếu có. Chưa có bảng tác giả hoặc quan hệ contributor chuẩn hoá.
+- `users.account_key`: nullable text unique để nhận diện tài khoản dịch vụ nạp `sample-importer`; không có mật khẩu hoặc endpoint đăng nhập cho tài khoản này.
+
+Catalog import chạy trong một transaction, preflight không ghi đè dòng khác với kết quả trích xuất hiện tại; chỉnh sửa thủ công phải được đối soát. Import file tiếp tục dùng migration 002 và service hiện có.

@@ -4,14 +4,14 @@ Theo [Issue #1 trên fork](https://github.com/r3ijun/forking-120YL-digital-libra
 
 ## Trạng thái và phụ thuộc
 
-Đã có migration 002 + rollback, API upload/download, kiểm tra JWT và vai trò từ DB, adapter S3/MinIO, script manifest và test PostgreSQL.
+Đã có migration 002/003 + rollback, API upload/download, kiểm tra JWT và vai trò từ DB, adapter S3/MinIO hoặc local demo, script catalog/manifest và test PostgreSQL. Bộ demo local đã nạp hoàn tất theo phần cuối tài liệu.
 
-`titles` và `users` mới là phần tối thiểu phục vụ FK, chưa phải catalog/auth đầy đủ. Import danh mục Excel và đăng nhập thuộc task tiếp theo. Không tạo các đầu tài liệu giả trong DB dự án để làm cho manifest chạy qua.
+`titles` có metadata trích từ PDF mẫu và provenance, chưa phải catalog/auth đầy đủ. Import danh mục Excel, chuẩn hoá quan hệ tác giả và đăng nhập thuộc task tiếp theo. Không dùng các đầu tài liệu placeholder để làm cho manifest chạy qua.
 
 ## Chuẩn bị
 
 1. Cài `backend/requirements-dev.txt` cho máy phát triển, `backend/requirements.txt` cho runtime.
-2. DB rỗng: chạy migration `001_init.sql`, rồi `002_title_files.sql` bằng psql `-v ON_ERROR_STOP=1`, hoặc PostgreSQL Compose với volume mới. DB đã có 001 thì chỉ chạy 002. Không chạy rollback cùng migration tiến. Không xoá volume cũ để cập nhật schema.
+2. DB rỗng: chạy migration tiến `001_init.sql`, `002_title_files.sql`, `003_sample_catalog.sql` bằng psql `-v ON_ERROR_STOP=1`, hoặc PostgreSQL Compose với volume mới. DB đã có migration thì chỉ chạy phần còn thiếu. Không chạy rollback cùng migration tiến. Không xoá volume cũ để cập nhật schema.
 3. Cấu hình `DATABASE_URL`, `JWT_*` và `STORAGE_*` theo env example. `STORAGE_*` khớp quy trình VM2 hiện có; storage nằm ở VM3, không mở bucket công khai. Tạo bucket `digital-library-files` trên MinIO trước khi upload; API không tự tạo bucket hay cấp quyền quản trị.
 4. Catalog phải chứa các `titles.call_number` đúng như `manifest.ky_hieu`; tài khoản upload phải là user đang hoạt động có role `librarian/admin`.
 5. JWT do thành phần xác thực tin cậy cấp, HS256, subject user ID, bắt buộc issuer/audience/iat/exp. Không tự đặt role bằng header. Task này không thêm endpoint cấp token hoặc mật khẩu demo.
@@ -64,4 +64,30 @@ Kết quả 2026-12-09: **40 passed, 1 skipped** (test MinIO thật), 1 cảnh b
 
 ## Giới hạn hiện tại
 
-Chưa nạp bộ mẫu vào DB/MinIO dùng cho demo: cần danh mục Excel thật và cấu hình storage/tài khoản upload. Script/job dọn object xoá mềm, API xoá file và chức năng tái dùng file giữa nhiều đầu tài liệu chưa triển khai. Tải file hiện đọc tối đa file hợp lệ 20 MiB vào bộ nhớ; chưa tối ưu streaming. Nếu dọn object sau lỗi DB cũng thất bại, server ghi UUID vào log để xử lý thủ công.
+Tại thời điểm triển khai ban đầu chưa có DB/MinIO demo; bản nạp local hoàn thành ngày 2026-12-10 theo phần dưới. Script/job dọn object xoá mềm, API xoá file và chức năng tái dùng file giữa nhiều đầu tài liệu chưa triển khai. Tải file hiện đọc tối đa file hợp lệ 20 MiB vào bộ nhớ; chưa tối ưu streaming. Nếu dọn object sau lỗi DB cũng thất bại, server ghi UUID vào log để xử lý thủ công.
+
+## Bộ demo local đã nạp (2026-12-10)
+
+Theo yêu cầu người dùng, tạm không phụ thuộc Excel: trích trang đầu PDF mẫu để xây dựng catalog. Không coi nội dung AI mẫu là metadata Excel gốc. Dữ liệu chưa chắc chắn được giữ nguyên văn/cảnh báo; thiếu tác giả/năm giữ NULL, không tự điền.
+
+Đã nạp **120 titles, 280 title_files** vào PostgreSQL 16 riêng tại `127.0.0.1:55433/library_sample_demo`. Thành phần lưu file là **storage local thật**, không phải Moto và chưa phải MinIO. Có 120 cover public, 120 full_text member, 20 toc public, 20 abstract public. Mỗi object mang tên UUID trong `local/demo-title-files`, truy cập qua Backend.
+
+Phân loại: 15 luận án, 25 luận văn, 30 khoá luận, 25 báo cáo khoa học, 10 kỷ yếu và 15 sách. Có 6 dòng thiếu tác giả, 7 dòng thiếu năm. Tên người giữ trong cột raw; chưa tuyên bố đã chuẩn hoá/tách danh sách người.
+
+```powershell
+# Từ root repo, dùng venv hiện có; tự sinh credential trong local/demo.env nếu chưa có.
+.\backend\.venv\Scripts\python.exe -m database.scripts.setup_sample_demo --apply
+
+# Chạy API riêng cho demo, không đổi backend/.env hay API hiện có ở port 8000.
+.\backend\.venv\Scripts\python.exe -m database.scripts.run_sample_demo_api
+```
+
+Swagger: `http://127.0.0.1:8001/docs`; health: `http://127.0.0.1:8001/health`. Chưa có UI tra cứu catalog hoặc endpoint login trong bản này. `title_id/file_id` xem từ DB; các endpoint upload/download đã có trong Swagger.
+
+Để mở lại DB sau khi tắt Docker: chạy lại lệnh setup; nó chỉ áp migration chưa có, không xoá volume. Volume tên `library-sample-demo_sample_demo_data`; dừng bằng `docker compose --project-name library-sample-demo --env-file local/demo.env -f compose.demo.yaml stop`. Đừng dùng `down -v` nếu muốn giữ dữ liệu. Backup cần cả PostgreSQL volume, `local/demo-title-files` và file cấu hình local được lưu an toàn; không commit credentials.
+
+`local/sample-catalog.json` chứa metadata và nguồn trích xuất để review. `local/demo-load-result.json` ghi kết quả nạp; `local/demo-http-result.json` ghi kiểm tra HTTP. Các đường dẫn này bị Git ignore. Khi nạp lần đầu: 120 titles + 280 files; lần hai: 0 insert, 120/280 skip, đối chiếu hash đủ 280 objects.
+
+Đã kiểm tra qua API đang chạy thật: tải **160 public + 120 member**, đối chiếu SHA-256 toàn bộ; khách bị chặn ở 120 file member. Upload thật vào demo: oversized 413, PNG giả PDF 415, PDF cụt 415, duplicate_a/b đều 409 vì LA.05 đã nạp; không thêm dòng ngoài 280 file. PDF scan được kiểm tra 201 trong database kiểm thử riêng.
+
+Hồi quy mới: **42 passed, 1 skipped** (MinIO thật), một cảnh báo deprecation TestClient. `STORAGE_BACKEND=local` chỉ dùng development/demo, bị từ chối khi `APP_ENV=production`; mặc định vẫn là `s3`. Bản demo này nằm trên máy local, chưa triển khai máy chủ/3 VM.
