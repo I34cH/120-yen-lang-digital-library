@@ -70,7 +70,7 @@ Tại thời điểm triển khai ban đầu chưa có DB/MinIO demo; bản nạ
 
 Theo yêu cầu người dùng, tạm không phụ thuộc Excel: trích trang đầu PDF mẫu để xây dựng catalog. Không coi nội dung AI mẫu là metadata Excel gốc. Dữ liệu chưa chắc chắn được giữ nguyên văn/cảnh báo; thiếu tác giả/năm giữ NULL, không tự điền.
 
-Đã nạp **120 titles, 280 title_files** vào PostgreSQL 16 riêng tại `127.0.0.1:55433/library_sample_demo`. Thành phần lưu file là **storage local thật**, không phải Moto và chưa phải MinIO. Có 120 cover public, 120 full_text member, 20 toc public, 20 abstract public. Mỗi object mang tên UUID trong `local/demo-title-files`, truy cập qua Backend.
+Đã nạp **120 titles, 280 title_files** vào PostgreSQL 16 riêng tại `127.0.0.1:15433/library_sample_demo`. Thành phần lưu file là **storage local thật**, không phải Moto và chưa phải MinIO. Có 120 cover public, 120 full_text member, 20 toc public, 20 abstract public. Mỗi object mang tên UUID trong `local/demo-title-files`, truy cập qua Backend.
 
 Phân loại: 15 luận án, 25 luận văn, 30 khoá luận, 25 báo cáo khoa học, 10 kỷ yếu và 15 sách. Có 6 dòng thiếu tác giả, 7 dòng thiếu năm. Tên người giữ trong cột raw; chưa tuyên bố đã chuẩn hoá/tách danh sách người.
 
@@ -91,3 +91,23 @@ Swagger: `http://127.0.0.1:8001/docs`; health: `http://127.0.0.1:8001/health`. C
 Đã kiểm tra qua API đang chạy thật: tải **160 public + 120 member**, đối chiếu SHA-256 toàn bộ; khách bị chặn ở 120 file member. Upload thật vào demo: oversized 413, PNG giả PDF 415, PDF cụt 415, duplicate_a/b đều 409 vì LA.05 đã nạp; không thêm dòng ngoài 280 file. PDF scan được kiểm tra 201 trong database kiểm thử riêng.
 
 Hồi quy mới: **42 passed, 1 skipped** (MinIO thật), một cảnh báo deprecation TestClient. `STORAGE_BACKEND=local` chỉ dùng development/demo, bị từ chối khi `APP_ENV=production`; mặc định vẫn là `s3`. Bản demo này nằm trên máy local, chưa triển khai máy chủ/3 VM.
+
+### Kết nối và xử lý lỗi không thấy kết quả
+
+PostgreSQL dùng giao thức SQL, không mở địa chỉ DB như URL HTTP trong trình duyệt. Kết nối bằng pgAdmin/DBeaver với host `127.0.0.1`, port `15433`, database `library_sample_demo`, user `library_demo`; mật khẩu lấy từ `DEMO_DB_PASSWORD` trong `local/demo.env`. Docker volume `library-sample-demo_sample_demo_data` lưu dữ liệu bền vững, không có trang web riêng.
+
+Cổng cũ `55433` nằm trong dải Windows dành riêng `55421–55520` tại lần kiểm tra 2026-12-10, khiến Docker báo `bind: An attempt was made to access a socket in a way forbidden by its access permissions`. Demo chuyển sang `15433`, giữ nguyên named volume. Nếu đã có `local/demo.env` từ phiên bản cũ, sửa riêng port trong `DATABASE_URL` từ `55433` thành `15433`, giữ nguyên credentials, rồi chạy lại setup và khởi động lại API. Script setup giữ cấu hình đã tồn tại. Có thể kiểm tra dải dành riêng bằng `netsh interface ipv4 show excludedportrange protocol=tcp`.
+
+Trình duyệt truy cập `http://127.0.0.1:8001/docs` để dùng Swagger; `/health` chỉ kiểm tra API đang chạy, không kiểm tra kết nối DB. `/` và `GET /api/v1/documents` chưa có trang/danh sách catalog nên trả 404. Lấy UUID file public bằng SQL bên dưới rồi gọi `GET /api/v1/files/{file_id}/download` trong Swagger để kiểm tra cả DB và storage:
+
+```sql
+SELECT COUNT(*) AS titles FROM titles;
+SELECT COUNT(*) AS active_files FROM title_files WHERE deleted_at IS NULL;
+SELECT t.call_number, t.title, f.id AS file_id, f.kind
+FROM titles t JOIN title_files f ON f.title_id = t.id
+WHERE f.deleted_at IS NULL AND f.access_level = 'public'
+ORDER BY t.call_number, f.kind
+LIMIT 10;
+```
+
+Kiểm chứng sau khi đổi cổng ngày 2026-12-10: container healthy, setup lại 0 insert, SQL còn 120 titles/280 file hoạt động, hash 280 objects đạt; HTTP tải đủ 160 public đúng hash và chặn 120 member với 401 khi không đăng nhập. Backend 42 passed/1 skipped MinIO thật; frontend test/build và Compose config đạt.

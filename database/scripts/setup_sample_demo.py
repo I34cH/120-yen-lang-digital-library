@@ -25,7 +25,7 @@ def main():
         with config.open("x", encoding="utf-8") as stream:
             stream.write(
                 f"DEMO_DB_PASSWORD={password}\n"
-                f"DATABASE_URL=postgresql+psycopg://library_demo:{password}@127.0.0.1:55433/library_sample_demo\n"
+                f"DATABASE_URL=postgresql+psycopg://library_demo:{password}@127.0.0.1:15433/library_sample_demo\n"
                 f"JWT_SECRET={secrets.token_hex(32)}\n"
                 "APP_ENV=development\nSTORAGE_BACKEND=local\nSTORAGE_LOCAL_ROOT=local/demo-title-files\n"
                 "JWT_ISSUER=digital-library\nJWT_AUDIENCE=digital-library-api\n"
@@ -77,7 +77,7 @@ def main():
                 raise ValueError(f"Stored object failed verification: {row['storage_key']}")
         result = {"catalog": catalog, "files": files, "verified_objects": len(rows),
                   "uploader_id": user, "storage": "local/demo-title-files",
-                  "database": "127.0.0.1:55433/library_sample_demo"}
+                  "database": f"{engine.url.host}:{engine.url.port}/{engine.url.database}"}
         Path("local/demo-load-result.json").write_text(json.dumps(result, indent=2), encoding="utf-8")
         print(json.dumps(result))
 
