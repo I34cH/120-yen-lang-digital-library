@@ -15,7 +15,10 @@ services:
       - "${POSTGRES_PORT:-5432}:5432"
     volumes:
       - postgres_data:/var/lib/postgresql/data
-      - ./database/migrations:/docker-entrypoint-initdb.d:ro
+      # Mount forward migrations explicitly: *_rollback.sql must never auto-run.
+      - ./database/migrations/001_init.sql:/docker-entrypoint-initdb.d/001_init.sql:ro
+      - ./database/migrations/002_title_files.sql:/docker-entrypoint-initdb.d/002_title_files.sql:ro
+      - ./database/migrations/003_sample_catalog.sql:/docker-entrypoint-initdb.d/003_sample_catalog.sql:ro
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-postgres} -d ${POSTGRES_DB:-digital_library}"]
       interval: 5s
