@@ -1,6 +1,8 @@
 .git
 .github
 .venv
+**/.venv/
+**/venv/
 venv
 **/__pycache__/
 **/.pytest_cache/
@@ -20,3 +22,5 @@ scratch/
 report/
 .DS_Store
 Thumbs.db
+sample-files/
+sample-files.zip

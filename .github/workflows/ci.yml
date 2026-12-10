@@ -69,3 +69,7 @@ jobs:
         run: docker compose config > /dev/null
       - name: Build Docker images
         run: docker compose build
+      - name: Validate independent member demo config
+        run: docker compose --env-file infra/local-data/.env.example -f compose.member.yaml --profile tools config --quiet
+      - name: Build independent member demo image
+        run: docker compose --env-file infra/local-data/.env.example -f compose.member.yaml build api

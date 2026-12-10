@@ -1,5 +1,7 @@
 # M3c: title_files, manifest và upload
 
+Thành viên muốn tự dựng data + API bằng Docker trên máy riêng: xem [docs/member-docker-data.md](member-docker-data.md) (Issue #22). Quy trình bên dưới dùng PostgreSQL Docker và Python trên host; quy trình mới chạy cả bước nạp và API trong container.
+
 Theo [Issue #1 trên fork](https://github.com/r3ijun/forking-120YL-digital-library/issues/1).
 
 ## Trạng thái và phụ thuộc
