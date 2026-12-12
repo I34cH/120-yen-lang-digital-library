@@ -114,6 +114,8 @@ Project cuối kỳ 2026 — Học phần **Cơ sở dữ liệu Web và Hệ th
 
 ## Hướng dẫn cài đặt & chạy local
 
+Để mỗi thành viên tự dựng **bộ data mẫu 120 tài liệu/280 file và Backend API hoàn toàn trong Docker**, xem [hướng dẫn Windows + Docker Desktop](docs/member-docker-data.md). Quy trình có mật khẩu/volume riêng, Swagger, pgAdmin và backup/restore; không cần Python trên máy host.
+
 ### 1. Clone repo và tạo file biến môi trường
 
 ```bash

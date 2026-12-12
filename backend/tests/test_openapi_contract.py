@@ -3,6 +3,8 @@ from backend.app.main import app
 # Cập nhật danh sách endpoint bắt buộc khi nhóm triển khai thêm các luồng nghiệp vụ.
 REQUIRED_PATHS = {
     "/health",
+    "/api/v1/documents/{title_id}/files",
+    "/api/v1/files/{file_id}/download",
 }
 
 

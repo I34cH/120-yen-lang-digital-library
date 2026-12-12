@@ -1,0 +1,68 @@
+# Independent local development dataset/API; see docs/member-docker-data.md.
+x-demo: &demo
+  image: "${COMPOSE_PROJECT_NAME:-library-member}-api:local"
+  build:
+    context: .
+    dockerfile: backend/Dockerfile.member
+  environment:
+    APP_ENV: development
+    DATABASE_URL: "postgresql+psycopg://library_demo:${MEMBER_DB_PASSWORD:?Run infra/local-data/init.ps1}@postgres:5432/library_sample_demo"
+    JWT_SECRET: "${JWT_SECRET:?Run infra/local-data/init.ps1}"
+    JWT_ISSUER: digital-library
+    JWT_AUDIENCE: digital-library-api
+    STORAGE_BACKEND: local
+    STORAGE_LOCAL_ROOT: /data/title-files
+  volumes:
+    - member_files:/data/title-files
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: library_sample_demo
+      POSTGRES_USER: library_demo
+      POSTGRES_PASSWORD: "${MEMBER_DB_PASSWORD:?Run infra/local-data/init.ps1}"
+    ports:
+      - "127.0.0.1:${MEMBER_DB_PORT:-15434}:5432"
+    volumes:
+      - member_db_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U library_demo -d library_sample_demo"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+  api:
+    <<: *demo
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:${MEMBER_API_PORT:-8002}:8000"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health')"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+  loader:
+    <<: *demo
+    profiles: [tools]
+    depends_on:
+      postgres:
+        condition: service_healthy
+    command: ["python", "-m", "database.scripts.load_member_demo", "--apply"]
+    volumes:
+      - member_files:/data/title-files
+      - type: bind
+        source: ./sample-files
+        target: /app/sample-files
+        read_only: true
+        bind:
+          create_host_path: false
+
+volumes:
+  member_db_data:
+  member_files:
