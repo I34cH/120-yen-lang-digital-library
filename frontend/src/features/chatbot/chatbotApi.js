@@ -1,0 +1,50 @@
+import { apiRequest } from "../../core/apiClient.js";
+
+export const MAX_CHAT_LENGTH = 500;
+export const MAX_HISTORY_TURNS = 6;
+
+export function validateChatQuestion(raw) {
+  const text = String(raw || "").trim();
+  if (!text) return "chat.err.empty";
+  if (text.length > MAX_CHAT_LENGTH) return "chat.err.tooLong";
+  return "";
+}
+
+export function trimChatHistory(messages) {
+  if (!Array.isArray(messages)) return [];
+  return messages
+    .filter((m) => (m.role === "user" || m.role === "assistant") && typeof m.text === "string" && m.text.trim())
+    .slice(-MAX_HISTORY_TURNS)
+    .map((m) => ({ role: m.role, content: m.text.trim() }));
+}
+
+export function normalizeChatReply(payload) {
+  const answer = String(payload?.answer || "").trim();
+  if (!answer) {
+    throw new Error("Phản hồi từ trợ lý thư viện không hợp lệ.");
+  }
+  const sources = Array.isArray(payload?.sources)
+    ? payload.sources
+        .filter((s) => s && (s.id || s.title))
+        .map((s) => ({
+          id: s.id ?? null,
+          title: String(s.title || ""),
+          call_number: s.call_number ? String(s.call_number) : "",
+        }))
+    : [];
+  return { answer, sources };
+}
+
+export async function sendChatMessage({ question, history = [], lang = "vi" }, token, options) {
+  const data = await apiRequest("/api/v1/chat/ask", {
+    method: "POST",
+    token,
+    body: {
+      question: String(question).trim(),
+      history: trimChatHistory(history),
+      lang,
+    },
+    ...options,
+  });
+  return normalizeChatReply(data);
+}

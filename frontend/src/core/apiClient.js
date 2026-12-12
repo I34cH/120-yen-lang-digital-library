@@ -8,18 +8,20 @@ export function buildApiUrl(path, baseUrl = DEFAULT_BASE_URL) {
   return `${normalizedBase}${normalizedPath}`;
 }
 
-export async function apiRequest(path, { method = "GET", body, signal, headers = {} } = {}) {
+export async function apiRequest(path, { method = "GET", body, signal, headers = {}, token } = {}) {
   const url = buildApiUrl(path);
+  const isFormData = typeof FormData !== "undefined" && body instanceof FormData;
+  const mergedHeaders = { ...headers };
+  if (token) mergedHeaders.Authorization = `Bearer ${token}`;
+  if (body !== undefined && !isFormData) mergedHeaders["Content-Type"] = "application/json";
+
   let response;
   try {
     response = await fetch(url, {
       method,
       signal,
-      headers:
-        body === undefined
-          ? headers
-          : { "Content-Type": "application/json", ...headers },
-      body: body === undefined ? undefined : JSON.stringify(body),
+      headers: mergedHeaders,
+      body: body === undefined ? undefined : isFormData ? body : JSON.stringify(body),
     });
   } catch (error) {
     if (error.name === "AbortError") throw error;
@@ -37,6 +39,9 @@ export async function apiRequest(path, { method = "GET", body, signal, headers =
   }
 
   if (!response.ok) {
+    if (response.status === 401 && token && typeof window !== "undefined") {
+      window.dispatchEvent(new CustomEvent("auth:unauthorized"));
+    }
     const detail = data?.detail;
     const message = Array.isArray(detail)
       ? detail.map((item) => item.msg).join("; ")

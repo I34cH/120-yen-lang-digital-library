@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { buildSearchPath, readFilters, toSearchParams } from "../src/features/catalog/catalogApi.js";
 import { describeAvailability } from "../src/features/catalog/availability.js";
+import { buildPageNumbers } from "../src/features/catalog/pagination.js";
 
 const filtersFrom = (query) => readFilters(new URLSearchParams(query));
 
@@ -53,4 +54,10 @@ test("describeAvailability follows the five cases of spec 5.6", () => {
 test("describeAvailability treats a title with no availability data as having no copies", () => {
   assert.equal(describeAvailability(undefined), "none");
   assert.equal(describeAvailability(null), "none");
+});
+
+test("buildPageNumbers returns full list for small page counts and compact ellipsis for large catalogues", () => {
+  assert.deepEqual(buildPageNumbers(1, 5), [1, 2, 3, 4, 5]);
+  assert.deepEqual(buildPageNumbers(1, 10000), [1, 2, "…", 10000]);
+  assert.deepEqual(buildPageNumbers(50, 10000), [1, "…", 49, 50, 51, "…", 10000]);
 });

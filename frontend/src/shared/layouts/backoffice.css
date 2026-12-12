@@ -1,0 +1,264 @@
+/* CERN Backoffice Shell (react-invenio-app-ils):
+   Fixed 230px left sidebar (#eeeeee), 2px orange active border, fluid workspace. */
+
+.bo-shell {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  background: var(--paper);
+}
+
+.bo-topbar {
+  position: sticky;
+  top: 0;
+  z-index: 90;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 20px;
+  min-height: 58px;
+  padding: 8px 20px;
+  background: var(--header-bg);
+  border-top: 2px solid var(--cern-orange);
+  border-bottom: 1px solid var(--header-border-bottom);
+  color: var(--header-fg);
+}
+
+.bo-topbar__left,
+.bo-topbar__right {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+
+.bo-topbar__brand {
+  color: var(--header-fg);
+  text-decoration: none;
+}
+
+.bo-topbar__env {
+  padding: 2px 8px;
+  border: 1px solid var(--cern-orange);
+  border-radius: var(--radius);
+  color: var(--cern-orange);
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.bo-topbar__link {
+  color: var(--header-sub);
+  font-size: 13.5px;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.bo-topbar__link:hover {
+  color: var(--header-fg);
+  text-decoration: underline;
+}
+
+.bo-topbar__user {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13.5px;
+}
+
+.bo-topbar__role {
+  padding: 2px 7px;
+  border-radius: var(--radius);
+  background: rgb(255 255 255 / 0.14);
+  font-size: 11.5px;
+  font-weight: 700;
+}
+
+.bo-topbar__logout {
+  min-height: 34px;
+  padding: 0 12px;
+  border: 1px solid rgb(255 255 255 / 0.22);
+  border-radius: var(--radius);
+  background: rgb(0 0 0 / 0.28);
+  color: var(--header-fg);
+  font: 600 13px var(--font);
+  cursor: pointer;
+}
+
+.bo-topbar__logout:hover {
+  background: rgb(255 255 255 / 0.14);
+}
+
+.backoffice {
+  display: flex;
+  flex: 1;
+  width: 100%;
+}
+
+.bo-sidebar {
+  width: var(--bo-sidebar-w);
+  flex-shrink: 0;
+  padding: 20px 14px;
+  background: var(--bo-sidebar-bg);
+  border-right: 1px solid var(--line-strong);
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.bo-menu-group {
+  display: grid;
+  gap: 6px;
+}
+
+.bo-menu-group__heading {
+  padding-left: 10px;
+  color: var(--muted);
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
+/* CERN .secondary.vertical.pointing.left menu */
+.bo-menu {
+  display: grid;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-left: 2px solid var(--line-strong);
+}
+
+.bo-menu a {
+  display: flex;
+  align-items: center;
+  min-height: 36px;
+  margin-left: -2px;
+  padding: 6px 12px;
+  border-left: 2px solid transparent;
+  color: var(--text);
+  font-size: 13.5px;
+  font-weight: 600;
+  text-decoration: none;
+  transition:
+    background-color 0.14s ease,
+    border-color 0.14s ease;
+}
+
+.bo-menu a:hover {
+  background: var(--paper);
+  color: var(--ink);
+}
+
+.bo-menu a.active {
+  border-left-color: var(--cern-orange);
+  background: var(--paper);
+  color: var(--ink);
+  font-weight: 700;
+}
+
+.bo-content {
+  flex: 1;
+  min-width: 0;
+  container-type: inline-size;
+  container-name: bo-main;
+  padding: clamp(1rem, 2vw, 1.75rem);
+  background: var(--paper);
+}
+
+.bo-page-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px 20px;
+  padding-bottom: 14px;
+  margin-bottom: 22px;
+  border-bottom: 1px solid var(--line);
+}
+
+.bo-page-head h1 {
+  font-size: 22px;
+}
+
+.bo-page-head p {
+  font-size: 14px;
+  color: var(--muted);
+}
+
+.bo-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
+  gap: clamp(0.75rem, 1.5cqi, 1.25rem);
+}
+
+.bo-card {
+  display: grid;
+  gap: 8px;
+  padding: 18px 20px;
+  border: 1px solid var(--line-strong);
+  border-top: 2px solid var(--cern-orange);
+  border-radius: 0 0 var(--radius) var(--radius);
+  background: var(--surface);
+}
+
+.bo-card h2 {
+  font-size: 16px;
+}
+
+.bo-card p {
+  font-size: 13.5px;
+  color: var(--text-soft);
+}
+
+@media (max-width: 900px) {
+  .backoffice {
+    flex-direction: column;
+  }
+
+  .bo-sidebar {
+    width: 100%;
+    border-right: 0;
+    border-bottom: 1px solid var(--line-strong);
+    padding: 0.75rem 1rem;
+  }
+
+  .bo-menu {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.35rem;
+  }
+
+  .bo-menu a {
+    border-left: 0;
+    border-bottom: 2px solid transparent;
+    padding: 0.42rem 0.7rem;
+  }
+
+  .bo-menu a.active {
+    border-left-color: transparent;
+    border-bottom-color: var(--cern-orange);
+  }
+
+  .bo-content {
+    min-width: 0;
+    padding: 1rem;
+  }
+}
+
+@media (max-width: 640px) {
+  .bo-topbar {
+    height: auto;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    padding: 0.65rem 0.9rem;
+  }
+
+  .bo-topbar__right {
+    flex-wrap: wrap;
+    gap: 0.5rem;
+  }
+}

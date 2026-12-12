@@ -1,0 +1,229 @@
+/* CERN Backoffice Circulation Desk (L1 Checkout & L2 Return) */
+
+.desk-mode-tabs {
+  display: inline-flex;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius);
+  overflow: hidden;
+  background: var(--surface);
+}
+
+.desk-mode-btn {
+  min-height: 38px;
+  padding: 0 14px;
+  border: 0;
+  border-right: 1px solid var(--line-strong);
+  background: transparent;
+  color: var(--text-soft);
+  font: 700 13.5px var(--font);
+  cursor: pointer;
+}
+
+.desk-mode-btn:last-child {
+  border-right: 0;
+}
+
+.desk-mode-btn.is-active {
+  background: var(--header-bg);
+  color: var(--header-fg);
+}
+
+.desk-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(300px, 0.9fr);
+  gap: 20px;
+  align-items: start;
+}
+
+.desk-panel {
+  display: grid;
+  grid-template-columns: minmax(0, 560px) minmax(0, 1fr);
+  gap: 20px;
+  align-items: start;
+}
+
+.desk-card {
+  display: grid;
+  gap: 14px;
+  padding: 20px 22px;
+  border: 1px solid var(--line-strong);
+  border-top: 2px solid var(--cern-orange);
+  border-radius: 0 0 var(--radius) var(--radius);
+  background: var(--paper);
+}
+
+.desk-card--receipt {
+  background: var(--surface);
+  border-top-color: var(--cern-steel);
+}
+
+.desk-card h2 {
+  font-size: 16.5px;
+}
+
+.desk-card__lead {
+  font-size: 13.5px;
+  color: var(--muted);
+}
+
+.desk-inline-form {
+  display: flex;
+  gap: 8px;
+}
+
+.desk-inline-form input,
+.desk-return-form input,
+.desk-return-form select,
+.desk-card select {
+  flex: 1;
+  min-width: 0;
+  min-height: 38px;
+  padding: 0 12px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius);
+  background: var(--paper);
+  color: var(--ink);
+  font: 14px var(--font);
+}
+
+.desk-return-form {
+  display: grid;
+  gap: 14px;
+}
+
+.desk-reader {
+  display: grid;
+  gap: 16px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+}
+
+.desk-reader__header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.desk-reader__name {
+  font-size: 17px;
+}
+
+.desk-reader__meta {
+  font-size: 13.5px;
+  color: var(--muted);
+}
+
+.desk-kpis {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  margin: 0;
+}
+
+.desk-kpis > div {
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+
+.desk-kpis dt {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--muted);
+}
+
+.desk-kpis dd {
+  margin: 4px 0 0;
+  font-size: 17px;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.desk-reasons {
+  margin: 4px 0 0;
+  padding-left: 18px;
+}
+
+.desk-section {
+  display: grid;
+  gap: 10px;
+}
+
+.desk-section h3 {
+  font-size: 14.5px;
+}
+
+.desk-section__bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.desk-inline-select {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.desk-row-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.desk-sm-btn {
+  min-height: 30px;
+  padding: 4px 10px;
+  font-size: 12.5px;
+}
+
+.barcode-queue {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.barcode-queue li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+
+/* Prominent HTTP 409 Last-Copy Concurrency Conflict Alert */
+.form-alert--conflict {
+  border-color: var(--error-title);
+  border-left: 4px solid var(--error-title);
+  background: var(--error-bg);
+  color: var(--error-title);
+}
+
+@media (max-width: 1080px) {
+  .desk-grid,
+  .desk-panel {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 600px) {
+  .desk-kpis {
+    grid-template-columns: 1fr;
+  }
+
+  .desk-inline-form {
+    flex-direction: column;
+  }
+}

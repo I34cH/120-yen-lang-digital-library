@@ -1,0 +1,90 @@
+/* Product-grade UI primitives: ErrorBoundary & native <dialog> ConfirmDialog */
+
+.err-boundary {
+  min-height: 50vh;
+  display: grid;
+  place-items: center;
+  padding: 2rem 1rem;
+}
+
+.err-boundary__card {
+  max-width: 520px;
+  width: 100%;
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-top: 3px solid var(--error-title);
+  border-radius: var(--radius);
+  padding: 1.5rem;
+  box-shadow: var(--shadow-sm);
+}
+
+.err-boundary__card h1 {
+  font-size: 1.25rem;
+  margin-bottom: 0.5rem;
+}
+
+.err-boundary__msg {
+  color: var(--muted);
+  margin: 0 0 1.2rem;
+  word-break: break-word;
+}
+
+.err-boundary__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+}
+
+.cern-dialog {
+  padding: 0;
+  border: 1px solid var(--line);
+  border-top: 3px solid var(--cern-orange);
+  border-radius: var(--radius);
+  background: var(--paper);
+  color: var(--text);
+  max-width: 460px;
+  width: calc(100% - 2rem);
+  box-shadow: var(--shadow-md);
+}
+
+.cern-dialog--danger {
+  border-top-color: var(--error-title);
+}
+
+.cern-dialog::backdrop {
+  background: rgb(20 22 26 / 0.55);
+}
+
+.cern-dialog__inner {
+  padding: 1.25rem 1.35rem;
+}
+
+.cern-dialog__title {
+  font-size: 1.05rem;
+  margin: 0 0 0.5rem;
+  color: var(--ink);
+}
+
+.cern-dialog__body {
+  margin: 0 0 1.25rem;
+  color: var(--muted);
+  line-height: 1.55;
+}
+
+.cern-dialog__actions {
+  display: flex;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 0.55rem;
+}
+
+.cern-dialog__danger-btn {
+  background: var(--error-title);
+  border-color: var(--error-title);
+  color: #fff;
+}
+
+.cern-dialog__danger-btn:hover:not(:disabled) {
+  background: var(--badge-unavailable-fg);
+  border-color: var(--badge-unavailable-fg);
+}

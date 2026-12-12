@@ -1,0 +1,526 @@
+/* CERN Library Catalogue DocumentDetails styles (DocumentPanel + DocumentCirculation + DocumentMetadataTabs).
+   100% pure CSS Custom Properties from styles.css; zero hardcoded hex values. */
+
+.detail-page {
+  padding-block: 24px clamp(56px, 7vw, 88px);
+}
+
+/* Breadcrumbs (site.overrides line 393) */
+.breadcrumbs {
+  margin-bottom: 24px;
+  font-size: 13.5px;
+  color: var(--muted);
+}
+
+.breadcrumbs ol {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.breadcrumbs li:not(:last-child)::after {
+  content: "/";
+  margin-left: 8px;
+  color: var(--line-strong);
+}
+
+.breadcrumbs li[aria-current="page"] {
+  color: var(--ink);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.breadcrumbs a {
+  text-decoration: none;
+}
+
+.breadcrumbs a:hover {
+  text-decoration: underline;
+}
+
+/* 3-Column CERN Literature Panel (200px Cover | Fluid Summary | 320px Sticky Circulation Box) */
+.literature-panel {
+  display: grid;
+  grid-template-columns: 200px minmax(0, 1fr) 320px;
+  gap: clamp(20px, 3vw, 34px);
+  align-items: start;
+}
+
+.literature-panel__cover .doc-cover {
+  width: 200px;
+}
+
+.literature-panel__summary {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+}
+
+.literature-panel__eyebrow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+}
+
+.literature-panel__doctype {
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.literature-panel__call {
+  padding: 2px 8px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius);
+  background: var(--surface);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+
+.literature-panel__title {
+  font-size: clamp(22px, 2.5vw, 28px);
+  font-weight: 700;
+  line-height: 1.28;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+
+.literature-panel__contributors {
+  font-size: 15px;
+  line-height: 1.55;
+  color: var(--text);
+}
+
+.literature-panel__contributors a {
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.literature-panel__contributors a:hover {
+  text-decoration: underline;
+}
+
+.literature-panel__role,
+.literature-panel__sep {
+  color: var(--muted);
+}
+
+.literature-panel__imprint {
+  font-size: 14.5px;
+  color: var(--text-soft);
+}
+
+.literature-panel__abstract {
+  display: grid;
+  justify-items: start;
+  gap: 8px;
+  max-width: 68ch;
+  padding-top: 6px;
+  border-top: 1px solid var(--line);
+  color: var(--text);
+  font-size: 14.5px;
+  line-height: 1.65;
+}
+
+/* CERN .ui.label.highlighted tags (label.overrides line 717) */
+.detail-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 6px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.cern-tag {
+  display: inline-flex;
+  align-items: center;
+  min-height: 28px;
+  padding: 2px 10px;
+  border: 1px solid var(--cern-orange);
+  border-radius: var(--radius);
+  background: var(--paper);
+  color: var(--cern-orange);
+  font-size: 12.5px;
+  font-weight: 700;
+  text-decoration: none;
+  transition:
+    background-color 0.14s ease,
+    color 0.14s ease;
+}
+
+.cern-tag:hover {
+  background: var(--cern-orange);
+  color: var(--on-accent);
+}
+
+/* Right-Hand Sticky CERN Circulation Segment (segment.overrides line 657) */
+.circulation-box {
+  position: sticky;
+  top: calc(var(--header-h) + 20px);
+  display: grid;
+  gap: 20px;
+  padding: 22px;
+  background: var(--surface);
+  border: 1px solid var(--line-strong);
+  border-top: 2px solid var(--cern-orange);
+  border-radius: 0 0 var(--radius) var(--radius);
+}
+
+.circulation-box__block {
+  display: grid;
+  gap: 12px;
+}
+
+.circulation-box__block + .circulation-box__block {
+  padding-top: 18px;
+  border-top: 1px solid var(--line-strong);
+}
+
+.circulation-box__heading {
+  font-size: 15.5px;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.circulation-box__badge .availability {
+  margin-top: 0;
+}
+
+.circulation-bullets {
+  display: grid;
+  gap: 7px;
+  margin: 0;
+  padding-left: 18px;
+  font-size: 13.5px;
+  line-height: 1.5;
+  color: var(--text-soft);
+}
+
+.circulation-bullets li::marker {
+  color: var(--cern-orange);
+}
+
+.circulation-box__actions {
+  display: grid;
+  gap: 8px;
+  margin-top: 4px;
+}
+
+.circulation-box__cta {
+  width: 100%;
+}
+
+.circulation-files {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.circulation-files__item {
+  display: grid;
+  gap: 6px;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--paper);
+}
+
+.circulation-files__meta {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.circulation-files__kind {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.circulation-files__size {
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.circulation-files__btn {
+  width: 100%;
+  min-height: 34px;
+  padding: 6px 12px;
+  font-size: 13px;
+}
+
+.circulation-files__locked {
+  font-size: 12.5px;
+  color: var(--muted);
+}
+
+/* Underlined Metadata & Holdings Tabs (.document-metadata-tabs) */
+.detail-tabs {
+  margin-top: 38px;
+}
+
+.detail-tabs__nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  border-bottom: 1px solid var(--line-strong);
+}
+
+.detail-tabs__btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  margin-bottom: -1px;
+  padding: 8px 16px;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  background: transparent;
+  color: var(--text-soft);
+  font: 700 14px var(--font);
+  cursor: pointer;
+  transition:
+    color 0.14s ease,
+    border-color 0.14s ease;
+}
+
+.detail-tabs__btn:hover {
+  color: var(--ink);
+}
+
+.detail-tabs__btn.is-active {
+  border-bottom-color: var(--cern-orange);
+  color: var(--ink);
+}
+
+.detail-tabs__count {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 22px;
+  height: 20px;
+  padding: 0 6px;
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--text-soft);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.detail-tabs__btn.is-active .detail-tabs__count {
+  background: var(--cern-orange);
+  color: var(--on-accent);
+}
+
+.detail-tabs__panel {
+  padding-top: 22px;
+}
+
+.detail-empty {
+  padding: 20px 22px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--text-soft);
+  font-size: 14.5px;
+}
+
+/* Shelf-Grouped Holdings Tables (table.overrides) */
+.holdings-groups {
+  display: grid;
+  gap: 24px;
+}
+
+.holdings-group__title {
+  margin-bottom: 8px;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.cern-table {
+  width: 100%;
+  border-collapse: collapse;
+  border-top: 1px solid var(--line-strong);
+  font-size: 14px;
+}
+
+.cern-table th,
+.cern-table td {
+  padding: 12px 14px;
+  border-bottom: 1px solid var(--line);
+  text-align: left;
+  vertical-align: middle;
+}
+
+.cern-table th {
+  background: var(--surface);
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.cern-table__mono {
+  font-family: var(--font-mono);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.cern-table__break {
+  overflow-wrap: anywhere;
+}
+
+.detail-file-btn {
+  min-height: 32px;
+  padding: 5px 12px;
+  font-size: 13px;
+}
+
+/* Definition Metadata Table */
+.metadata-table {
+  display: grid;
+  margin: 0;
+  border-top: 1px solid var(--line);
+}
+
+.metadata-table__row {
+  display: grid;
+  grid-template-columns: 220px minmax(0, 1fr);
+  gap: 12px 24px;
+  padding: 12px 10px;
+  border-bottom: 1px solid var(--line);
+}
+
+.metadata-table__row dt {
+  font-size: 13.5px;
+  font-weight: 700;
+  color: var(--muted);
+}
+
+.metadata-table__row dd {
+  margin: 0;
+  color: var(--ink);
+  font-size: 14.5px;
+  overflow-wrap: anywhere;
+}
+
+/* Zero-CLS 3-Column Loading Skeleton */
+.detail-skeleton {
+  display: grid;
+  grid-template-columns: 200px minmax(0, 1fr) 320px;
+  gap: 28px;
+  align-items: start;
+}
+
+.detail-skeleton__cover {
+  height: 268px;
+}
+
+.detail-skeleton__main {
+  display: grid;
+  gap: 14px;
+}
+
+.detail-skeleton__title {
+  height: 44px;
+}
+
+.detail-skeleton__line {
+  height: 24px;
+  width: 65%;
+}
+
+.detail-skeleton__body {
+  height: 160px;
+}
+
+.detail-skeleton__box {
+  height: 268px;
+}
+
+/* Responsive Breakpoints (1024px, 768px, 360px) */
+@media (max-width: 1020px) {
+  .literature-panel,
+  .detail-skeleton {
+    grid-template-columns: 180px minmax(0, 1fr);
+  }
+
+  .literature-panel__cover .doc-cover {
+    width: 180px;
+  }
+
+  .circulation-box,
+  .detail-skeleton__box {
+    grid-column: 1 / -1;
+    position: static;
+  }
+}
+
+@media (max-width: 720px) {
+  .literature-panel,
+  .detail-skeleton {
+    grid-template-columns: 1fr;
+  }
+
+  .literature-panel__cover .doc-cover {
+    width: 150px;
+  }
+
+  .metadata-table__row {
+    grid-template-columns: 1fr;
+    gap: 4px;
+  }
+
+  /* CERN table.overrides mobile card stacking via td[data-label] */
+  .cern-table thead {
+    display: none;
+  }
+
+  .cern-table tr {
+    display: block;
+    margin-bottom: 12px;
+    border: 1px solid var(--line-strong);
+    border-radius: var(--radius);
+    background: var(--paper);
+  }
+
+  .cern-table td {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 9px 12px;
+    text-align: right;
+  }
+
+  .cern-table td::before {
+    content: attr(data-label);
+    font-size: 11.5px;
+    font-weight: 700;
+    text-transform: uppercase;
+    color: var(--muted);
+    text-align: left;
+  }
+
+  .cern-table tr td:last-child {
+    border-bottom: 0;
+  }
+}
