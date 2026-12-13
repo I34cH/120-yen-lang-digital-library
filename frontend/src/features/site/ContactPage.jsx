@@ -37,7 +37,7 @@ export default function ContactPage() {
           </div>
 
           <div>
-            <h2 className="cern-section-title">{t("contact.faq.title")}</h2>
+            <h2 className="section-title">{t("contact.faq.title")}</h2>
             <dl className="faq">
               {QUESTIONS.map((item) => (
                 <div key={item}>
