@@ -202,7 +202,13 @@ export default function AdminManagementPage() {
       </div>
 
       <div className="adm-notice" role="note">
-        <p>{t("admin.roleNote")}</p>
+        <svg className="adm-notice__icon" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+          <circle cx="10" cy="10" r="8" stroke="currentColor" strokeWidth="1.6" />
+          <path d="M10 9v4.5M10 6.5h.01" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
+        </svg>
+        <div className="adm-notice__body">
+          <p>{t("admin.roleNote")}</p>
+        </div>
       </div>
 
       <nav className="adm-subtabs" aria-label={t("admin.tabsLabel")}>
@@ -268,8 +274,14 @@ export default function AdminManagementPage() {
 
       {section === "chinh-sach" && (
         <div className="adm-notice adm-notice--warn" role="status">
-          <strong className="adm-notice__title">{t("admin.policy.warningTitle")}</strong>
-          <p>{t("admin.policy.warningBody")}</p>
+          <svg className="adm-notice__icon" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+            <path d="M10 3.2 17.5 16.5H2.5L10 3.2Z" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round" />
+            <path d="M10 8v3.8M10 14.2h.01" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
+          </svg>
+          <div className="adm-notice__body">
+            <strong className="adm-notice__title">{t("admin.policy.warningTitle")}</strong>
+            <p>{t("admin.policy.warningBody")}</p>
+          </div>
         </div>
       )}
 
@@ -440,7 +452,7 @@ export default function AdminManagementPage() {
           busyKey={busyKey}
           policyDrafts={policyDrafts}
           onChangePolicy={(id, k, v) =>
-            setPolicyDrafts((p) => ({ ...p, [id]: { ...(p[id] || {}), [k]: v === "" ? "" : Number(v) } }))
+            setPolicyDrafts((p) => ({ ...p, [id]: { ...(p[id] || {}), [k]: v } }))
           }
           onAskSavePolicy={handleAskSavePolicy}
           onAskToggleStaff={(m) =>

@@ -3,18 +3,44 @@ import { apiRequest } from "../../core/apiClient.js";
 export const ADMIN_SECTIONS = ["nhan-vien", "chinh-sach", "gop-trung", "nhat-ky"];
 export const AUDIT_SOURCE_TABLES = ["catalog_edits", "copy_status_history", "reader_status_history"];
 
+// Exact 9 policy fields defined in spec M11 (reader_types).
 export const POLICY_FIELDS = [
-  { key: "max_items", min: 1, wide: false },
-  { key: "loan_days", min: 1, wide: false },
-  { key: "max_renewals", min: 1, wide: false },
-  { key: "renew_days", min: 1, wide: false },
-  { key: "max_reservations", min: 1, wide: false },
-  { key: "hold_days", min: 1, wide: false },
-  { key: "fine_per_day", min: 0, wide: true },
-  { key: "lost_fee", min: 0, wide: true },
-  { key: "card_fee", min: 0, wide: true },
-  { key: "max_debt", min: 0, wide: true },
+  { key: "max_items", min: 1, kind: "int" },
+  { key: "loan_days", min: 1, kind: "int" },
+  { key: "max_renewals", min: 1, kind: "int" },
+  { key: "renew_days", min: 1, kind: "int" },
+  { key: "max_reservations", min: 1, kind: "int" },
+  { key: "hold_days", min: 1, kind: "int" },
+  { key: "fine_per_day", min: 0, kind: "money" },
+  { key: "lost_fee", min: 0, kind: "money" },
+  { key: "max_debt", min: 0, kind: "money" },
 ];
+
+const POLICY_FIELD_LABELS = {
+  max_items: "Số cuốn mượn tối đa",
+  loan_days: "Hạn mượn (ngày)",
+  max_renewals: "Số lần gia hạn",
+  renew_days: "Số ngày mỗi lần gia hạn",
+  max_reservations: "Số lượt giữ chỗ tối đa",
+  hold_days: "Số ngày giữ trên kệ",
+  fine_per_day: "Mức phạt mỗi ngày",
+  lost_fee: "Phí xử lý mất sách",
+  card_fee: "Phí làm lại thẻ",
+  max_debt: "Trần nợ cho phép",
+};
+
+export function formatMoneyInput(value, lang = "vi") {
+  if (value === "" || value === null || value === undefined) return "";
+  const num = Number(value);
+  if (!Number.isFinite(num)) return "";
+  return Math.trunc(num).toLocaleString(lang === "en" ? "en-US" : "vi-VN");
+}
+
+export function parseMoneyInput(raw) {
+  const digits = String(raw ?? "").replace(/[^\d]/g, "");
+  if (!digits) return "";
+  return Number(digits);
+}
 
 export function validateStaffForm({ full_name, email, role, password }) {
   const errors = {};
@@ -44,19 +70,19 @@ export function canToggleStaffActive(member, staffList, currentUserId) {
 export function validatePolicyRow(row) {
   const positiveFields = ["max_items", "loan_days", "max_renewals", "renew_days", "max_reservations", "hold_days"];
   for (const key of positiveFields) {
-    if (!Number.isFinite(Number(row[key])) || Number(row[key]) <= 0) {
-      return `Trường ${key} phải lớn hơn 0.`;
+    if (row[key] === "" || !Number.isFinite(Number(row[key])) || Number(row[key]) <= 0) {
+      return `${POLICY_FIELD_LABELS[key] || key} phải lớn hơn 0.`;
     }
   }
   const nonNegativeFields = ["fine_per_day", "lost_fee", "max_debt"];
   for (const key of nonNegativeFields) {
-    if (!Number.isFinite(Number(row[key])) || Number(row[key]) < 0) {
-      return `Trường ${key} không được âm.`;
+    if (row[key] === "" || !Number.isFinite(Number(row[key])) || Number(row[key]) < 0) {
+      return `${POLICY_FIELD_LABELS[key] || key} không được âm.`;
     }
   }
   if (row.card_fee !== undefined && row.card_fee !== null && row.card_fee !== "") {
     if (!Number.isFinite(Number(row.card_fee)) || Number(row.card_fee) < 0) {
-      return "Trường card_fee không được âm.";
+      return `${POLICY_FIELD_LABELS.card_fee} không được âm.`;
     }
   }
   return "";
@@ -158,9 +184,6 @@ export function updateReaderPolicy(typeId, payload, token) {
     lost_fee: Number(payload.lost_fee),
     max_debt: Number(payload.max_debt),
   };
-  if (payload.card_fee !== undefined && payload.card_fee !== "") {
-    body.card_fee = Number(payload.card_fee);
-  }
   return apiRequest(`/api/v1/admin/reader-types/${encodeURIComponent(typeId)}`, {
     method: "PATCH",
     token,

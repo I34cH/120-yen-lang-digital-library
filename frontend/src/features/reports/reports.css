@@ -99,8 +99,8 @@
   justify-content: space-between;
   gap: 10px 16px;
   padding: 10px 14px;
-  border-left: 3px solid var(--accent);
-  border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+  border: 1px solid var(--accent-line);
+  border-radius: var(--radius);
   background: var(--accent-soft);
   color: var(--text);
   font-size: 0.85rem;
@@ -195,21 +195,23 @@
   gap: 3px;
   padding: 11px 13px;
   border: 1px solid var(--line);
-  border-top: 2px solid var(--accent);
   border-radius: var(--radius);
   background: var(--paper);
 }
 
 .report-kpi--ok {
-  border-top-color: var(--loan-cta);
+  border-color: var(--badge-available-border);
+  background: color-mix(in srgb, var(--badge-available-bg) 45%, var(--paper));
 }
 
 .report-kpi--warn {
-  border-top-color: var(--accent-warm);
+  border-color: var(--accent-warm-line);
+  background: color-mix(in srgb, var(--accent-warm-soft) 50%, var(--paper));
 }
 
 .report-kpi--danger {
-  border-top-color: var(--error-title);
+  border-color: var(--badge-unavailable-border);
+  background: color-mix(in srgb, var(--badge-unavailable-bg) 45%, var(--paper));
 }
 
 .report-kpi__label {
@@ -556,8 +558,7 @@
   display: grid;
   gap: 14px;
   padding: 16px 18px;
-  border: 1px solid var(--line);
-  border-top: 3px solid var(--accent);
+  border: 1px solid var(--line-strong);
   border-radius: var(--radius);
   background: var(--paper);
 }

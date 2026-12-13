@@ -178,7 +178,7 @@ export function B2ZeroResultsTab() {
         {
           source_type: "report_b2",
           requested_title: row.query_text,
-          reason: `B2 zero-result keyword (${row.search_count} searches)`,
+          reason: t("reports.b2.purchaseReason", { count: Number(row.search_count || 0) }),
         },
         token
       );
@@ -643,7 +643,7 @@ export function B5ReaderBehaviorTab() {
               </p>
             </div>
             <span className={`r-tag ${result.data.reader.status === "active" ? "r-tag--ok" : "r-tag--warn"}`}>
-              {result.data.reader.status}
+              {t(`reports.b5.status.${result.data.reader.status}`)}
             </span>
           </div>
 

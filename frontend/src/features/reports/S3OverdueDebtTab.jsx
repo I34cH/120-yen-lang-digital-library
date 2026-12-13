@@ -50,7 +50,7 @@ export default function S3OverdueDebtTab({ state, onUpdate }) {
         t("reports.s3.colReader"),
         t("reports.s2.colFaculty"),
         t("reports.s3.colTitle"),
-        "Barcode",
+        t("reports.s3.colBarcode"),
         t("reports.s3.colDue"),
         t("reports.s3.colLate"),
         t("reports.s3.colDebt"),

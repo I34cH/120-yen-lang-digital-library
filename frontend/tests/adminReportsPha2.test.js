@@ -1,10 +1,13 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
+  POLICY_FIELDS,
   buildAuditLogsPath,
   canToggleStaffActive,
   createMergePreview,
+  formatMoneyInput,
   isPolicyRowDirty,
+  parseMoneyInput,
   swapMergePreview,
   validatePolicyRow,
 } from "../src/features/backoffice/systemAdminApi.js";
@@ -63,7 +66,17 @@ test("M1 staff guard blocks self-lock and locking the last active Admin", () => 
   });
 });
 
-test("M11 policy validation checks optional card_fee and detects dirty rows", () => {
+test("M11 policy exposes exact 9 spec fields, formats money with thousands separators, and validates cleanly", () => {
+  assert.deepEqual(
+    POLICY_FIELDS.map((f) => f.key),
+    ["max_items", "loan_days", "max_renewals", "renew_days", "max_reservations", "hold_days", "fine_per_day", "lost_fee", "max_debt"]
+  );
+  assert.equal(formatMoneyInput(2000, "vi"), "2.000");
+  assert.equal(formatMoneyInput(200000, "vi"), "200.000");
+  assert.equal(formatMoneyInput(50000, "en"), "50,000");
+  assert.equal(parseMoneyInput("200.000 ₫"), 200000);
+  assert.equal(parseMoneyInput(""), "");
+
   const base = {
     max_items: 5,
     loan_days: 14,
@@ -73,11 +86,12 @@ test("M11 policy validation checks optional card_fee and detects dirty rows", ()
     hold_days: 3,
     fine_per_day: 2000,
     lost_fee: 50000,
-    card_fee: 20000,
     max_debt: 200000,
   };
   assert.equal(validatePolicyRow(base), "");
-  assert.match(validatePolicyRow({ ...base, card_fee: -100 }), /card_fee/);
+  const negErr = validatePolicyRow({ ...base, max_debt: -100 });
+  assert.match(negErr, /không được âm/);
+  assert.doesNotMatch(negErr, /max_debt/);
   assert.equal(isPolicyRowDirty(base, { ...base }), false);
   assert.equal(isPolicyRowDirty(base, { ...base, loan_days: 21 }), true);
 });

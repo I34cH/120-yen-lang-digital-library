@@ -1,6 +1,12 @@
 import { useLanguage } from "../../core/i18n/LanguageContext.jsx";
 import { formatShortDate } from "../catalog/documentDetailApi.js";
-import { POLICY_FIELDS, canToggleStaffActive, isPolicyRowDirty } from "./systemAdminApi.js";
+import {
+  POLICY_FIELDS,
+  canToggleStaffActive,
+  formatMoneyInput,
+  isPolicyRowDirty,
+  parseMoneyInput,
+} from "./systemAdminApi.js";
 
 const POLICY_COL_KEYS = {
   max_items: "admin.policy.colMaxItems",
@@ -11,14 +17,13 @@ const POLICY_COL_KEYS = {
   hold_days: "admin.policy.colHoldDays",
   fine_per_day: "admin.policy.colFineDay",
   lost_fee: "admin.policy.colLostFee",
-  card_fee: "admin.policy.colCardFee",
   max_debt: "admin.policy.colMaxDebt",
 };
 
-const SOURCE_TONE = {
-  catalog_edits: "adm-pill--info",
-  copy_status_history: "adm-pill--warn",
-  reader_status_history: "adm-pill--ok",
+const SOURCE_META = {
+  catalog_edits: { tone: "adm-pill--info", labelKey: "admin.audit.sourceCatalog" },
+  copy_status_history: { tone: "adm-pill--warn", labelKey: "admin.audit.sourceCopy" },
+  reader_status_history: { tone: "adm-pill--ok", labelKey: "admin.audit.sourceReader" },
 };
 
 export default function AdminSectionTables({
@@ -116,18 +121,33 @@ export default function AdminSectionTables({
                 <tr key={row.id} className={dirty ? "is-dirty" : undefined}>
                   <td>
                     <strong>{row.name}</strong>
-                    {row.code && <div className="adm-submeta adm-mono">{row.code}</div>}
                   </td>
-                  {POLICY_FIELDS.map(({ key, min, wide }) => (
+                  {POLICY_FIELDS.map(({ key, min, kind }) => (
                     <td key={key} className="num">
-                      <input
-                        className={`policy-input${wide ? " policy-input--wide" : ""}`}
-                        type="number"
-                        min={min}
-                        aria-label={`${row.name} — ${t(POLICY_COL_KEYS[key])}`}
-                        value={draft[key] ?? 0}
-                        onChange={(e) => onChangePolicy(row.id, key, e.target.value)}
-                      />
+                      {kind === "money" ? (
+                        <span className="policy-money">
+                          <input
+                            className="policy-money__input"
+                            type="text"
+                            inputMode="numeric"
+                            aria-label={`${row.name} — ${t(POLICY_COL_KEYS[key])}`}
+                            value={formatMoneyInput(draft[key] ?? 0, lang)}
+                            onChange={(e) => onChangePolicy(row.id, key, parseMoneyInput(e.target.value))}
+                          />
+                          <span className="policy-money__unit" aria-hidden="true">₫</span>
+                        </span>
+                      ) : (
+                        <input
+                          className="policy-input"
+                          type="number"
+                          min={min}
+                          aria-label={`${row.name} — ${t(POLICY_COL_KEYS[key])}`}
+                          value={draft[key] ?? 0}
+                          onChange={(e) =>
+                            onChangePolicy(row.id, key, e.target.value === "" ? "" : Number(e.target.value))
+                          }
+                        />
+                      )}
                     </td>
                   ))}
                   <td>
@@ -221,22 +241,25 @@ export default function AdminSectionTables({
           </tr>
         </thead>
         <tbody>
-          {items.map((log, idx) => (
-            <tr key={log.id || idx}>
-              <td data-label={t("admin.audit.colTime")} className="adm-mono tabular">
-                {formatShortDate(log.created_at) || "—"}
-              </td>
-              <td data-label={t("admin.audit.colActor")}>
-                <strong>{log.actor_name || "—"}</strong>
-              </td>
-              <td data-label={t("admin.audit.colSource")}>
-                <span className={`adm-pill ${SOURCE_TONE[log.source_table] || ""}`}>
-                  {log.source_table}
-                </span>
-              </td>
-              <td data-label={t("admin.audit.colSummary")}>{log.summary}</td>
-            </tr>
-          ))}
+          {items.map((log, idx) => {
+            const meta = SOURCE_META[log.source_table];
+            return (
+              <tr key={log.id || idx}>
+                <td data-label={t("admin.audit.colTime")} className="adm-mono tabular">
+                  {formatShortDate(log.created_at) || "—"}
+                </td>
+                <td data-label={t("admin.audit.colActor")}>
+                  <strong>{log.actor_name || "—"}</strong>
+                </td>
+                <td data-label={t("admin.audit.colSource")}>
+                  <span className={`adm-pill ${meta?.tone || ""}`}>
+                    {meta ? t(meta.labelKey) : log.source_table}
+                  </span>
+                </td>
+                <td data-label={t("admin.audit.colSummary")}>{log.summary}</td>
+              </tr>
+            );
+          })}
         </tbody>
       </table>
     </div>

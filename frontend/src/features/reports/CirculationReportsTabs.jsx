@@ -509,7 +509,12 @@ export function S7HighDemandTab() {
         {
           source_type: "report_s7",
           requested_title: row.title,
-          reason: `S7 demand ratio ${Number(row.demand_ratio || 0).toFixed(1)} (${row.loan_count} loans, ${row.waiting_count} holds, ${row.copy_count} copies)`,
+          reason: t("reports.s7.purchaseReason", {
+            ratio: Number(row.demand_ratio || 0).toFixed(1),
+            loans: Number(row.loan_count || 0),
+            holds: Number(row.waiting_count || 0),
+            copies: Number(row.copy_count || 0),
+          }),
           linked_title_id: row.title_id,
         },
         token
