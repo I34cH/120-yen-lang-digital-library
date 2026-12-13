@@ -185,11 +185,20 @@
 }
 
 /* Invisible 44x44 touch padding without inflating visual chrome */
-.theme-switch::after,
-.lang-toggle::after {
+.theme-switch::after {
   content: "";
   position: absolute;
   inset: -5px;
+}
+
+.lang-toggle {
+  gap: 5px;
+}
+
+.lang-toggle::after {
+  content: "";
+  position: absolute;
+  inset: -5px -2px;
 }
 
 .theme-switch:hover,
@@ -204,8 +213,30 @@
   flex-shrink: 0;
 }
 
-.lang-toggle__code {
+.lang-toggle__opt {
+  font-weight: 500;
   letter-spacing: 0.03em;
+  color: var(--header-sub);
+  opacity: 0.72;
+  transition:
+    color var(--duration-fast) ease,
+    opacity var(--duration-fast) ease;
+}
+
+.lang-toggle__opt.is-active {
+  font-weight: 700;
+  color: var(--header-fg);
+  opacity: 1;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  text-decoration-thickness: 2px;
+  text-decoration-color: var(--header-accent);
+}
+
+.lang-toggle__sep {
+  color: var(--header-ctrl-border);
+  font-weight: 400;
+  user-select: none;
 }
 
 .hdr-auth-btn {
@@ -570,6 +601,7 @@
 
   .lang-toggle {
     padding: 0 8px;
-    min-width: 36px;
+    gap: 4px;
+    font-size: 0.78125rem;
   }
 }

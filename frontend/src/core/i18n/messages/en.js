@@ -53,8 +53,8 @@ export default {
   "home.quick.mostLoaned": "Most loaned",
   "home.quick.available": "Available on shelf",
   "home.search.label": "Search query",
-  "home.search.placeholder": "Search by title, author, supervisor, or call number…",
-  "home.search.placeholderShort": "Title, author, call number…",
+  "home.search.placeholder": "Title, author, or call number",
+  "home.search.placeholderShort": "Title, author, call number",
   "home.search.submit": "Search",
 
   "home.types.title": "Browse by material type",
@@ -92,7 +92,7 @@ export default {
 
   "home.about.title": "From legacy spreadsheets to one live catalogue",
   "home.about.body":
-    "Around 3,470 faculty records have been migrated from spreadsheets into a relational database. Every loan, return, or hold updates shelf availability immediately.",
+    "The faculty's spreadsheet catalogue of around 3,470 records is brought into a single relational database for searching and management. Every loan, return, or hold updates shelf availability immediately.",
   "home.about.link": "About the library",
 
   "home.cta.search": "Open catalogue search",
@@ -174,8 +174,8 @@ export default {
 
   "search.title": "Search the literature catalogue",
   "search.keyword": "Search query",
-  "search.placeholder": "Search by title, author, supervisor, or call number (accent-insensitive)…",
-  "search.placeholderShort": "Title, author, call number…",
+  "search.placeholder": "Title, author, supervisor, or call number",
+  "search.placeholderShort": "Title, author, call number",
   "search.submit": "Search",
   "search.filters": "Refine results",
   "search.type": "Literature type",

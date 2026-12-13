@@ -53,8 +53,8 @@ export default {
   "home.quick.mostLoaned": "Mượn nhiều",
   "home.quick.available": "Còn bản trên kệ",
   "home.search.label": "Từ khoá tra cứu",
-  "home.search.placeholder": "Nhập tên tài liệu, tác giả, giảng viên hướng dẫn hoặc ký hiệu xếp giá…",
-  "home.search.placeholderShort": "Tên sách, tác giả, ký hiệu…",
+  "home.search.placeholder": "Tên tài liệu, tác giả hoặc ký hiệu xếp giá",
+  "home.search.placeholderShort": "Tên sách, tác giả, ký hiệu",
   "home.search.submit": "Tìm kiếm",
 
   "home.types.title": "Danh mục theo loại hình tư liệu",
@@ -92,7 +92,7 @@ export default {
 
   "home.about.title": "Từ sổ mục lục cũ đến danh mục trực tuyến",
   "home.about.body":
-    "Khoảng 3.470 tài liệu của khoa đã chuyển từ bảng tính Excel sang cơ sở dữ liệu. Mỗi lượt mượn, trả hay giữ chỗ cập nhật ngay số bản còn và vị trí kệ.",
+    "Danh mục khoảng 3.470 bản ghi trong bảng tính Excel của khoa được nhập vào cơ sở dữ liệu để tra cứu và quản lý tại một nơi. Mỗi lượt mượn, trả hay giữ chỗ cập nhật ngay số bản còn và vị trí kệ.",
   "home.about.link": "Tìm hiểu về thư viện",
 
   "home.cta.search": "Mở trang tra cứu",
@@ -174,8 +174,8 @@ export default {
 
   "search.title": "Tra cứu danh mục tư liệu",
   "search.keyword": "Từ khoá tra cứu",
-  "search.placeholder": "Nhập nhan đề, tác giả, giảng viên hướng dẫn hoặc ký hiệu xếp giá (hỗ trợ gõ không dấu)…",
-  "search.placeholderShort": "Tên sách, tác giả, ký hiệu…",
+  "search.placeholder": "Tên tài liệu, tác giả hoặc ký hiệu xếp giá (gõ không dấu)",
+  "search.placeholderShort": "Tên sách, tác giả, ký hiệu",
   "search.submit": "Tìm kiếm",
   "search.filters": "Bộ lọc danh mục",
   "search.type": "Loại hình tư liệu",
