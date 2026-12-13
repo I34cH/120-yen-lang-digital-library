@@ -138,7 +138,8 @@ export default function PublicLayout() {
       </header>
 
       <main id="main">
-        {isPending && (
+        {/* /tai-khoan shows its own pending card, so the site-wide banner would repeat it */}
+        {isPending && pathname !== "/tai-khoan" && (
           <div className="pending-banner" role="status">
             <div className="wrap">{t("auth.pendingBanner")}</div>
           </div>

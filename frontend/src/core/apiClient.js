@@ -1,3 +1,6 @@
+// Server faults are not actionable for library users, so they get one plain message instead of the raw detail.
+const SERVER_ERROR_MESSAGE = "Hệ thống chưa xử lý được yêu cầu này. Vui lòng thử lại sau ít phút.";
+
 const DEFAULT_BASE_URL = (
   import.meta.env?.VITE_API_BASE_URL || "http://127.0.0.1:8000"
 ).replace(/\/+$/, "");
@@ -35,7 +38,9 @@ export async function apiRequest(path, { method = "GET", body, signal, headers =
   try {
     data = raw ? JSON.parse(raw) : null;
   } catch {
-    throw new Error(`HTTP ${response.status}: phản hồi không phải JSON.`);
+    const error = new Error(SERVER_ERROR_MESSAGE);
+    error.status = response.status;
+    throw error;
   }
 
   if (!response.ok) {
@@ -48,7 +53,7 @@ export async function apiRequest(path, { method = "GET", body, signal, headers =
       : typeof detail === "string"
         ? detail
         : "Yêu cầu không thành công.";
-    const error = new Error(`HTTP ${response.status}: ${message}`);
+    const error = new Error(response.status >= 500 ? SERVER_ERROR_MESSAGE : message);
     error.status = response.status;
     throw error;
   }
@@ -81,7 +86,7 @@ export async function apiDownloadFile(path, { token, filename = "download", sign
     } catch {
       // Non-JSON error body
     }
-    const error = new Error(`HTTP ${response.status}: ${detailMessage}`);
+    const error = new Error(response.status >= 500 ? SERVER_ERROR_MESSAGE : detailMessage);
     error.status = response.status;
     throw error;
   }
