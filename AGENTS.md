@@ -10,7 +10,7 @@ Trước khi lập kế hoạch hay viết code cho bất kỳ task nào, đọc
 
 | File | Nội dung | Khi nào phải đọc |
 |---|---|---|
-| `docs/feature-spec.md` | Yêu cầu: module M1–M11, luồng L1–L3, vòng đời trạng thái, quyền, trường hợp biên | Mọi task |
+| `docs/feature-spec.md` | Yêu cầu: module M1–M12, luồng L1–L3, vòng đời trạng thái, quyền, trường hợp biên | Mọi task |
 | `docs/database-erd.md` | Bảng, cột, ràng buộc, view, chỉ mục | Task chạm CSDL hoặc truy vấn |
 | `docs/api-contract.md` | Endpoint, request/response, mã lỗi, quyền | Task chạm Backend hoặc gọi API từ Frontend |
 | `docs/architecture.md`, `infra/README.md` | 3 VM, môi trường, cấu hình | Task hạ tầng, Docker, CI |

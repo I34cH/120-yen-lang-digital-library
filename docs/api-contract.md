@@ -461,7 +461,7 @@ Quyền: `librarian` hoặc `admin` (`401` chưa đăng nhập, `403` vai trò `
 
 ### Trợ lý hỏi đáp thư viện (Chatbot — Điểm cộng đề cương)
 
-> **Trạng thái: đề xuất từ Frontend (nhánh `feat/fe-chatbot-widget`), chờ Backend duyệt.** Cho phép cả Khách và Bạn đọc (gửi kèm Bearer token nếu đã đăng nhập).
+> **Trạng thái: thuộc module M12 trong `docs/feature-spec.md` (Issue #26); Frontend đã gọi, Backend chưa làm.** Cho phép cả Khách và Bạn đọc (gửi kèm Bearer token nếu đã đăng nhập).
 
 - **`POST /api/v1/chat/ask`**
   - Request: `{ "question": "Gợi ý tài liệu về CSDL", "history": [{ "role": "user | assistant", "content": "..." }], "lang": "vi | en" }`
