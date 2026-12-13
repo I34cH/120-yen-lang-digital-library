@@ -2,7 +2,8 @@ import { Link, Navigate, useLocation } from "react-router";
 import { useAuth } from "../../core/auth/AuthContext.jsx";
 import { useLanguage } from "../../core/i18n/LanguageContext.jsx";
 import { ErrorState, Loading } from "../../shared/components/States.jsx";
-import { hasRole } from "./authApi.js";
+import { buildLoginRedirectPath, hasRole } from "./authApi.js";
+import "./auth.css";
 
 // Frontend route guard (UX only; Backend FastAPI dependencies enforce real authorization).
 export default function ProtectedRoute({ allowedRoles, children }) {
@@ -19,8 +20,7 @@ export default function ProtectedRoute({ allowedRoles, children }) {
   }
 
   if (!isAuthenticated) {
-    const next = encodeURIComponent(`${location.pathname}${location.search}`);
-    return <Navigate to={`/dang-nhap?next=${next}`} replace />;
+    return <Navigate to={buildLoginRedirectPath(location.pathname, location.search)} replace />;
   }
 
   if (allowedRoles && !hasRole(user, allowedRoles)) {

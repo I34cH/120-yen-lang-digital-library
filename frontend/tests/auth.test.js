@@ -1,10 +1,16 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
+  buildLoginRedirectPath,
+  classifyAuthError,
   defaultLandingRoute,
+  getReaderCardState,
   hasRole,
   isPendingReader,
+  isReaderCardExpired,
+  isReaderUser,
   isStaffUser,
+  resolveSafeNextPath,
   validateChangePasswordForm,
   validateLoginForm,
   validateRegisterForm,
@@ -85,4 +91,45 @@ test("validateChangePasswordForm enforces non-empty current, length >= 8, distin
     confirm_password: "SamePassword1",
   });
   assert.equal(sameAsOld.new_password, "auth.err.passwordSameAsOld");
+});
+
+test("reader card state computes expiry dynamically and preserves pending/locked/closed states", () => {
+  const now = new Date("2026-12-13T10:00:00Z");
+  assert.equal(isReaderUser({ role: "reader" }), true);
+  assert.equal(isReaderUser({ role: "librarian" }), false);
+
+  assert.equal(getReaderCardState({ role: "reader", reader_status: "pending" }, now), "pending");
+  assert.equal(getReaderCardState({ role: "reader", reader_status: "locked" }, now), "locked");
+  assert.equal(getReaderCardState({ role: "reader", reader_status: "closed" }, now), "closed");
+  assert.equal(
+    getReaderCardState({ role: "reader", reader_status: "active", card_expiry: "2026-12-01" }, now),
+    "expired"
+  );
+  assert.equal(
+    isReaderCardExpired({ role: "reader", reader_status: "active", card_expiry: "2027-06-30" }, now),
+    false
+  );
+  assert.equal(
+    getReaderCardState({ role: "reader", reader_status: "active", card_expiry: "2027-06-30" }, now),
+    "active"
+  );
+  assert.equal(getReaderCardState({ role: "librarian" }, now), null);
+});
+
+test("resolveSafeNextPath and buildLoginRedirectPath guard against open redirects and loops", () => {
+  assert.equal(resolveSafeNextPath("/tai-lieu/12?tab=files", "/tra-cuu"), "/tai-lieu/12?tab=files");
+  assert.equal(resolveSafeNextPath("//evil.example/steal", "/tra-cuu"), "/tra-cuu");
+  assert.equal(resolveSafeNextPath("https://evil.example", "/tra-cuu"), "/tra-cuu");
+  assert.equal(resolveSafeNextPath("/dang-nhap?next=/x", "/tra-cuu"), "/tra-cuu");
+  assert.equal(resolveSafeNextPath("/dang-ky", "/tra-cuu"), "/tra-cuu");
+  assert.equal(buildLoginRedirectPath("/tai-lieu/12", "?tab=copies"), "/dang-nhap?next=%2Ftai-lieu%2F12%3Ftab%3Dcopies");
+});
+
+test("classifyAuthError maps M1 lockout (423), invalid credentials, duplicates and network failures", () => {
+  assert.equal(classifyAuthError({ status: 423 }, "login").key, "auth.err.locked");
+  assert.equal(classifyAuthError({ status: 401 }, "login").key, "auth.err.invalidCredentials");
+  assert.equal(classifyAuthError({ status: 403 }, "login").key, "auth.err.accountDisabled");
+  assert.equal(classifyAuthError({ status: 409 }, "register").key, "auth.err.duplicateAccount");
+  assert.equal(classifyAuthError({ status: 400 }, "changePassword").key, "auth.err.wrongCurrentPassword");
+  assert.equal(classifyAuthError(new Error("fetch failed"), "login").key, "auth.err.network");
 });

@@ -3,7 +3,7 @@ import { Link, Navigate } from "react-router";
 import { useAuth } from "../../core/auth/AuthContext.jsx";
 import { useLanguage } from "../../core/i18n/LanguageContext.jsx";
 import { useToast } from "../../shared/components/ToastContext.jsx";
-import { defaultLandingRoute, validateRegisterForm } from "./authApi.js";
+import { classifyAuthError, defaultLandingRoute, validateRegisterForm } from "./authApi.js";
 import "./auth.css";
 
 const EMPTY_FORM = {
@@ -13,6 +13,23 @@ const EMPTY_FORM = {
   password: "",
   confirm_password: "",
 };
+
+function StatusIcon({ kind = "info" }) {
+  if (kind === "success") {
+    return (
+      <svg className="form-alert__icon" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+        <circle cx="10" cy="10" r="8" stroke="currentColor" strokeWidth="1.6" />
+        <path d="m6.5 10.2 2.4 2.4 4.6-5" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" />
+      </svg>
+    );
+  }
+  return (
+    <svg className="form-alert__icon" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+      <circle cx="10" cy="10" r="8" stroke="currentColor" strokeWidth="1.6" />
+      <path d="M10 6v4.5M10 13.6h.01" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
+    </svg>
+  );
+}
 
 export default function RegisterPage() {
   const { t } = useLanguage();
@@ -42,10 +59,14 @@ export default function RegisterPage() {
     try {
       await register(form);
       setCreated(true);
-      notify({ kind: "success", title: t("auth.register.successTitle"), message: t("auth.register.pendingNotice") });
+      notify({
+        kind: "success",
+        title: t("auth.register.successTitle"),
+        message: t("auth.register.pendingNotice"),
+      });
     } catch (error) {
-      if (error.status === 409) setServerError(t("auth.err.duplicateAccount"));
-      else setServerError(error.message);
+      const classified = classifyAuthError(error, "register");
+      setServerError(t(classified.key, classified.params));
     } finally {
       setSubmitting(false);
     }
@@ -63,18 +84,27 @@ export default function RegisterPage() {
           {created ? (
             <div className="auth-success">
               <div className="form-alert form-alert--success" role="status">
-                <strong>{t("auth.register.successTitle")}</strong>
-                <p>{t("auth.register.pendingNotice")}</p>
+                <StatusIcon kind="success" />
+                <div className="form-alert__body">
+                  <strong>{t("auth.register.successTitle")}</strong>
+                  <p>{t("auth.register.pendingNotice")}</p>
+                </div>
               </div>
-              <Link className="btn btn--primary auth-form__submit" to="/dang-nhap">
-                {t("auth.login.submit")}
-              </Link>
+              <div className="auth-success__actions">
+                <Link className="btn btn--primary" to="/dang-nhap">
+                  {t("auth.login.submit")}
+                </Link>
+                <Link className="btn" to="/tra-cuu">
+                  {t("auth.register.browseCatalogue")}
+                </Link>
+              </div>
             </div>
           ) : (
             <>
               {serverError && (
                 <div className="form-alert form-alert--error" role="alert">
-                  {serverError}
+                  <StatusIcon kind="error" />
+                  <div className="form-alert__body">{serverError}</div>
                 </div>
               )}
 
@@ -132,7 +162,11 @@ export default function RegisterPage() {
                     onChange={(e) => setForm({ ...form, password: e.target.value })}
                     aria-invalid={Boolean(errors.password)}
                   />
-                  {errors.password && <span className="form-field__error">{t(errors.password)}</span>}
+                  {errors.password ? (
+                    <span className="form-field__error">{t(errors.password)}</span>
+                  ) : (
+                    <span className="form-field__hint">{t("auth.passwordRule")}</span>
+                  )}
                 </div>
 
                 <div className="form-field">
