@@ -567,4 +567,8 @@ export default {
   "detail.reader.bookmarkSavedTitle": "Đã lưu vào danh sách đọc",
   "detail.reader.bookmarkRemovedTitle": "Đã gỡ khỏi danh sách đọc",
   "detail.reader.bookmarkError": "Chưa cập nhật được danh sách đọc lúc này.",
+  "reader.card.borrowedShort": "Mượn {date}",
+  "reader.card.dueShort": "Hạn {date}",
+  "reader.card.returnedShort": "Trả {date}",
+  "reader.card.lostShort": "Mất {date}",
 };

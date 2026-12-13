@@ -3,7 +3,7 @@ import { useLanguage } from "../../core/i18n/LanguageContext.jsx";
 import { EmptyState } from "../../shared/components/States.jsx";
 import PageControls from "../catalog/PageControls.jsx";
 import { formatShortDate } from "../catalog/documentDetailApi.js";
-import { HISTORY_PAGE_SIZE, HISTORY_STATUSES, getReturnConditionKey } from "./readerApi.js";
+import { HISTORY_PAGE_SIZE, HISTORY_STATUSES, formatDayMonth, getReturnConditionKey } from "./readerApi.js";
 
 const FILTER_LABELS = {
   all: "reader.history.filterAll",
@@ -48,7 +48,7 @@ export default function ReaderHistoryTab({ data, statusFilter, page, onFilterCha
         </EmptyState>
       ) : (
         <>
-          <div className="reader-table-wrap">
+          <div className="reader-table-wrap reader-desktop-table">
             <table className="data-table">
               <thead>
                 <tr>
@@ -99,6 +99,55 @@ export default function ReaderHistoryTab({ data, statusFilter, page, onFilterCha
               </tbody>
             </table>
           </div>
+
+          <ul className="reader-mobile-cards" aria-label={t("reader.tab.history")}>
+            {items.map((row) => {
+              const isLost = row.status === "lost";
+              const condKey = getReturnConditionKey(row.return_condition);
+              const borrowedShort = formatDayMonth(row.borrowed_at);
+              const endedShort = formatDayMonth(row.returned_at);
+              const dateSpan = [
+                borrowedShort ? t("reader.card.borrowedShort", { date: borrowedShort }) : "",
+                endedShort
+                  ? t(isLost ? "reader.card.lostShort" : "reader.card.returnedShort", { date: endedShort })
+                  : "",
+              ]
+                .filter(Boolean)
+                .join(" → ");
+
+              return (
+                <li key={row.id} className="reader-card">
+                  <div className="reader-card__top">
+                    <div className="reader-card__heading">
+                      {row.title_id ? (
+                        <Link className="reader-card__title" to={`/tai-lieu/${row.title_id}`}>
+                          {row.title}
+                        </Link>
+                      ) : (
+                        <span className="reader-card__title">{row.title}</span>
+                      )}
+                      {row.call_number && <span className="reader-card__call tabular">{row.call_number}</span>}
+                    </div>
+                    <span className={`badge badge--${isLost ? "unavailable" : "available"}`}>
+                      {t(isLost ? "reader.loans.statusLost" : "reader.loans.statusReturned")}
+                    </span>
+                  </div>
+
+                  <p className="reader-card__meta">
+                    {row.barcode && <span className="reader-card__barcode">{row.barcode}</span>}
+                    {row.barcode && dateSpan && <span className="reader-card__sep" aria-hidden="true">·</span>}
+                    {dateSpan && <span>{dateSpan}</span>}
+                    {condKey && (
+                      <>
+                        <span className="reader-card__sep" aria-hidden="true">·</span>
+                        <span>{t(condKey)}</span>
+                      </>
+                    )}
+                  </p>
+                </li>
+              );
+            })}
+          </ul>
 
           {pages > 1 && (
             <div className="reader-pager">

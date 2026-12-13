@@ -4,6 +4,7 @@ import {
   buildLoanHistoryPath,
   classifyReaderError,
   evaluateRenewEligibility,
+  formatDayMonth,
   getFineStatusMeta,
   getFineTypeKey,
   getHoldStatusMeta,
@@ -93,4 +94,7 @@ test("reader status, fine, request and notification mappers align with ERD enum 
   assert.equal(getReturnConditionKey("light_damage"), "reader.history.condLight");
   assert.equal(classifyReaderError({ status: 409 }, "renew"), "reader.loans.renewConflict");
   assert.equal(classifyReaderError(new Error("offline"), "load"), "reader.err.load");
+  assert.equal(formatDayMonth("2026-10-01T08:30:00Z"), "01/10");
+  assert.equal(formatDayMonth("invalid"), "");
+  assert.equal(formatDayMonth(null), "");
 });

@@ -567,4 +567,8 @@ export default {
   "detail.reader.bookmarkSavedTitle": "Saved to reading list",
   "detail.reader.bookmarkRemovedTitle": "Removed from reading list",
   "detail.reader.bookmarkError": "Could not update your reading list right now.",
+  "reader.card.borrowedShort": "Borrowed {date}",
+  "reader.card.dueShort": "Due {date}",
+  "reader.card.returnedShort": "Returned {date}",
+  "reader.card.lostShort": "Lost {date}",
 };

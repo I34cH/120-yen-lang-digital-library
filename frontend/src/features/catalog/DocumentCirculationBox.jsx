@@ -5,7 +5,6 @@ import { useAuth } from "../../core/auth/AuthContext.jsx";
 import { useToast } from "../../shared/components/ToastContext.jsx";
 import { buildLoginRedirectPath, getReaderCardState } from "../auth/authApi.js";
 import { createBookmark, createReservation, removeBookmark } from "../reader/readerApi.js";
-import AvailabilityBadge from "./AvailabilityBadge.jsx";
 import { describeAvailability } from "./availability.js";
 import {
   canDownloadFile,
@@ -58,6 +57,26 @@ export default function DocumentCirculationBox({ doc, lang, t, onOpenTab }) {
   const expectedDate = formatShortDate(availability.earliest_due_at);
   const loginNextUrl = buildLoginRedirectPath(location.pathname, location.search);
   const cardState = getReaderCardState(user);
+
+  let statusSummary = "";
+  if (kind === "available") {
+    statusSummary =
+      availability.shelves?.length > 0
+        ? `${t("detail.circulation.shelfList", { shelves: availability.shelves.join(", ") })} · ${t("detail.circulation.availableNote")}`
+        : t("detail.circulation.availableNote");
+  } else if (kind === "out") {
+    const outParts = [
+      expectedDate ? t("avail.expected", { date: expectedDate }) : t("detail.circulation.allOutNote"),
+      availability.waiting_count > 0 ? t("avail.waiting", { count: availability.waiting_count }) : "",
+    ].filter(Boolean);
+    statusSummary = outParts.join(" · ");
+  } else if (kind === "reference") {
+    statusSummary = t("detail.circulation.referenceNote");
+  } else if (kind === "unavailable") {
+    statusSummary = t("detail.circulation.unavailableNote");
+  } else {
+    statusSummary = t("detail.circulation.noneNote");
+  }
 
   const reserveAction = evaluateReservationAction({
     availabilityKind: kind,
@@ -208,37 +227,12 @@ export default function DocumentCirculationBox({ doc, lang, t, onOpenTab }) {
       <div className="circulation-box__block">
         <h2 className="circulation-box__heading">{t("detail.circulation.title")}</h2>
 
-        <div className="circulation-box__badge">
-          <AvailabilityBadge availability={availability} />
+        <div className="circulation-status">
+          <span className={`badge badge--${kind}`}>
+            {t(`avail.${kind}`, { available: availability.lend_available, total: availability.lend_total })}
+          </span>
+          {statusSummary && <p className="circulation-status__summary">{statusSummary}</p>}
         </div>
-
-        <ul className="circulation-bullets">
-          {kind === "available" && (
-            <>
-              <li>{t("detail.circulation.availableNote")}</li>
-              {availability.shelves?.length > 0 && (
-                <li className="tabular">{t("detail.circulation.shelfList", { shelves: availability.shelves.join(", ") })}</li>
-              )}
-            </>
-          )}
-
-          {kind === "out" && (
-            <>
-              <li>
-                {expectedDate
-                  ? t("detail.circulation.expectedBack", { date: expectedDate })
-                  : t("detail.circulation.allOutNote")}
-              </li>
-              {availability.waiting_count > 0 && (
-                <li className="tabular">{t("detail.circulation.queueCount", { count: availability.waiting_count })}</li>
-              )}
-            </>
-          )}
-
-          {kind === "reference" && <li>{t("detail.circulation.referenceNote")}</li>}
-          {kind === "unavailable" && <li>{t("detail.circulation.unavailableNote")}</li>}
-          {kind === "none" && <li>{t("detail.circulation.noneNote")}</li>}
-        </ul>
 
         <div className="circulation-box__actions">
           {(reserveAction.mode === "guest_signin" || reserveAction.mode === "can_reserve") && (
@@ -270,10 +264,6 @@ export default function DocumentCirculationBox({ doc, lang, t, onOpenTab }) {
                 {t(reserveAction.hintKey)}
               </p>
             </>
-          )}
-
-          {reserveAction.mode === "available_on_shelf" && isAuthenticated && bookmarkAction.mode === "can_toggle" && (
-            <p className="circulation-reader-note">{t(reserveAction.hintKey)}</p>
           )}
 
           {reserveFeedback && (

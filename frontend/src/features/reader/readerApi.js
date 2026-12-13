@@ -152,6 +152,15 @@ export function getReturnConditionKey(condition) {
   return map[condition] || null;
 }
 
+// Compact DD/MM formatter for mobile loan/history cards (e.g. "01/10").
+export function formatDayMonth(isoDate) {
+  if (!isoDate) return "";
+  const date = new Date(isoDate);
+  if (Number.isNaN(date.getTime())) return "";
+  const pad = (n) => String(n).padStart(2, "0");
+  return `${pad(date.getDate())}/${pad(date.getMonth() + 1)}`;
+}
+
 export function fetchReaderTabData(tab, token, options = {}) {
   const { historyParams, ...reqOptions } = options;
   if (tab === "history") {

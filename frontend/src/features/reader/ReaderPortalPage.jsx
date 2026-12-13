@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router";
 import { useAuth } from "../../core/auth/AuthContext.jsx";
 import { useLanguage } from "../../core/i18n/LanguageContext.jsx";
@@ -17,6 +17,7 @@ import {
   classifyReaderError,
   evaluateRenewEligibility,
   fetchReaderTabData,
+  formatDayMonth,
   getFineStatusMeta,
   getFineTypeKey,
   getHoldStatusMeta,
@@ -99,6 +100,48 @@ export default function ReaderPortalPage() {
   const [state, setState] = useState({ status: "loading" });
   const [attempt, setAttempt] = useState(0);
   const [busyKey, setBusyKey] = useState("");
+  const tabsNavRef = useRef(null);
+  const [tabScrollCue, setTabScrollCue] = useState({ left: false, right: false });
+
+  const updateTabScrollCue = useCallback(() => {
+    const el = tabsNavRef.current;
+    if (!el) return;
+    const maxScroll = el.scrollWidth - el.clientWidth;
+    setTabScrollCue({
+      left: el.scrollLeft > 4,
+      right: maxScroll - el.scrollLeft > 4,
+    });
+  }, []);
+
+  useEffect(() => {
+    const el = tabsNavRef.current;
+    if (!el) return undefined;
+    let active = true;
+
+    const scrollActiveIntoView = () => {
+      if (!active) return;
+      const activeBtn = el.querySelector('[aria-selected="true"]');
+      if (activeBtn) {
+        const targetLeft = activeBtn.offsetLeft - (el.clientWidth - activeBtn.offsetWidth) / 2;
+        el.scrollLeft = Math.max(0, Math.min(targetLeft, el.scrollWidth - el.clientWidth));
+      }
+      updateTabScrollCue();
+    };
+
+    scrollActiveIntoView();
+    const rafId = window.requestAnimationFrame(scrollActiveIntoView);
+    if (document.fonts && typeof document.fonts.ready?.then === "function") {
+      document.fonts.ready.then(scrollActiveIntoView);
+    }
+    el.addEventListener("scroll", updateTabScrollCue, { passive: true });
+    window.addEventListener("resize", updateTabScrollCue);
+    return () => {
+      active = false;
+      window.cancelAnimationFrame(rafId);
+      el.removeEventListener("scroll", updateTabScrollCue);
+      window.removeEventListener("resize", updateTabScrollCue);
+    };
+  }, [activeTab, updateTabScrollCue]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -204,21 +247,25 @@ export default function ReaderPortalPage() {
         </div>
       )}
 
-      <div className="reader-tabs__nav" role="tablist" aria-label={t("reader.title")}>
-        {READER_TABS.map((tab) => (
-          <button
-            key={tab}
-            type="button"
-            role="tab"
-            id={`reader-tab-${tab}`}
-            aria-selected={activeTab === tab}
-            aria-controls={`reader-panel-${tab}`}
-            className={activeTab === tab ? "reader-tabs__btn is-active" : "reader-tabs__btn"}
-            onClick={() => selectTab(tab)}
-          >
-            {t(TAB_LABEL_KEYS[tab])}
-          </button>
-        ))}
+      <div
+        className={`reader-tabs__wrap${tabScrollCue.left ? " has-more-left" : ""}${tabScrollCue.right ? " has-more-right" : ""}`}
+      >
+        <div ref={tabsNavRef} className="reader-tabs__nav" role="tablist" aria-label={t("reader.title")}>
+          {READER_TABS.map((tab) => (
+            <button
+              key={tab}
+              type="button"
+              role="tab"
+              id={`reader-tab-${tab}`}
+              aria-selected={activeTab === tab}
+              aria-controls={`reader-panel-${tab}`}
+              className={activeTab === tab ? "reader-tabs__btn is-active" : "reader-tabs__btn"}
+              onClick={() => selectTab(tab)}
+            >
+              {t(TAB_LABEL_KEYS[tab])}
+            </button>
+          ))}
+        </div>
       </div>
 
       <div
@@ -240,59 +287,144 @@ export default function ReaderPortalPage() {
               </Link>
             </EmptyState>
           ) : (
-            <div className="reader-table-wrap">
-              <table className="data-table">
-                <thead>
-                  <tr>
-                    <th>{t("reader.col.title")}</th>
-                    <th>{t("detail.copies.barcode")}</th>
-                    <th>{t("detail.copies.circulation")}</th>
-                    <th>{t("reader.loans.borrowedAt")}</th>
-                    <th>{t("detail.copies.dueAt")}</th>
-                    <th>{t("detail.copies.status")}</th>
-                    <th>{t("reader.col.action")}</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {items.map((row) => {
-                    const overdue = isLoanOverdue(row);
-                    const renewState = evaluateRenewEligibility(row, user);
-                    const isInLibrary = row.loan_type === "in_library";
-                    return (
-                      <tr key={row.id}>
-                        <td data-label={t("reader.col.title")}>
-                          <div className="reader-cell-title">
-                            {row.title_id ? (
-                              <Link to={`/tai-lieu/${row.title_id}`}>{row.title}</Link>
+            <>
+              <div className="reader-table-wrap reader-desktop-table">
+                <table className="data-table">
+                  <thead>
+                    <tr>
+                      <th>{t("reader.col.title")}</th>
+                      <th>{t("detail.copies.barcode")}</th>
+                      <th>{t("detail.copies.circulation")}</th>
+                      <th>{t("reader.loans.borrowedAt")}</th>
+                      <th>{t("detail.copies.dueAt")}</th>
+                      <th>{t("detail.copies.status")}</th>
+                      <th>{t("reader.col.action")}</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {items.map((row) => {
+                      const overdue = isLoanOverdue(row);
+                      const renewState = evaluateRenewEligibility(row, user);
+                      const isInLibrary = row.loan_type === "in_library";
+                      return (
+                        <tr key={row.id}>
+                          <td data-label={t("reader.col.title")}>
+                            <div className="reader-cell-title">
+                              {row.title_id ? (
+                                <Link to={`/tai-lieu/${row.title_id}`}>{row.title}</Link>
+                              ) : (
+                                <span>{row.title}</span>
+                              )}
+                              {Number.isFinite(Number(row.renewal_count)) && Number(row.renewal_count) > 0 && (
+                                <span className="reader-cell-sub tabular">
+                                  {t("reader.loans.renewals")}: {row.renewal_count}
+                                  {Number.isFinite(Number(row.max_renewals)) ? `/${row.max_renewals}` : ""}
+                                </span>
+                              )}
+                            </div>
+                          </td>
+                          <td data-label={t("detail.copies.barcode")} className="data-table__mono tabular reader-nowrap">
+                            {row.barcode || "—"}
+                          </td>
+                          <td data-label={t("detail.copies.circulation")} className="reader-nowrap">
+                            {t(isInLibrary ? "reader.loans.typeInLibrary" : "reader.loans.typeHome")}
+                          </td>
+                          <td data-label={t("reader.loans.borrowedAt")} className="tabular reader-nowrap">
+                            {formatShortDate(row.borrowed_at) || "—"}
+                          </td>
+                          <td data-label={t("detail.copies.dueAt")} className="tabular reader-nowrap">
+                            {formatShortDate(row.due_at) || "—"}
+                          </td>
+                          <td data-label={t("detail.copies.status")}>
+                            <span className={`badge badge--${overdue ? "unavailable" : "out"}`}>
+                              {t(overdue ? "reader.loans.statusOverdue" : "reader.loans.statusBorrowed")}
+                            </span>
+                          </td>
+                          <td data-label={t("reader.col.action")}>
+                            {renewState.allowed ? (
+                              <button
+                                type="button"
+                                className="btn reader-sm-btn"
+                                disabled={busyKey === `renew-${row.id}`}
+                                onClick={() =>
+                                  runAction(
+                                    `renew-${row.id}`,
+                                    () => renewOwnLoan(row.id, token),
+                                    t("reader.loans.renewed"),
+                                    "renew"
+                                  )
+                                }
+                              >
+                                {t("reader.loans.renew")}
+                              </button>
+                            ) : renewState.reasonKey ? (
+                              <span className="reader-action-hint">{t(renewState.reasonKey)}</span>
                             ) : (
-                              <span>{row.title}</span>
+                              "—"
                             )}
-                            {Number.isFinite(Number(row.renewal_count)) && Number(row.renewal_count) > 0 && (
-                              <span className="reader-cell-sub tabular">
-                                {t("reader.loans.renewals")}: {row.renewal_count}
-                                {Number.isFinite(Number(row.max_renewals)) ? `/${row.max_renewals}` : ""}
-                              </span>
-                            )}
-                          </div>
-                        </td>
-                        <td data-label={t("detail.copies.barcode")} className="data-table__mono tabular reader-nowrap">
-                          {row.barcode || "—"}
-                        </td>
-                        <td data-label={t("detail.copies.circulation")} className="reader-nowrap">
-                          {t(isInLibrary ? "reader.loans.typeInLibrary" : "reader.loans.typeHome")}
-                        </td>
-                        <td data-label={t("reader.loans.borrowedAt")} className="tabular reader-nowrap">
-                          {formatShortDate(row.borrowed_at) || "—"}
-                        </td>
-                        <td data-label={t("detail.copies.dueAt")} className="tabular reader-nowrap">
-                          {formatShortDate(row.due_at) || "—"}
-                        </td>
-                        <td data-label={t("detail.copies.status")}>
-                          <span className={`badge badge--${overdue ? "unavailable" : "out"}`}>
-                            {t(overdue ? "reader.loans.statusOverdue" : "reader.loans.statusBorrowed")}
-                          </span>
-                        </td>
-                        <td data-label={t("reader.col.action")}>
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+
+              <ul className="reader-mobile-cards" aria-label={t("reader.tab.activeLoans")}>
+                {items.map((row) => {
+                  const overdue = isLoanOverdue(row);
+                  const renewState = evaluateRenewEligibility(row, user);
+                  const isInLibrary = row.loan_type === "in_library";
+                  const borrowedShort = formatDayMonth(row.borrowed_at);
+                  const dueShort = formatDayMonth(row.due_at);
+                  const dateSpan = [
+                    borrowedShort ? t("reader.card.borrowedShort", { date: borrowedShort }) : "",
+                    dueShort ? t("reader.card.dueShort", { date: dueShort }) : "",
+                  ]
+                    .filter(Boolean)
+                    .join(" → ");
+
+                  return (
+                    <li key={row.id} className="reader-card">
+                      <div className="reader-card__top">
+                        <div className="reader-card__heading">
+                          {row.title_id ? (
+                            <Link className="reader-card__title" to={`/tai-lieu/${row.title_id}`}>
+                              {row.title}
+                            </Link>
+                          ) : (
+                            <span className="reader-card__title">{row.title}</span>
+                          )}
+                          {row.call_number && <span className="reader-card__call tabular">{row.call_number}</span>}
+                        </div>
+                        <span className={`badge badge--${overdue ? "unavailable" : "out"}`}>
+                          {t(overdue ? "reader.loans.statusOverdue" : "reader.loans.statusBorrowed")}
+                        </span>
+                      </div>
+
+                      <p className="reader-card__meta">
+                        {row.barcode && <span className="reader-card__barcode">{row.barcode}</span>}
+                        {row.barcode && dateSpan && <span className="reader-card__sep" aria-hidden="true">·</span>}
+                        {dateSpan && <span>{dateSpan}</span>}
+                        {isInLibrary && (
+                          <>
+                            <span className="reader-card__sep" aria-hidden="true">·</span>
+                            <span>{t("reader.loans.typeInLibrary")}</span>
+                          </>
+                        )}
+                        {Number.isFinite(Number(row.renewal_count)) && Number(row.renewal_count) > 0 && (
+                          <>
+                            <span className="reader-card__sep" aria-hidden="true">·</span>
+                            <span>
+                              {t("reader.loans.renewals")}: {row.renewal_count}
+                              {Number.isFinite(Number(row.max_renewals)) ? `/${row.max_renewals}` : ""}
+                            </span>
+                          </>
+                        )}
+                      </p>
+
+                      {(renewState.allowed || renewState.reasonKey) && (
+                        <div className="reader-card__foot">
                           {renewState.allowed ? (
                             <button
                               type="button"
@@ -309,18 +441,16 @@ export default function ReaderPortalPage() {
                             >
                               {t("reader.loans.renew")}
                             </button>
-                          ) : renewState.reasonKey ? (
-                            <span className="reader-action-hint">{t(renewState.reasonKey)}</span>
                           ) : (
-                            "—"
+                            <span className="reader-action-hint">{t(renewState.reasonKey)}</span>
                           )}
-                        </td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-            </div>
+                        </div>
+                      )}
+                    </li>
+                  );
+                })}
+              </ul>
+            </>
           )
         )}
 

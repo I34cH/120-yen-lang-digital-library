@@ -69,14 +69,55 @@
   gap: 10px;
 }
 
-/* Horizontal scrollable academic tablist */
+/* Horizontal scrollable academic tablist with edge fade cues */
+.reader-tabs__wrap {
+  position: relative;
+  min-width: 0;
+}
+
+.reader-tabs__wrap::before,
+.reader-tabs__wrap::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 1px;
+  width: 36px;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity var(--duration-fast) ease;
+  z-index: 2;
+}
+
+.reader-tabs__wrap::before {
+  left: 0;
+  background: linear-gradient(90deg, var(--paper) 18%, transparent);
+}
+
+.reader-tabs__wrap::after {
+  right: 0;
+  background: linear-gradient(270deg, var(--paper) 18%, transparent);
+}
+
+.reader-tabs__wrap.has-more-left::before {
+  opacity: 1;
+}
+
+.reader-tabs__wrap.has-more-right::after {
+  opacity: 1;
+}
+
 .reader-tabs__nav {
   display: flex;
   gap: 4px;
   overflow-x: auto;
   border-bottom: 1px solid var(--line-strong);
-  scrollbar-width: thin;
+  scrollbar-width: none;
+  scroll-snap-type: x proximity;
   -webkit-overflow-scrolling: touch;
+}
+
+.reader-tabs__nav::-webkit-scrollbar {
+  display: none;
 }
 
 .reader-tabs__btn {
@@ -93,6 +134,7 @@
   font: 600 0.885rem var(--font);
   white-space: nowrap;
   flex-shrink: 0;
+  scroll-snap-align: center;
   cursor: pointer;
   transition:
     color var(--duration-fast) ease,
@@ -413,6 +455,105 @@
   color: var(--muted);
 }
 
+/* Compact mobile cards for Active Loans & Loan History (<= 720px) */
+.reader-mobile-cards {
+  display: none;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  gap: 10px;
+}
+
+.reader-card {
+  display: grid;
+  gap: 8px;
+  padding: 14px 15px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius);
+  background: var(--paper);
+}
+
+.reader-card__top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.reader-card__heading {
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+  text-align: left;
+}
+
+.reader-card__title {
+  font-size: 0.94rem;
+  font-weight: 600;
+  line-height: 1.35;
+  color: var(--link);
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+
+.reader-card__title:hover {
+  text-decoration: underline;
+}
+
+.reader-card__call {
+  font-family: var(--font-mono);
+  font-size: 0.76rem;
+  color: var(--muted);
+}
+
+.reader-card__meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 6px;
+  font-size: 0.8125rem;
+  line-height: 1.45;
+  color: var(--text-soft);
+  font-variant-numeric: tabular-nums;
+}
+
+.reader-card__barcode {
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--ink);
+  white-space: nowrap;
+}
+
+.reader-card__sep {
+  color: var(--muted);
+}
+
+.reader-card__foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-top: 8px;
+  border-top: 1px solid var(--line);
+}
+
+/* Document Detail circulation status (single badge + one concise summary line) */
+.circulation-status {
+  display: grid;
+  justify-items: start;
+  gap: 8px;
+}
+
+.circulation-status__summary {
+  margin: 0;
+  font-size: 0.875rem;
+  line-height: 1.5;
+  color: var(--text-soft);
+  font-variant-numeric: tabular-nums;
+}
+
 /* Document Detail reader action helpers inside DocumentCirculationBox */
 .circulation-reader-note {
   padding: 10px 12px;
@@ -457,6 +598,14 @@
 }
 
 @media (max-width: 720px) {
+  .reader-desktop-table {
+    display: none;
+  }
+
+  .reader-mobile-cards {
+    display: grid;
+  }
+
   .reader-head {
     padding: 18px;
   }
