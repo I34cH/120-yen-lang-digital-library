@@ -5,3 +5,4 @@
 \ir migrations/001_init.sql
 \ir migrations/002_title_files.sql
 \ir migrations/003_sample_catalog.sql
+\ir migrations/004_core_library_schema.sql

@@ -21,3 +21,9 @@
 ## Demo từ PDF mẫu, không cần Excel
 
 Chạy `python -m database.scripts.setup_sample_demo --apply` từ root sau khi bật Docker: tạo DB demo riêng, áp migration tiến còn thiếu, trích catalog PDF, tạo tài khoản dịch vụ nạp và nạp manifest. Cấu hình riêng nằm ở `local/demo.env`, không ghi đè env của dự án. Migration 003 bổ sung metadata nguyên văn và nguồn trích xuất; không tự điền dữ liệu thiếu. File thực nằm ở `local/demo-title-files`; hướng dẫn API và kết quả nạp trong `docs/title-files.md`.
+
+## Schema lõi đầy đủ (Migration 004 & Seed nền)
+
+- `004_core_library_schema.sql` (+ `004_core_library_schema_rollback.sql`) mở rộng `users`, `titles`, `title_views` từ `002`/`003` và tạo đủ 28 bảng nghiệp vụ (+ 3 bảng hệ thống), 3 Views (`v_title_availability`, `v_title_quality`, `v_reader_debt`), các Partial Unique Index chống tranh chấp và Triggers vòng đời.
+- `database/seeds/001_sample_data.sql` nạp dữ liệu nền phát triển (`reader_types`, `faculties`, `shelves`, `categories`), không chứa mật khẩu hay dữ liệu cá nhân thật.
+- Khi khởi tạo mới bằng `compose.yaml` (`--profile with-db`), `001`–`004` và `001_sample_data.sql` được mount tự động. Nếu đã có volume cũ từ trước, áp dụng thủ công `004_core_library_schema.sql` và `seeds/001_sample_data.sql`.

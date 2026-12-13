@@ -17,7 +17,8 @@ from backend.app.modules.documents.validation import MAX_FILE_SIZE, validate_fil
 router = APIRouter(tags=["documents"])
 
 
-@router.post("/documents/{title_id}/files", response_model=TitleFileResponse, status_code=201)
+@router.post("/catalog/titles/{title_id}/files", response_model=TitleFileResponse, status_code=201)
+@router.post("/documents/{title_id}/files", response_model=TitleFileResponse, status_code=201, deprecated=True)
 def upload(
     title_id: Annotated[int, Path(gt=0)],
     kind: Annotated[FileKind, Form()],
@@ -27,6 +28,7 @@ def upload(
     db: Session = Depends(get_db),
     storage: ObjectStorage = Depends(get_storage),
 ):
+    """Upload a digital file attached to a title (canonical catalog route + legacy M3c alias)."""
     # Bound the read even if a multipart client supplies an incorrect Content-Length.
     data = file.file.read(MAX_FILE_SIZE + 1)
     validated = validate_file(data, file.filename or "", kind, file.content_type or "")
@@ -34,15 +36,15 @@ def upload(
     return upload_file(db, storage, title_id, kind, access, validated, data, user.id)
 
 
-@router.get("/files/{file_id}/download")
-def download(
+def _serve_file_download(
     file_id: UUID,
-    user: Principal | None = Depends(optional_user),
-    db: Session = Depends(get_db),
-    storage: ObjectStorage = Depends(get_storage),
-):
+    expected_title_id: int | None,
+    user: Principal | None,
+    db: Session,
+    storage: ObjectStorage,
+) -> Response:
     row = repository.get_file(db, file_id)
-    if row is None:
+    if row is None or (expected_title_id is not None and row["title_id"] != expected_title_id):
         raise HTTPException(404, "File not found")
     if row["access_level"] == "member" and user is None:
         raise HTTPException(401, "Authentication required", headers={"WWW-Authenticate": "Bearer"})
@@ -57,3 +59,26 @@ def download(
         "Content-Disposition": "attachment; filename*=UTF-8''" + quote(row["original_name"], safe=""),
         "X-Content-Type-Options": "nosniff", "Cache-Control": "private, no-store",
     })
+
+
+@router.get("/documents/{title_id}/files/{file_id}/download")
+def download_by_title(
+    title_id: Annotated[int, Path(gt=0)],
+    file_id: UUID,
+    user: Principal | None = Depends(optional_user),
+    db: Session = Depends(get_db),
+    storage: ObjectStorage = Depends(get_storage),
+):
+    """Download a title file via canonical document route, enforcing title ownership."""
+    return _serve_file_download(file_id, title_id, user, db, storage)
+
+
+@router.get("/files/{file_id}/download", deprecated=True)
+def download(
+    file_id: UUID,
+    user: Principal | None = Depends(optional_user),
+    db: Session = Depends(get_db),
+    storage: ObjectStorage = Depends(get_storage),
+):
+    """Legacy download alias kept temporarily for Issue #22 demo compatibility."""
+    return _serve_file_download(file_id, None, user, db, storage)

@@ -18,7 +18,7 @@ Theo [Issue #1 trên fork](https://github.com/r3ijun/forking-120YL-digital-libra
 4. Catalog phải chứa các `titles.call_number` đúng như `manifest.ky_hieu`; tài khoản upload phải là user đang hoạt động có role `librarian/admin`.
 5. JWT do thành phần xác thực tin cậy cấp, HS256, subject user ID, bắt buộc issuer/audience/iat/exp. Không tự đặt role bằng header. Task này không thêm endpoint cấp token hoặc mật khẩu demo.
 
-Lưu ý proxy Nginx `/api/` đang bỏ prefix ngoài trước khi chuyển vào Backend: URL trình duyệt qua Nginx là `/api/api/v1/documents/{id}/files`, gọi trực tiếp Backend là `/api/v1/documents/{id}/files`. Đây là quy ước proxy hiện có; chưa đổi routing toàn dự án trong task này. Giới hạn Nginx 21 MiB dành chỗ cho multipart; Backend giới hạn riêng file 20 MiB.
+Lưu ý đồng bộ hợp đồng API (Issue #24): route chuẩn theo `docs/api-contract.md` là `POST /api/v1/catalog/titles/{title_id}/files` và `GET /api/v1/documents/{title_id}/files/{file_id}/download` (các route cũ `/api/v1/documents/{title_id}/files` và `/api/v1/files/{file_id}/download` vẫn được giữ dạng alias `deprecated` để tương thích bản demo Issue #22). Lưu ý proxy Nginx `/api/` đang bỏ prefix ngoài trước khi chuyển vào Backend: URL trình duyệt qua Nginx là `/api/api/v1/...`, gọi trực tiếp Backend là `/api/v1/...`. Giới hạn Nginx 21 MiB dành chỗ cho multipart; Backend giới hạn riêng file 20 MiB.
 
 ## Nạp manifest
 
