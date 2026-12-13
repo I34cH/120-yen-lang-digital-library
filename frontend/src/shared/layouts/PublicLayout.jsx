@@ -184,9 +184,9 @@ export default function PublicLayout() {
               </ul>
             </div>
 
-            <div>
+            <div className="site-footer__col--wide">
               <p className="site-footer__heading">{t("footer.collectionsCol")}</p>
-              <ul className="site-footer__links">
+              <ul className="site-footer__links site-footer__links--two-col">
                 {DOC_TYPES.map((type) => (
                   <li key={type}>
                     <Link to={`/tra-cuu?doc_type=${type}`}>{t(`docType.${type}`)}</Link>
@@ -195,7 +195,7 @@ export default function PublicLayout() {
               </ul>
             </div>
 
-            <div>
+            <div className="site-footer__col--wide">
               <p className="site-footer__heading">{t("footer.libraryCol")}</p>
               <p className="site-footer__tagline">{t("footer.tagline")}</p>
               {contactLines.length > 0 ? (
@@ -218,9 +218,7 @@ export default function PublicLayout() {
         <div className="site-footer__bar">
           <div className="wrap site-footer__bar-inner">
             <Logo className="logo--footer" />
-            <p className="site-footer__credit">
-              {t("footer.credit")} · {t("footer.photoCredit")}
-            </p>
+            <p className="site-footer__credit">{t("footer.credit")}</p>
           </div>
         </div>
       </footer>

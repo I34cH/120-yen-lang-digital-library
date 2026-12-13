@@ -416,5 +416,4 @@ export default {
   "footer.rules": "Borrowing & hold policies",
   "footer.deskLink": "View desk help and FAQ",
   "footer.credit": "Course project for Web Databases and Information Systems, Team 120 Yên Lãng.",
-  "footer.photoCredit": "Library architecture photographs: CC0 1.0 / Unsplash.",
 };

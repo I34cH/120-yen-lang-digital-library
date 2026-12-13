@@ -416,5 +416,4 @@ export default {
   "footer.rules": "Quy chế mượn trả & giữ chỗ",
   "footer.deskLink": "Xem giải đáp và hỗ trợ tại quầy",
   "footer.credit": "Đồ án học phần Cơ sở dữ liệu Web và Hệ thống thông tin, Nhóm 120 Yên Lãng.",
-  "footer.photoCredit": "Ảnh kiến trúc thư viện: CC0 1.0 / Unsplash.",
 };
