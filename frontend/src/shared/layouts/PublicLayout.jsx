@@ -19,10 +19,10 @@ const LINKS = [
   { to: "/lien-he", key: "nav.contact" },
 ];
 
-// CERN Library Catalogue Frontsite shell:
-// - Fixed 73px charcoal header (#34373e) with 2px CERN-ILS orange top border (#f2711c)
-// - Stacked brand + sublogo, crisp 4px inverted menu items, theme & language controls
-// - Two-tier 4-column footer (.footer-upper gradient + #2a2d34 .footer-lower)
+// Modern academic public shell:
+// - Distinct deep-navy header bar separated from bright page ground
+// - Real SVG library emblem + "Thư viện" / "Library"
+// - Theme toggle, VI/EN switch, auth actions, accessible mobile drawer, and 4-column university footer
 export default function PublicLayout() {
   const { t, lang } = useLanguage();
   const { user, isAuthenticated, isStaff, isPending, logout } = useAuth();
@@ -83,32 +83,60 @@ export default function PublicLayout() {
                   </NavLink>
                 </li>
               ))}
+              <li className="site-nav__mobile-auth">
+                {isAuthenticated ? (
+                  <div className="site-nav__mobile-actions">
+                    <Link className="btn btn--primary" to={isStaff ? "/thu-thu" : "/tai-khoan"}>
+                      {isStaff ? t("nav.backoffice") : t("nav.account")}
+                    </Link>
+                    <button type="button" className="btn btn--ghost-light" onClick={logout}>
+                      {t("nav.logout")}
+                    </button>
+                  </div>
+                ) : (
+                  <div className="site-nav__mobile-actions">
+                    <Link className="btn btn--primary" to="/dang-nhap">
+                      {t("nav.login")}
+                    </Link>
+                    <Link className="btn btn--ghost-light" to="/dang-ky">
+                      {t("nav.register")}
+                    </Link>
+                  </div>
+                )}
+              </li>
             </ul>
           </nav>
 
           <div className="site-header__tools">
             <ThemeSwitch />
             <LanguageSwitch />
-            {isAuthenticated ? (
-              <>
-                {isStaff ? (
-                  <Link className="hdr-auth-btn hdr-auth-btn--accent" to="/thu-thu">
-                    {t("nav.backoffice")}
-                  </Link>
-                ) : (
-                  <Link className="hdr-auth-btn hdr-auth-btn--accent" to="/tai-khoan">
-                    {t("nav.account")}
-                  </Link>
-                )}
-                <button type="button" className="hdr-auth-btn" onClick={logout} title={user?.full_name || user?.email}>
-                  {t("nav.logout")}
-                </button>
-              </>
-            ) : (
-              <Link className="hdr-auth-btn" to="/dang-nhap">
-                {t("nav.login")}
-              </Link>
-            )}
+            <div className="site-header__auth">
+              {isAuthenticated ? (
+                <>
+                  {isStaff ? (
+                    <Link className="hdr-auth-btn hdr-auth-btn--accent" to="/thu-thu">
+                      {t("nav.backoffice")}
+                    </Link>
+                  ) : (
+                    <Link className="hdr-auth-btn hdr-auth-btn--accent" to="/tai-khoan">
+                      {t("nav.account")}
+                    </Link>
+                  )}
+                  <button
+                    type="button"
+                    className="hdr-auth-btn"
+                    onClick={logout}
+                    title={user?.full_name || user?.email}
+                  >
+                    {t("nav.logout")}
+                  </button>
+                </>
+              ) : (
+                <Link className="hdr-auth-btn hdr-auth-btn--accent" to="/dang-nhap">
+                  {t("nav.login")}
+                </Link>
+              )}
+            </div>
           </div>
         </div>
       </header>
@@ -126,7 +154,7 @@ export default function PublicLayout() {
         <div className="site-footer__upper">
           <div className="wrap site-footer__grid">
             <div>
-              <h2 className="site-footer__heading">{t("footer.aboutCol")}</h2>
+              <p className="site-footer__heading">{t("footer.aboutCol")}</p>
               <ul className="site-footer__links">
                 <li>
                   <Link to="/gioi-thieu">{t("nav.about")}</Link>
@@ -137,11 +165,16 @@ export default function PublicLayout() {
                 <li>
                   <Link to="/tra-cuu">{t("nav.search")}</Link>
                 </li>
+                {!isAuthenticated && (
+                  <li>
+                    <Link to="/dang-ky">{t("nav.register")}</Link>
+                  </li>
+                )}
               </ul>
             </div>
 
             <div>
-              <h2 className="site-footer__heading">{t("footer.helpCol")}</h2>
+              <p className="site-footer__heading">{t("footer.helpCol")}</p>
               <ul className="site-footer__links">
                 <li>
                   <Link to="/lien-he">{t("footer.faq")}</Link>
@@ -156,7 +189,7 @@ export default function PublicLayout() {
             </div>
 
             <div>
-              <h2 className="site-footer__heading">{t("footer.collectionsCol")}</h2>
+              <p className="site-footer__heading">{t("footer.collectionsCol")}</p>
               <ul className="site-footer__links">
                 {DOC_TYPES.map((type) => (
                   <li key={type}>
@@ -167,7 +200,7 @@ export default function PublicLayout() {
             </div>
 
             <div>
-              <h2 className="site-footer__heading">{t("footer.libraryCol")}</h2>
+              <p className="site-footer__heading">{t("footer.libraryCol")}</p>
               <p className="site-footer__tagline">{t("footer.tagline")}</p>
               {contactLines.length > 0 ? (
                 <ul className="site-footer__links site-footer__links--meta">
@@ -190,8 +223,10 @@ export default function PublicLayout() {
 
         <div className="site-footer__bar">
           <div className="wrap site-footer__bar-inner">
-            <Logo className="logo--footer" showSub={false} />
-            <p className="site-footer__credit">{t("footer.credit")}</p>
+            <Logo className="logo--footer" />
+            <p className="site-footer__credit">
+              {t("footer.credit")} · {t("footer.photoCredit")}
+            </p>
           </div>
         </div>
       </footer>

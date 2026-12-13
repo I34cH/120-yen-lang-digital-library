@@ -1,8 +1,8 @@
 // Từ điển giao diện tiếng Việt (chuẩn NFC, văn phong thư viện đại học, không dịch máy).
 // Mọi khoá tại đây bắt buộc khớp 1:1 với en.js (kiểm chứng bởi tests/i18n.test.js).
 export default {
-  brand: "Danh mục Thư viện",
-  "brand.sub": "Hệ thống thư viện số · 120 Yên Lãng",
+  brand: "Thư viện",
+  "brand.sub": "Thư viện số học thuật",
   skip: "Chuyển tới nội dung chính",
 
   "nav.label": "Điều hướng chính",
@@ -13,6 +13,7 @@ export default {
   "nav.search": "Tra cứu",
   "nav.contact": "Liên hệ",
   "nav.login": "Đăng nhập",
+  "nav.register": "Đăng ký",
   "nav.logout": "Đăng xuất",
   "nav.account": "Tài khoản",
   "nav.backoffice": "Quản lý",
@@ -37,7 +38,7 @@ export default {
   "docTypeDesc.proceedings": "Tuyển tập báo cáo hội nghị, hội thảo chuyên ngành; phục vụ đọc tại chỗ.",
   "docTypeDesc.research_report": "Báo cáo tổng kết đề tài nghiên cứu khoa học của giảng viên và sinh viên.",
 
-  "home.hero.title": "Danh mục Thư viện Số Học thuật",
+  "home.hero.title": "Tra cứu học liệu và mục lục thư viện",
   "home.hero.lead":
     "Tra cứu giáo trình, sách chuyên khảo, luận án, luận văn, khoá luận, kỷ yếu và báo cáo nghiên cứu. Kiểm tra tức thì số bản còn trên kệ và vị trí lưu trữ.",
   "home.hero.browse": "Toàn bộ danh mục",
@@ -70,6 +71,7 @@ export default {
     "Gửi yêu cầu bổ sung giáo trình hoặc chuyên khảo mới phục vụ học tập, giảng dạy để hội đồng thư viện xem xét nhập kho.",
 
   "home.steps.title": "Quy trình đăng ký & mượn tài liệu",
+  "home.steps.registerLink": "Đăng ký tài khoản bạn đọc",
   "home.steps.1.title": "Kích hoạt thẻ bạn đọc",
   "home.steps.1.body":
     "Đăng ký tài khoản bằng mã sinh viên hoặc mã cán bộ trên hệ thống, sau đó xuất trình thẻ tại quầy để thủ thư đối chiếu và kích hoạt.",
@@ -261,6 +263,9 @@ export default {
   "detail.files.access": "Mức truy cập",
   "detail.files.action": "Tải xuống",
   "detail.files.download": "Tải tệp",
+  "detail.files.downloading": "Đang tải…",
+  "detail.files.signInToDownload": "Đăng nhập để tải",
+  "detail.files.downloadError": "Chưa tải được tệp số. Vui lòng thử lại.",
   "detail.files.memberRequired": "Cần tài khoản bạn đọc",
   "copyStatus.available": "Sẵn có trên kệ",
   "copyStatus.on_loan": "Đang cho mượn",
@@ -399,4 +404,5 @@ export default {
   "footer.faq": "Câu hỏi thường gặp (F.A.Q.)",
   "footer.rules": "Quy chế mượn trả & giữ chỗ",
   "footer.credit": "Đồ án học phần Cơ sở dữ liệu Web và Hệ thống thông tin — Nhóm 120 Yên Lãng.",
+  "footer.photoCredit": "Ảnh tư liệu kiến trúc thư viện: CC0 1.0 / Unsplash.",
 };

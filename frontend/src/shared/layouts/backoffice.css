@@ -1,5 +1,5 @@
-/* CERN Backoffice Shell (react-invenio-app-ils):
-   Fixed 230px left sidebar (#eeeeee), 2px orange active border, fluid workspace. */
+/* Modern Academic Backoffice Shell:
+   Deep-navy topbar, structured 248px left sidebar with active indicator, fluid workspace. */
 
 .bo-shell {
   min-height: 100vh;
@@ -17,12 +17,16 @@
   align-items: center;
   justify-content: space-between;
   gap: 12px 20px;
-  min-height: 58px;
-  padding: 8px 20px;
+  min-height: 62px;
+  padding: 8px 22px;
   background: var(--header-bg);
-  border-top: 2px solid var(--cern-orange);
   border-bottom: 1px solid var(--header-border-bottom);
+  box-shadow: var(--header-shadow);
   color: var(--header-fg);
+}
+
+.bo-topbar :focus-visible {
+  outline-color: #ffffff;
 }
 
 .bo-topbar__left,
@@ -39,20 +43,21 @@
 }
 
 .bo-topbar__env {
-  padding: 2px 8px;
-  border: 1px solid var(--cern-orange);
-  border-radius: var(--radius);
-  color: var(--cern-orange);
-  font-size: 11.5px;
+  padding: 3px 9px;
+  border: 1px solid rgb(255 255 255 / 0.28);
+  border-radius: var(--radius-sm);
+  background: rgb(255 255 255 / 0.08);
+  color: var(--header-accent);
+  font-size: 0.72rem;
   font-weight: 700;
-  letter-spacing: 0.04em;
+  letter-spacing: 0.05em;
   text-transform: uppercase;
 }
 
 .bo-topbar__link {
   color: var(--header-sub);
-  font-size: 13.5px;
-  font-weight: 600;
+  font-size: 0.875rem;
+  font-weight: 500;
   text-decoration: none;
 }
 
@@ -65,30 +70,31 @@
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  font-size: 13.5px;
+  font-size: 0.875rem;
 }
 
 .bo-topbar__role {
-  padding: 2px 7px;
-  border-radius: var(--radius);
+  padding: 2px 8px;
+  border-radius: var(--radius-sm);
   background: rgb(255 255 255 / 0.14);
-  font-size: 11.5px;
+  font-size: 0.72rem;
   font-weight: 700;
 }
 
 .bo-topbar__logout {
-  min-height: 34px;
-  padding: 0 12px;
-  border: 1px solid rgb(255 255 255 / 0.22);
+  min-height: 36px;
+  padding: 0 13px;
+  border: 1px solid rgb(255 255 255 / 0.26);
   border-radius: var(--radius);
-  background: rgb(0 0 0 / 0.28);
+  background: rgb(255 255 255 / 0.08);
   color: var(--header-fg);
-  font: 600 13px var(--font);
+  font: 600 0.8125rem var(--font);
   cursor: pointer;
+  transition: background-color var(--duration-fast) ease;
 }
 
 .bo-topbar__logout:hover {
-  background: rgb(255 255 255 / 0.14);
+  background: rgb(255 255 255 / 0.18);
 }
 
 .backoffice {
@@ -100,12 +106,12 @@
 .bo-sidebar {
   width: var(--bo-sidebar-w);
   flex-shrink: 0;
-  padding: 20px 14px;
+  padding: 22px 14px;
   background: var(--bo-sidebar-bg);
-  border-right: 1px solid var(--line-strong);
+  border-right: 1px solid var(--line);
   display: flex;
   flex-direction: column;
-  gap: 20px;
+  gap: 22px;
 }
 
 .bo-menu-group {
@@ -114,58 +120,56 @@
 }
 
 .bo-menu-group__heading {
-  padding-left: 10px;
+  padding-left: 12px;
   color: var(--muted);
-  font-size: 11.5px;
+  font-size: 0.72rem;
   font-weight: 700;
-  letter-spacing: 0.05em;
+  letter-spacing: 0.06em;
   text-transform: uppercase;
 }
 
-/* CERN .secondary.vertical.pointing.left menu */
 .bo-menu {
   display: grid;
   gap: 2px;
   margin: 0;
   padding: 0;
   list-style: none;
-  border-left: 2px solid var(--line-strong);
 }
 
 .bo-menu a {
   display: flex;
   align-items: center;
-  min-height: 36px;
-  margin-left: -2px;
-  padding: 6px 12px;
-  border-left: 2px solid transparent;
-  color: var(--text);
-  font-size: 13.5px;
-  font-weight: 600;
+  min-height: 38px;
+  padding: 7px 12px;
+  border-radius: var(--radius);
+  color: var(--text-soft);
+  font-size: 0.875rem;
+  font-weight: 500;
   text-decoration: none;
   transition:
-    background-color 0.14s ease,
-    border-color 0.14s ease;
+    background-color var(--duration-fast) ease,
+    color var(--duration-fast) ease;
 }
 
 .bo-menu a:hover {
-  background: var(--paper);
+  background: var(--surface-strong);
   color: var(--ink);
 }
 
 .bo-menu a.active {
-  border-left-color: var(--cern-orange);
-  background: var(--paper);
-  color: var(--ink);
-  font-weight: 700;
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-weight: 600;
+  box-shadow: inset 3px 0 0 var(--accent);
 }
 
 .bo-content {
   flex: 1;
   min-width: 0;
+  padding-top: 0;
   container-type: inline-size;
   container-name: bo-main;
-  padding: clamp(1rem, 2vw, 1.75rem);
+  padding: clamp(1.25rem, 2.2vw, 2rem);
   background: var(--paper);
 }
 
@@ -175,42 +179,44 @@
   align-items: baseline;
   justify-content: space-between;
   gap: 10px 20px;
-  padding-bottom: 14px;
-  margin-bottom: 22px;
+  padding-bottom: 16px;
+  margin-bottom: 24px;
   border-bottom: 1px solid var(--line);
 }
 
 .bo-page-head h1 {
-  font-size: 22px;
+  font-family: var(--font-display);
+  font-size: 1.55rem;
 }
 
 .bo-page-head p {
-  font-size: 14px;
+  font-size: 0.875rem;
   color: var(--muted);
 }
 
 .bo-cards {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
-  gap: clamp(0.75rem, 1.5cqi, 1.25rem);
+  gap: clamp(0.85rem, 1.5cqi, 1.25rem);
 }
 
 .bo-card {
   display: grid;
   gap: 8px;
   padding: 18px 20px;
-  border: 1px solid var(--line-strong);
-  border-top: 2px solid var(--cern-orange);
-  border-radius: 0 0 var(--radius) var(--radius);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
   background: var(--surface);
 }
 
 .bo-card h2 {
-  font-size: 16px;
+  font-family: var(--font);
+  font-size: 1rem;
+  font-weight: 600;
 }
 
 .bo-card p {
-  font-size: 13.5px;
+  font-size: 0.875rem;
   color: var(--text-soft);
 }
 
@@ -222,25 +228,23 @@
   .bo-sidebar {
     width: 100%;
     border-right: 0;
-    border-bottom: 1px solid var(--line-strong);
-    padding: 0.75rem 1rem;
+    border-bottom: 1px solid var(--line);
+    padding: 0.85rem 1rem;
+    gap: 12px;
   }
 
   .bo-menu {
     display: flex;
     flex-wrap: wrap;
-    gap: 0.35rem;
+    gap: 6px;
   }
 
   .bo-menu a {
-    border-left: 0;
-    border-bottom: 2px solid transparent;
-    padding: 0.42rem 0.7rem;
+    padding: 7px 12px;
   }
 
   .bo-menu a.active {
-    border-left-color: transparent;
-    border-bottom-color: var(--cern-orange);
+    box-shadow: inset 0 -2px 0 var(--accent);
   }
 
   .bo-content {

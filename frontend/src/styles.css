@@ -1,264 +1,319 @@
-/* Global styles: CERN Library Catalogue (cds-ils / react-invenio-app-ils) colour tokens,
-   high-density academic typography, 0px/4px geometry, buttons, 5-level availability labels,
-   and shared loading/empty/error states. */
+/* ==========================================================================
+   Modern Academic Design System — Digital Library (Thư viện)
+   Shared across Guest, Reader, Librarian, and Admin modules.
+
+   TOKEN REFERENCE (use these semantic variables in all feature stylesheets):
+   --------------------------------------------------------------------------
+   Surfaces:    --paper (page ground) | --surface (subtle panel/band)
+                --surface-strong (elevated/hover tint) | --header-bg (nav band)
+                --footer-bg / --footer-bar-bg | --bo-sidebar-bg
+   Ink & Lines: --ink (headings) | --text (body) | --text-soft (secondary)
+                --muted (captions/meta) | --line (hairline) | --line-strong
+   Brand:       --accent (academic navy-blue) | --accent-btn / --accent-btn-hover
+                --accent-warm (scholarly ochre hairline) | --accent-soft / --accent-line
+                --link / --link-hover | --on-accent | --focus-ring
+   Status 5.6:  --badge-available-* (green) | --badge-out-* (amber)
+                --badge-reference-* (blue) | --badge-unavailable-* (red)
+                --badge-none-* (slate)
+   Typography:  --font-display (Source Serif 4) | --font (Be Vietnam Pro)
+                --font-mono (monospace for call numbers & barcodes)
+   Spacing:     --space-1 (4px) .. --space-8 (64px)
+   Radii:       --radius-media (0px) | --radius-sm (4px) | --radius (6px)
+                --radius-lg (10px) | --radius-pill (999px)
+   Elevation:   --shadow-sm | --shadow-md | --shadow-lg | --header-shadow
+   Motion:      --ease | --duration-fast (150ms) | --duration-base (220ms)
+   ========================================================================== */
 
 :root {
   color-scheme: light;
 
-  /* === CERN InvenioILS Surfaces === */
+  /* === Surfaces (Light: crisp bright academic paper + distinct deep-navy header) === */
   --paper: #ffffff;
-  --surface: #ebedf1;                /* @highlightBackgroundColor */
-  --surface-strong: #dfe2e8;
-  --bo-sidebar-bg: #eeeeee;          /* @boSidebarBackgroundColor */
-  --header-bg: #34373e;              /* @contrastColor */
+  --surface: #f4f6f9;
+  --surface-strong: #e8edf4;
+  --bo-sidebar-bg: #f4f6f9;
+
+  --header-bg: #162c49;
   --header-fg: #ffffff;
-  --header-sub: #c4c8d0;
-  --header-drawer-bg: #2b2e35;
-  --header-border-bottom: #23252a;
-  --footer-upper-bg: linear-gradient(155deg, #34373e 0%, #474b55 100%);
-  --footer-lower-bg: #2a2d34;
-  --footer-border: #262930;
-  --footer-fg: #d5d8df;
-  --footer-muted: #b4b8c2;
-  --footer-label: #9e9ea0;
-  --hero-bg: #23262d;
-  --cern-info-card-bg: #4e7fb8;
-  --dot-grid-color: rgb(159 158 169 / 0.48);
+  --header-sub: #c6d5e8;
+  --header-drawer-bg: #1d375a;
+  --header-border-bottom: #26456e;
+  --header-accent: #d4a64e;
 
-  /* === Ink & Borders (WCAG 2.1 AA verified on #ffffff and #ebedf1) === */
-  --ink: #1b1c1d;
-  --text: #212121;                   /* rgba(0, 0, 0, 0.87) */
-  --text-soft: #434750;
-  --muted: #5a5e66;
-  --line: #d4d4d5;                   /* Semantic UI standard divider */
-  --line-strong: #c6c4d0;            /* @fsBorderColor / @highlightSectionBorder */
+  --footer-bg: #13253e;
+  --footer-bar-bg: #0d1b2f;
+  --footer-border: #223b5e;
+  --footer-fg: #dce5f1;
+  --footer-muted: #adc0d8;
+  --footer-label: #8ca5c4;
 
-  /* === CERN-ILS Brand & Functional Accents === */
-  --cern-orange: #f2711c;            /* @fsPrimaryColor */
-  --cern-orange-hover: #d95d0d;
-  --cern-steel: #6899d0;             /* @fsSecondaryColor */
-  --cern-steel-soft: #eef4fb;
-  --cern-steel-line: #bdd3ec;
+  --hero-bg: #162c49;
 
-  --accent: #1e6bb8;
-  --accent-btn: #f2711c;
-  --accent-btn-hover: #d95d0d;
-  --loan-cta: #1a8f36;               /* @positiveColor tuned for AA white contrast */
-  --loan-cta-hover: #15762c;
+  /* === Ink & Borders (WCAG 2.1 AA verified >= 4.5:1 on #ffffff and #f4f6f9) === */
+  --ink: #0f1b2d;
+  --text: #1e293b;
+  --text-soft: #3b4b63;
+  --muted: #50617a;
+  --line: #dce3ed;
+  --line-strong: #c0ccd9;
+
+  /* === Brand & Interactive Accents (Institutional Navy + Scholarly Ochre) === */
+  --accent: #1b4d89;
+  --accent-btn: #1a477f;
+  --accent-btn-hover: #133661;
+  --accent-warm: #996515;
+  --accent-warm-soft: #fbf5e8;
+  --accent-warm-line: #e4cfa0;
   --on-accent: #ffffff;
-  --accent-soft: #eef4fb;
-  --accent-line: #b8d2f0;
-  --accent-ring: rgb(30 107 184 / 0.28);
-  --link: #1e6bb8;
-  --link-hover: #134b85;
+  --accent-soft: #eaf1fa;
+  --accent-line: #b9d0ec;
+  --accent-ring: rgb(27 77 137 / 0.28);
+  --focus-ring: 0 0 0 3px var(--accent-ring);
+  --link: #1a477f;
+  --link-hover: #0f2f57;
+  --loan-cta: #166e3a;
+  --loan-cta-hover: #11572d;
 
-  --btn-active-bg: #34373e;
+  --btn-active-bg: #162c49;
   --btn-active-fg: #ffffff;
 
-  --header-shadow: 0 2px 6px rgb(0 0 0 / 0.18);
-  --skeleton-shine: #dcdfe6;
+  /* Backward-compatibility aliases for Phase 2 modules (auth, reader, backoffice, reports) */
+  --cern-orange: var(--accent-btn);
+  --cern-orange-hover: var(--accent-btn-hover);
+  --cern-steel: var(--accent);
+  --cern-steel-soft: var(--accent-soft);
+  --cern-steel-line: var(--accent-line);
+  --footer-upper-bg: var(--footer-bg);
+  --footer-lower-bg: var(--footer-bar-bg);
 
-  /* === 5-Level Availability Badges (Spec 5.6 + InvenioILS status palette) === */
-  --badge-available-bg: #e5f5e9;
-  --badge-available-fg: #136528;
-  --badge-available-border: #b7e2c1;
-  --badge-out-bg: #fff3e3;
-  --badge-out-fg: #8a4300;
-  --badge-out-border: #f5d0a1;
-  --badge-reference-bg: #f4ece6;
-  --badge-reference-fg: #6e3f20;
-  --badge-reference-border: #dfc7b5;
-  --badge-unavailable-bg: #fdeaea;
-  --badge-unavailable-fg: #991b1b;
-  --badge-unavailable-border: #f5bcbc;
-  --badge-none-bg: #ebedf1;
-  --badge-none-fg: #34373e;
-  --badge-none-border: #c6c4d0;
+  /* === 5-Level Availability Badges (Spec 5.6: Green, Amber, Blue, Red, Neutral) === */
+  --badge-available-bg: #e6f5ec;
+  --badge-available-fg: #13542d;
+  --badge-available-border: #b3dec4;
+  --badge-out-bg: #fef4e2;
+  --badge-out-fg: #7a4107;
+  --badge-out-border: #efd097;
+  --badge-reference-bg: #e8f1fc;
+  --badge-reference-fg: #174078;
+  --badge-reference-border: #b8d1f2;
+  --badge-unavailable-bg: #fdecec;
+  --badge-unavailable-fg: #8f1d24;
+  --badge-unavailable-border: #f2bcbc;
+  --badge-none-bg: #edf1f6;
+  --badge-none-fg: #3b4b63;
+  --badge-none-border: #ccd5e3;
 
   --error-bg: #fdf2f2;
-  --error-border: #e5a3a3;
-  --error-title: #8b1a1a;
-  --error-text: #434750;
+  --error-border: #e6a8a8;
+  --error-title: #8f1d24;
+  --error-text: #3b4b63;
 
-  --select-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='15' height='15' viewBox='0 0 20 20' fill='none'%3E%3Cpath d='m5.5 7.75 4.5 4.5 4.5-4.5' stroke='%23434750' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  --skeleton-shine: #e2e8f0;
+  --select-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='15' height='15' viewBox='0 0 20 20' fill='none'%3E%3Cpath d='m5.5 7.75 4.5 4.5 4.5-4.5' stroke='%233b4b63' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
 
-  /* === Architectural Typographic Book Covers (Square 0px + CERN ground shadow) === */
-  --cover-spine-edge: rgb(255 255 255 / 0.55);
-  --cover-shadow: 0 18px 11px -15px rgb(72 75 82 / 0.72);
-  --cover-shadow-hover: 0 20px 14px -14px rgb(52 55 62 / 0.85);
+  /* === Archival Typographic Book Covers (Square 0px + subtle depth) === */
+  --cover-spine-edge: rgb(255 255 255 / 0.6);
+  --cover-shadow: 0 10px 20px -12px rgb(15 27 45 / 0.28);
+  --cover-shadow-hover: 0 16px 26px -12px rgb(15 27 45 / 0.36);
 
-  --cover-book-bg: #edf2f9;
-  --cover-book-spine: #d3e0f2;
-  --cover-book-border: #bdcfe8;
-  --cover-book-ink: #1b4b72;
-  --cover-book-line: rgb(27 75 114 / 0.16);
+  --cover-book-bg: #eef3fa;
+  --cover-book-spine: #d4e1f4;
+  --cover-book-border: #bccfe9;
+  --cover-book-ink: #183e6e;
+  --cover-book-line: rgb(24 62 110 / 0.16);
 
-  --cover-dissertation-bg: #f5f1ea;
-  --cover-dissertation-spine: #e5dac6;
-  --cover-dissertation-border: #d3c3a6;
-  --cover-dissertation-ink: #66481c;
-  --cover-dissertation-line: rgb(102 72 28 / 0.16);
+  --cover-dissertation-bg: #f6f2ea;
+  --cover-dissertation-spine: #e6dbc5;
+  --cover-dissertation-border: #d5c4a3;
+  --cover-dissertation-ink: #644618;
+  --cover-dissertation-line: rgb(100 70 24 / 0.16);
 
-  --cover-thesis-bg: #ecf5f4;
-  --cover-thesis-spine: #cbe5e1;
-  --cover-thesis-border: #b3d8d2;
-  --cover-thesis-ink: #135854;
-  --cover-thesis-line: rgb(19 88 84 / 0.16);
+  --cover-thesis-bg: #ebf6f4;
+  --cover-thesis-spine: #c8e6e1;
+  --cover-thesis-border: #aed8d1;
+  --cover-thesis-ink: #115752;
+  --cover-thesis-line: rgb(17 87 82 / 0.16);
 
-  --cover-graduation-bg: #edf5fb;
-  --cover-graduation-spine: #cde2f4;
-  --cover-graduation-border: #b6d3ec;
-  --cover-graduation-ink: #12547d;
-  --cover-graduation-line: rgb(18 84 125 / 0.16);
+  --cover-graduation-bg: #ecf5fc;
+  --cover-graduation-spine: #cbe2f6;
+  --cover-graduation-border: #b2d2ee;
+  --cover-graduation-ink: #10507a;
+  --cover-graduation-line: rgb(16 80 122 / 0.16);
 
-  --cover-proceedings-bg: #eff1f5;
-  --cover-proceedings-spine: #dadfe8;
-  --cover-proceedings-border: #c6ccd8;
-  --cover-proceedings-ink: #34373e;
-  --cover-proceedings-line: rgb(52 55 62 / 0.16);
+  --cover-proceedings-bg: #f0f3f7;
+  --cover-proceedings-spine: #dbe1ea;
+  --cover-proceedings-border: #c5cedb;
+  --cover-proceedings-ink: #2f3e52;
+  --cover-proceedings-line: rgb(47 62 82 / 0.16);
 
-  --cover-report-bg: #edf5ef;
-  --cover-report-spine: #cce3d2;
-  --cover-report-border: #b6d6bf;
-  --cover-report-ink: #195e33;
-  --cover-report-line: rgb(25 94 51 / 0.16);
+  --cover-report-bg: #ecf6ef;
+  --cover-report-spine: #cae4d2;
+  --cover-report-border: #b2d6bd;
+  --cover-report-ink: #175c31;
+  --cover-report-line: rgb(23 92 49 / 0.16);
 
-  /* === CERN InvenioILS Geometry & Scale === */
-  --header-h: 73px;                  /* @headerMenuHeight: 73px */
-  --bo-sidebar-w: 230px;             /* @boSidebarWidth: 230px */
-  --container-max: clamp(1140px, 78vw, 1680px);
-  --fluid-gutter: clamp(14px, 2.6vw, 40px);
+  /* === Layout, Spacing, Radii, Elevation & Typography === */
+  --header-h: 72px;
+  --bo-sidebar-w: 248px;
+  --container-max: clamp(1140px, 84vw, 1340px);
+  --fluid-gutter: clamp(16px, 3vw, 36px);
+
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 32px;
+  --space-7: 48px;
+  --space-8: 64px;
+
   --radius-media: 0px;
-  --radius: 4px;                     /* @defaultBorderRadius: 4px */
-  --radius-panel: 6px;               /* @detailsBorderRadius: 6px */
-  --radius-pill: 4px;                /* Crisp academic labels, no bubbly 999px pills */
-  --shadow-sm: 0 1px 3px 0 rgb(0 0 0 / 0.08);
-  --shadow-md: 0 6px 18px -6px rgb(27 28 29 / 0.16);
-  --shadow-search-band: 0 10px 20px -14px rgb(0 0 0 / 0.24);
+  --radius-sm: 4px;
+  --radius: 6px;
+  --radius-lg: 10px;
+  --radius-pill: 999px;
+
+  --header-shadow: 0 2px 12px rgb(15 27 45 / 0.16);
+  --shadow-sm: 0 1px 3px rgb(15 27 45 / 0.06), 0 1px 2px rgb(15 27 45 / 0.04);
+  --shadow-md: 0 10px 26px -10px rgb(15 27 45 / 0.14);
+  --shadow-lg: 0 18px 40px -14px rgb(15 27 45 / 0.22);
+  --shadow-search-band: 0 6px 18px -14px rgb(15 27 45 / 0.16);
+
   --ease: cubic-bezier(0.16, 1, 0.3, 1);
-  --font: "Be Vietnam Pro", "Lato", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --duration-fast: 150ms;
+  --duration-base: 220ms;
+
+  --font-display: "Source Serif 4", Georgia, "Times New Roman", serif;
+  --font: "Be Vietnam Pro", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   --font-mono: ui-monospace, "Cascadia Mono", "Segoe UI Mono", Consolas, monospace;
 }
 
 [data-theme="dark"] {
   color-scheme: dark;
 
-  --paper: #181a20;
-  --surface: #22252e;
-  --surface-strong: #2c303b;
-  --bo-sidebar-bg: #1e2028;
-  --header-bg: #121418;
-  --header-fg: #ffffff;
-  --header-sub: #b8bec9;
-  --header-drawer-bg: #1b1e25;
-  --header-border-bottom: #2a2e38;
-  --footer-upper-bg: linear-gradient(155deg, #1b1d24 0%, #262933 100%);
-  --footer-lower-bg: #111317;
-  --footer-border: #252831;
-  --footer-fg: #d5d8df;
-  --footer-muted: #a6acb8;
-  --footer-label: #8e94a0;
-  --hero-bg: #16181e;
-  --cern-info-card-bg: #263b57;
-  --dot-grid-color: rgb(148 156 173 / 0.22);
+  --paper: #0f1726;
+  --surface: #172236;
+  --surface-strong: #20304a;
+  --bo-sidebar-bg: #141f32;
 
-  --ink: #f3f4f6;
-  --text: #e5e7eb;
-  --text-soft: #c5c9d3;
-  --muted: #9da3b0;
-  --line: #303440;
-  --line-strong: #414757;
+  --header-bg: #0b1220;
+  --header-fg: #f4f7fb;
+  --header-sub: #a8bdd8;
+  --header-drawer-bg: #111c30;
+  --header-border-bottom: #243552;
+  --header-accent: #e0b35e;
 
-  --cern-orange: #f57f2e;
-  --cern-orange-hover: #f2711c;
-  --cern-steel: #7eaee2;
-  --cern-steel-soft: #1f2b3d;
-  --cern-steel-line: #344c6e;
+  --footer-bg: #0b1322;
+  --footer-bar-bg: #070d18;
+  --footer-border: #1e2e49;
+  --footer-fg: #dce5f1;
+  --footer-muted: #9eb2cc;
+  --footer-label: #7c95b6;
 
-  --accent: #7cb6f4;
-  --accent-btn: #f2711c;
-  --accent-btn-hover: #e06310;
-  --loan-cta: #219e40;
-  --loan-cta-hover: #1b8736;
+  --hero-bg: #0b1220;
+
+  --ink: #f4f7fb;
+  --text: #e2e9f3;
+  --text-soft: #bac8db;
+  --muted: #96a8c2;
+  --line: #243550;
+  --line-strong: #354b6e;
+
+  --accent: #7ab3f5;
+  --accent-btn: #2a6ab6;
+  --accent-btn-hover: #367bcb;
+  --accent-warm: #e0b35e;
+  --accent-warm-soft: #2a2214;
+  --accent-warm-line: #5a4623;
   --on-accent: #ffffff;
-  --accent-soft: #1e2a3b;
-  --accent-line: #334b6d;
-  --accent-ring: rgb(124 182 244 / 0.32);
-  --link: #7cb6f4;
-  --link-hover: #a5cdf9;
+  --accent-soft: #172a45;
+  --accent-line: #2d4c77;
+  --accent-ring: rgb(122 179 245 / 0.34);
+  --link: #7ab3f5;
+  --link-hover: #abd0fa;
+  --loan-cta: #219449;
+  --loan-cta-hover: #1a7c3c;
 
-  --btn-active-bg: #e5e7eb;
-  --btn-active-fg: #181a20;
+  --btn-active-bg: #e2e9f3;
+  --btn-active-fg: #0f1726;
 
-  --header-shadow: 0 3px 10px rgb(0 0 0 / 0.5);
-  --skeleton-shine: #2e3340;
+  --cern-orange: var(--accent-btn);
+  --cern-orange-hover: var(--accent-btn-hover);
+  --cern-steel: var(--accent);
+  --cern-steel-soft: var(--accent-soft);
+  --cern-steel-line: var(--accent-line);
+  --footer-upper-bg: var(--footer-bg);
+  --footer-lower-bg: var(--footer-bar-bg);
 
-  --badge-available-bg: #132f1c;
+  --badge-available-bg: #102e1f;
   --badge-available-fg: #86efac;
-  --badge-available-border: #215732;
-  --badge-out-bg: #36230a;
+  --badge-available-border: #1f573a;
+  --badge-out-bg: #36240a;
   --badge-out-fg: #fcd34d;
-  --badge-out-border: #634112;
-  --badge-reference-bg: #2f231b;
-  --badge-reference-fg: #e7c3a8;
-  --badge-reference-border: #574031;
-  --badge-unavailable-bg: #381619;
+  --badge-out-border: #634414;
+  --badge-reference-bg: #132847;
+  --badge-reference-fg: #93c5fd;
+  --badge-reference-border: #264c80;
+  --badge-unavailable-bg: #3a151b;
   --badge-unavailable-fg: #fca5a5;
-  --badge-unavailable-border: #69282e;
-  --badge-none-bg: #262a34;
-  --badge-none-fg: #d1d5db;
-  --badge-none-border: #3d4352;
+  --badge-unavailable-border: #6d2630;
+  --badge-none-bg: #1e2a3d;
+  --badge-none-fg: #cbd5e1;
+  --badge-none-border: #364863;
 
-  --error-bg: #2c1518;
-  --error-border: #7f1d1d;
+  --error-bg: #2e1318;
+  --error-border: #7f2128;
   --error-title: #fca5a5;
-  --error-text: #e5e7eb;
+  --error-text: #e2e9f3;
 
-  --select-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='15' height='15' viewBox='0 0 20 20' fill='none'%3E%3Cpath d='m5.5 7.75 4.5 4.5 4.5-4.5' stroke='%23c5c9d3' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  --skeleton-shine: #22324d;
+  --select-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='15' height='15' viewBox='0 0 20 20' fill='none'%3E%3Cpath d='m5.5 7.75 4.5 4.5 4.5-4.5' stroke='%23bac8db' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
 
   --cover-spine-edge: rgb(255 255 255 / 0.14);
-  --cover-shadow: 0 14px 16px -12px rgb(0 0 0 / 0.72);
-  --cover-shadow-hover: 0 18px 22px -10px rgb(0 0 0 / 0.86);
+  --cover-shadow: 0 12px 22px -10px rgb(0 0 0 / 0.65);
+  --cover-shadow-hover: 0 16px 28px -10px rgb(0 0 0 / 0.8);
 
-  --cover-book-bg: #1b283d;
-  --cover-book-spine: #243654;
-  --cover-book-border: #334d75;
+  --cover-book-bg: #182841;
+  --cover-book-spine: #223759;
+  --cover-book-border: #314e7a;
   --cover-book-ink: #c3dcf7;
   --cover-book-line: rgb(195 220 247 / 0.22);
 
-  --cover-dissertation-bg: #2b2419;
-  --cover-dissertation-spine: #3b3121;
-  --cover-dissertation-border: #54452e;
-  --cover-dissertation-ink: #f1d7a4;
-  --cover-dissertation-line: rgb(241 215 164 / 0.22);
+  --cover-dissertation-bg: #2b2418;
+  --cover-dissertation-spine: #3b3120;
+  --cover-dissertation-border: #57482f;
+  --cover-dissertation-ink: #f2d9a7;
+  --cover-dissertation-line: rgb(242 217 167 / 0.22);
 
-  --cover-thesis-bg: #142b2c;
-  --cover-thesis-spine: #1c3c3e;
-  --cover-thesis-border: #285659;
+  --cover-thesis-bg: #122a2b;
+  --cover-thesis-spine: #1b3d3f;
+  --cover-thesis-border: #27585c;
   --cover-thesis-ink: #9ef0e2;
   --cover-thesis-line: rgb(158 240 226 / 0.22);
 
-  --cover-graduation-bg: #15283a;
-  --cover-graduation-spine: #1d3952;
-  --cover-graduation-border: #2a5173;
+  --cover-graduation-bg: #13273a;
+  --cover-graduation-spine: #1c3a54;
+  --cover-graduation-border: #295378;
   --cover-graduation-ink: #bae2fb;
   --cover-graduation-line: rgb(186 226 251 / 0.22);
 
-  --cover-proceedings-bg: #212530;
-  --cover-proceedings-spine: #2d3342;
-  --cover-proceedings-border: #40485c;
-  --cover-proceedings-ink: #e5e7eb;
-  --cover-proceedings-line: rgb(229 231 235 / 0.22);
+  --cover-proceedings-bg: #1e2636;
+  --cover-proceedings-spine: #2a3449;
+  --cover-proceedings-border: #3d4b66;
+  --cover-proceedings-ink: #e2e9f3;
+  --cover-proceedings-line: rgb(226 233 243 / 0.22);
 
-  --cover-report-bg: #152b1f;
-  --cover-report-spine: #1e3d2c;
-  --cover-report-border: #2b573f;
+  --cover-report-bg: #132a1e;
+  --cover-report-spine: #1c3e2c;
+  --cover-report-border: #2a5940;
   --cover-report-ink: #bbf7d0;
   --cover-report-line: rgb(187 247 208 / 0.22);
 
-  --shadow-sm: 0 1px 3px rgb(0 0 0 / 0.4);
-  --shadow-md: 0 10px 24px -8px rgb(0 0 0 / 0.65);
-  --shadow-search-band: 0 10px 20px -12px rgb(0 0 0 / 0.55);
+  --header-shadow: 0 3px 14px rgb(0 0 0 / 0.45);
+  --shadow-sm: 0 1px 3px rgb(0 0 0 / 0.36);
+  --shadow-md: 0 10px 26px -8px rgb(0 0 0 / 0.58);
+  --shadow-lg: 0 20px 44px -12px rgb(0 0 0 / 0.72);
+  --shadow-search-band: 0 8px 20px -14px rgb(0 0 0 / 0.5);
 }
 
 *,
@@ -269,7 +324,7 @@
 
 html {
   scroll-behavior: smooth;
-  scroll-padding-top: calc(var(--header-h) + 20px);
+  scroll-padding-top: calc(var(--header-h) + 24px);
 }
 
 body {
@@ -278,12 +333,13 @@ body {
   min-height: 100dvh;
   overflow-x: clip;
   font-family: var(--font);
-  font-size: clamp(0.9375rem, 0.89rem + 0.22vw, 1.1875rem);
-  line-height: 1.55;
+  font-size: 1rem;
+  line-height: 1.62;
   color: var(--text);
   background: var(--paper);
   caret-color: var(--accent);
   -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
 }
 
 #root {
@@ -314,19 +370,34 @@ h2,
 h3,
 h4 {
   margin: 0;
-  font-weight: 700;
-  line-height: 1.28;
-  letter-spacing: -0.01em;
   color: var(--ink);
+  text-wrap: balance;
+}
+
+h1,
+h2 {
+  font-family: var(--font-display);
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: -0.015em;
+}
+
+h3,
+h4 {
+  font-family: var(--font);
+  font-weight: 600;
+  line-height: 1.32;
+  letter-spacing: -0.01em;
 }
 
 p {
   margin: 0;
+  text-wrap: pretty;
 }
 
 a {
   color: var(--link);
-  text-underline-offset: 0.2em;
+  text-underline-offset: 0.22em;
   text-decoration-thickness: 1px;
 }
 
@@ -337,11 +408,14 @@ a:hover {
 :focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
-  border-radius: var(--radius);
+  border-radius: var(--radius-sm);
 }
 
 .wrap {
-  width: min(var(--container-max), 100% - max(var(--fluid-gutter) * 2, env(safe-area-inset-left) + env(safe-area-inset-right)));
+  width: min(
+    var(--container-max),
+    100% - max(var(--fluid-gutter) * 2, env(safe-area-inset-left) + env(safe-area-inset-right))
+  );
   margin-inline: auto;
 }
 
@@ -360,90 +434,108 @@ a:hover {
 
 .skip-link {
   position: fixed;
-  top: 8px;
-  left: 8px;
+  top: 10px;
+  left: 10px;
   z-index: 200;
-  padding: 8px 14px;
+  padding: 10px 16px;
   border-radius: var(--radius);
-  background: var(--cern-orange);
+  background: var(--accent-btn);
   color: var(--on-accent);
-  font-weight: 700;
+  font-weight: 600;
   text-decoration: none;
+  box-shadow: var(--shadow-md);
   translate: 0 -220%;
   transition: translate 0.18s var(--ease);
 }
 
 .skip-link:focus {
   translate: 0 0;
+  outline: 2px solid #ffffff;
+  outline-offset: 2px;
 }
 
-/* CERN section titles (.ui.header.section-header.highlight in react-invenio-app-ils) */
+/* === Academic Editorial Headings === */
 .display {
-  font-size: clamp(21px, 2.2vw, 27px);
-  font-weight: 700;
-  line-height: 1.28;
+  font-family: var(--font-display);
+  font-size: clamp(1.65rem, 2.5vw, 2.25rem);
+  font-weight: 600;
+  line-height: 1.18;
+  letter-spacing: -0.02em;
   color: var(--ink);
 }
 
 .display--small {
-  font-size: clamp(18px, 1.8vw, 22px);
-  font-weight: 700;
-  line-height: 1.3;
+  font-family: var(--font-display);
+  font-size: clamp(1.2rem, 1.7vw, 1.5rem);
+  font-weight: 600;
+  line-height: 1.28;
 }
 
+.section-title,
 .cern-section-title {
   position: relative;
   display: inline-block;
-  padding-bottom: 14px;
-  font-size: clamp(21px, 2.2vw, 26px);
-  font-weight: 700;
+  padding-bottom: 12px;
+  font-family: var(--font-display);
+  font-size: clamp(1.6rem, 2.5vw, 2.1rem);
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: -0.015em;
   color: var(--ink);
 }
 
+.section-title::after,
 .cern-section-title::after {
   content: "";
   position: absolute;
   left: 0;
   bottom: 0;
-  width: 52px;
+  width: 44px;
   height: 2px;
-  background: var(--cern-orange);
+  background: var(--accent-warm);
 }
 
+.section-title--center,
 .cern-section-title--center {
   text-align: center;
 }
 
+.section-title--center::after,
 .cern-section-title--center::after {
   left: 50%;
   translate: -50% 0;
 }
 
-/* CERN Semantic UI Buttons: crisp 4px corners, flat academic authority */
+/* === Unified Academic Button System === */
 .btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 8px;
-  min-height: 40px;
-  padding: 8px 16px;
+  min-height: 44px;
+  padding: 10px 18px;
   border: 1px solid var(--line-strong);
   border-radius: var(--radius);
   background: var(--paper);
   color: var(--ink);
-  font: 700 14px/1.2 var(--font);
+  font: 600 0.875rem/1.2 var(--font);
   text-decoration: none;
   cursor: pointer;
   transition:
-    background-color 0.16s ease,
-    border-color 0.16s ease,
-    color 0.16s ease;
+    background-color var(--duration-fast) ease,
+    border-color var(--duration-fast) ease,
+    color var(--duration-fast) ease,
+    transform var(--duration-fast) var(--ease);
 }
 
 .btn:hover:not(:disabled) {
   background: var(--surface);
   border-color: var(--muted);
   color: var(--ink);
+}
+
+.btn:active:not(:disabled) {
+  transform: translateY(1px);
 }
 
 .btn:disabled {
@@ -458,45 +550,57 @@ a:hover {
 }
 
 .btn--primary {
-  background: var(--cern-orange);
-  border-color: var(--cern-orange);
+  background: var(--accent-btn);
+  border-color: var(--accent-btn);
   color: var(--on-accent);
 }
 
 .btn--primary:hover:not(:disabled) {
-  background: var(--cern-orange-hover);
-  border-color: var(--cern-orange-hover);
+  background: var(--accent-btn-hover);
+  border-color: var(--accent-btn-hover);
+  color: var(--on-accent);
+}
+
+.btn--dark {
+  background: var(--btn-active-bg);
+  border-color: var(--btn-active-bg);
+  color: var(--btn-active-fg);
+}
+
+.btn--dark:hover:not(:disabled) {
+  background: var(--accent-btn);
+  border-color: var(--accent-btn);
   color: var(--on-accent);
 }
 
 .btn--ghost-light {
-  background: transparent;
-  border-color: rgb(255 255 255 / 0.45);
+  background: rgb(255 255 255 / 0.08);
+  border-color: rgb(255 255 255 / 0.46);
   color: #ffffff;
 }
 
 .btn--ghost-light:hover:not(:disabled) {
-  background: rgb(255 255 255 / 0.12);
+  background: rgb(255 255 255 / 0.18);
   border-color: #ffffff;
   color: #ffffff;
 }
 
-/* Sections (matching container.overrides .section & .fs-landing-page-section) */
+/* === Shared Sections === */
 .section {
-  padding-block: clamp(40px, 5vw, 64px);
+  padding-block: clamp(48px, 6.5vw, 84px);
 }
 
 .section--mist {
   background: var(--surface);
-  border-block: 1px solid var(--line-strong);
+  border-block: 1px solid var(--line);
 }
 
 .section__head {
   display: grid;
   gap: 10px;
-  margin-bottom: clamp(24px, 3vw, 36px);
+  margin-bottom: clamp(28px, 3.6vw, 44px);
   max-width: 66ch;
-  color: var(--muted);
+  color: var(--text-soft);
 }
 
 .section__head--center {
@@ -505,17 +609,209 @@ a:hover {
   text-align: center;
 }
 
-/* Availability labels (spec 5.6 + Semantic UI crisp 4px label) */
+/* === Shared Academic Data Table (used across Catalog, Reader, and Backoffice) === */
+.data-table,
+.cern-table {
+  width: 100%;
+  border-collapse: collapse;
+  border-top: 1px solid var(--line-strong);
+  font-size: 0.875rem;
+}
+
+.data-table th,
+.data-table td,
+.cern-table th,
+.cern-table td {
+  padding: 12px 14px;
+  border-bottom: 1px solid var(--line);
+  text-align: left;
+  vertical-align: middle;
+}
+
+.data-table th,
+.cern-table th {
+  background: var(--surface);
+  color: var(--muted);
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.data-table tbody tr:hover,
+.cern-table tbody tr:hover {
+  background: color-mix(in srgb, var(--surface) 60%, transparent);
+}
+
+.data-table__mono,
+.cern-table__mono {
+  font-family: var(--font-mono);
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+
+.data-table__break,
+.cern-table__break {
+  overflow-wrap: anywhere;
+}
+
+/* === Shared Search Bar (Home Hero + Catalogue Search) === */
+.search-bar,
+.cern-search-bar {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  padding: 5px 5px 5px 16px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-lg);
+  background: var(--paper);
+  box-shadow: var(--shadow-sm);
+  transition:
+    border-color var(--duration-fast) ease,
+    box-shadow var(--duration-fast) ease;
+}
+
+.search-bar--hero,
+.cern-search-bar--hero {
+  border-color: rgb(255 255 255 / 0.25);
+  box-shadow: 0 16px 36px -12px rgb(10 22 40 / 0.42);
+}
+
+.search-bar:focus-within,
+.cern-search-bar:focus-within {
+  border-color: var(--accent);
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+  box-shadow: var(--focus-ring);
+}
+
+.search-bar--hero:focus-within,
+.cern-search-bar--hero:focus-within {
+  outline: 2px solid #ffffff;
+  outline-offset: 3px;
+}
+
+.search-bar__icon {
+  width: 19px;
+  height: 19px;
+  color: var(--muted);
+  flex-shrink: 0;
+}
+
+.search-bar input,
+.cern-search-bar input {
+  flex: 1;
+  min-width: 0;
+  min-height: 44px;
+  padding: 0 12px;
+  border: 0;
+  background: transparent;
+  color: var(--ink);
+  font: 0.975rem var(--font);
+}
+
+.search-bar input::placeholder,
+.cern-search-bar input::placeholder {
+  color: var(--muted);
+}
+
+.search-bar input:focus,
+.search-bar input:focus-visible,
+.cern-search-bar input:focus,
+.cern-search-bar input:focus-visible {
+  outline: 2px solid transparent;
+}
+
+.search-bar__btn,
+.cern-search-bar__btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 22px;
+  border: 0;
+  border-radius: var(--radius);
+  background: var(--accent-btn);
+  color: var(--on-accent);
+  font: 600 0.9rem var(--font);
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background-color var(--duration-fast) ease;
+}
+
+.search-bar__btn:hover,
+.cern-search-bar__btn:hover {
+  background: var(--accent-btn-hover);
+}
+
+.search-bar__btn svg,
+.cern-search-bar__btn svg {
+  width: 17px;
+  height: 17px;
+  flex-shrink: 0;
+}
+
+/* === Archival Cover Palettes by doc_type (shared by Home & Catalog) === */
+.doc-cover--book {
+  --cover-bg: var(--cover-book-bg);
+  --cover-spine: var(--cover-book-spine);
+  --cover-border: var(--cover-book-border);
+  --cover-ink: var(--cover-book-ink);
+  --cover-line: var(--cover-book-line);
+}
+
+.doc-cover--dissertation {
+  --cover-bg: var(--cover-dissertation-bg);
+  --cover-spine: var(--cover-dissertation-spine);
+  --cover-border: var(--cover-dissertation-border);
+  --cover-ink: var(--cover-dissertation-ink);
+  --cover-line: var(--cover-dissertation-line);
+}
+
+.doc-cover--thesis {
+  --cover-bg: var(--cover-thesis-bg);
+  --cover-spine: var(--cover-thesis-spine);
+  --cover-border: var(--cover-thesis-border);
+  --cover-ink: var(--cover-thesis-ink);
+  --cover-line: var(--cover-thesis-line);
+}
+
+.doc-cover--graduation_thesis {
+  --cover-bg: var(--cover-graduation-bg);
+  --cover-spine: var(--cover-graduation-spine);
+  --cover-border: var(--cover-graduation-border);
+  --cover-ink: var(--cover-graduation-ink);
+  --cover-line: var(--cover-graduation-line);
+}
+
+.doc-cover--proceedings {
+  --cover-bg: var(--cover-proceedings-bg);
+  --cover-spine: var(--cover-proceedings-spine);
+  --cover-border: var(--cover-proceedings-border);
+  --cover-ink: var(--cover-proceedings-ink);
+  --cover-line: var(--cover-proceedings-line);
+}
+
+.doc-cover--research_report {
+  --cover-bg: var(--cover-report-bg);
+  --cover-spine: var(--cover-report-spine);
+  --cover-border: var(--cover-report-border);
+  --cover-ink: var(--cover-report-ink);
+  --cover-line: var(--cover-report-line);
+}
+
+/* === 5-Level Availability Badges (Spec 5.6) === */
 .badge {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  padding: 3px 9px;
+  padding: 4px 10px;
   border: 1px solid transparent;
-  border-radius: var(--radius);
-  font-size: 12.5px;
-  font-weight: 700;
-  line-height: 1.35;
+  border-radius: var(--radius-sm);
+  font-size: 0.78125rem;
+  font-weight: 600;
+  line-height: 1.3;
   white-space: nowrap;
   font-variant-numeric: tabular-nums;
 }
@@ -559,10 +855,10 @@ a:hover {
   color: var(--badge-none-fg);
 }
 
-/* Loading / empty / error (Zero-CLS academic segments) */
+/* === Shared States: Loading / Empty / Error (Zero-CLS) === */
 .state-loading {
   display: grid;
-  gap: 12px;
+  gap: 14px;
 }
 
 .skeleton {
@@ -584,23 +880,22 @@ a:hover {
   display: grid;
   justify-items: start;
   gap: 10px;
-  padding: 24px 28px;
+  padding: 26px 28px;
   border: 1px solid var(--line-strong);
-  border-top: 2px solid var(--cern-orange);
-  border-radius: 0 0 var(--radius) var(--radius);
+  border-radius: var(--radius-lg);
   background: var(--surface);
   color: var(--text-soft);
 }
 
 .state-box__title {
-  font-size: 18px;
-  font-weight: 700;
+  font-family: var(--font-display);
+  font-size: 1.25rem;
+  font-weight: 600;
   color: var(--ink);
 }
 
 .state-box--error {
   border-color: var(--error-border);
-  border-top: 2px solid var(--error-title);
   background: var(--error-bg);
   color: var(--error-text);
 }
@@ -609,7 +904,7 @@ a:hover {
   color: var(--error-title);
 }
 
-/* Shared Toast Notifications (CERN #notifications.compact) */
+/* === Shared Toast Notifications === */
 .toast-stack {
   position: fixed;
   top: calc(var(--header-h) + 14px);
@@ -617,7 +912,7 @@ a:hover {
   z-index: 300;
   display: grid;
   gap: 10px;
-  width: min(360px, calc(100vw - 32px));
+  width: min(370px, calc(100vw - 32px));
 }
 
 .toast {
@@ -625,33 +920,29 @@ a:hover {
   align-items: flex-start;
   justify-content: space-between;
   gap: 12px;
-  padding: 12px 14px;
+  padding: 13px 15px;
   border: 1px solid var(--line-strong);
-  border-left: 3px solid var(--cern-steel);
   border-radius: var(--radius);
   background: var(--paper);
   box-shadow: var(--shadow-md);
   color: var(--ink);
-  font-size: 13.5px;
+  font-size: 0.875rem;
 }
 
 .toast--success {
   border-color: var(--badge-available-border);
-  border-left-color: var(--badge-available-fg);
   background: var(--badge-available-bg);
   color: var(--badge-available-fg);
 }
 
 .toast--error {
   border-color: var(--error-border);
-  border-left-color: var(--error-title);
   background: var(--error-bg);
   color: var(--error-title);
 }
 
 .toast--warning {
   border-color: var(--badge-out-border);
-  border-left-color: var(--badge-out-fg);
   background: var(--badge-out-bg);
   color: var(--badge-out-fg);
 }
@@ -662,18 +953,18 @@ a:hover {
 }
 
 .toast__title {
-  font-size: 13.5px;
+  font-size: 0.875rem;
 }
 
 .toast__msg {
-  font-size: 13px;
+  font-size: 0.8125rem;
 }
 
 .toast__close {
-  min-width: 26px;
-  min-height: 26px;
+  min-width: 28px;
+  min-height: 28px;
   border: 0;
-  border-radius: var(--radius);
+  border-radius: var(--radius-sm);
   background: transparent;
   color: inherit;
   font: 700 18px/1 var(--font);
@@ -684,9 +975,34 @@ a:hover {
   *,
   *::before,
   *::after {
-    animation: none !important;
-    transition: none !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
+  }
+}
+
+@media (max-width: 640px) {
+  .search-bar,
+  .cern-search-bar {
+    flex-direction: column;
+    align-items: stretch;
+    padding: 8px;
+    gap: 8px;
+  }
+
+  .search-bar__icon {
+    display: none;
+  }
+
+  .search-bar input,
+  .cern-search-bar input {
+    padding: 0 10px;
+  }
+
+  .search-bar__btn,
+  .cern-search-bar__btn {
+    width: 100%;
   }
 }
 
@@ -694,9 +1010,49 @@ a:hover {
   .state-box {
     padding: 20px;
   }
+
+  .data-table thead,
+  .cern-table thead {
+    display: none;
+  }
+
+  .data-table tr,
+  .cern-table tr {
+    display: block;
+    margin-bottom: 12px;
+    border: 1px solid var(--line-strong);
+    border-radius: var(--radius);
+    background: var(--paper);
+  }
+
+  .data-table td,
+  .cern-table td {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 10px 12px;
+    text-align: right;
+  }
+
+  .data-table td::before,
+  .cern-table td::before {
+    content: attr(data-label);
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--muted);
+    text-align: left;
+  }
+
+  .data-table tr td:last-child,
+  .cern-table tr td:last-child {
+    border-bottom: 0;
+  }
 }
 
-/* Touch devices (phones & tablets): comfortable 44px tap targets automatically */
+/* Touch devices: comfortable 44px tap targets */
 @media (pointer: coarse) {
   .btn,
   .desk-sm-btn,
@@ -716,7 +1072,7 @@ a:hover {
   .report-filters,
   .bo-actions-cell,
   .bo-form-actions,
-  .toast-region,
+  .toast-stack,
   .skip-link,
   button,
   .btn {
@@ -727,9 +1083,9 @@ a:hover {
   .bo-content,
   .report-table-wrap,
   .bo-form-panel {
-    background: #fff !important;
-    color: #000 !important;
-    border-color: #bbb !important;
+    background: #ffffff !important;
+    color: #000000 !important;
+    border-color: #bbbbbb !important;
     box-shadow: none !important;
     padding: 0 !important;
   }

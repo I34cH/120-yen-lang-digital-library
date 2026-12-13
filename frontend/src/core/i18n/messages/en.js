@@ -1,8 +1,8 @@
 // Academic English interface dictionary (CERN / European university library standard).
 // Keys and {placeholders} must match vi.js 1:1 (enforced by tests/i18n.test.js).
 export default {
-  brand: "Library Catalogue",
-  "brand.sub": "Faculty Digital Library · 120 Yên Lãng",
+  brand: "Library",
+  "brand.sub": "Academic Digital Library",
   skip: "Skip to main content",
 
   "nav.label": "Main navigation",
@@ -13,6 +13,7 @@ export default {
   "nav.search": "Search",
   "nav.contact": "Contact",
   "nav.login": "Sign in",
+  "nav.register": "Register",
   "nav.logout": "Sign out",
   "nav.account": "My account",
   "nav.backoffice": "Backoffice",
@@ -37,7 +38,7 @@ export default {
   "docTypeDesc.proceedings": "Academic conference and symposium proceedings; reading-room access.",
   "docTypeDesc.research_report": "Technical and scientific research reports by faculty members and students.",
 
-  "home.hero.title": "Academic Digital Library Catalogue",
+  "home.hero.title": "Search the academic library catalogue",
   "home.hero.lead":
     "Search textbooks, monographs, dissertations, theses, proceedings and research reports. Check live shelf availability and call-number locations.",
   "home.hero.browse": "Full catalogue",
@@ -70,6 +71,7 @@ export default {
     "Recommend new textbooks or monographs needed for coursework and research for review by the library committee.",
 
   "home.steps.title": "How to register and borrow",
+  "home.steps.registerLink": "Register for a reader card",
   "home.steps.1.title": "Activate your library card",
   "home.steps.1.body":
     "Register online with your student or staff ID, then present your university ID at the circulation desk for one-time activation.",
@@ -261,6 +263,9 @@ export default {
   "detail.files.access": "Access tier",
   "detail.files.action": "Download",
   "detail.files.download": "Download",
+  "detail.files.downloading": "Downloading…",
+  "detail.files.signInToDownload": "Sign in to download",
+  "detail.files.downloadError": "Unable to download the digital file. Please try again.",
   "detail.files.memberRequired": "Patron sign-in required",
   "copyStatus.available": "On shelf",
   "copyStatus.on_loan": "On loan",
@@ -399,4 +404,5 @@ export default {
   "footer.faq": "Frequently asked questions (F.A.Q.)",
   "footer.rules": "Borrowing & hold policies",
   "footer.credit": "Course project for Web Databases and Information Systems — Team 120 Yên Lãng.",
+  "footer.photoCredit": "Library architecture photographs: CC0 1.0 / Unsplash.",
 };

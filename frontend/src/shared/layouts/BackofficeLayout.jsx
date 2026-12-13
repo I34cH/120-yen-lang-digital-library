@@ -1,6 +1,7 @@
 import { Link, NavLink, Outlet, useNavigate } from "react-router";
 import { useAuth } from "../../core/auth/AuthContext.jsx";
 import Logo from "../components/Logo.jsx";
+import ThemeSwitch from "../components/ThemeSwitch.jsx";
 import { useSearchShortcut } from "../hooks/useSearchShortcut.js";
 import "./backoffice.css";
 
@@ -39,8 +40,8 @@ const ADMIN_GROUP = {
   ],
 };
 
-// CERN Backoffice shell (react-invenio-app-ils): Vietnamese-only, desktop-first,
-// 230px left sidebar (#eeeeee) with 2px solid #f2711c active indicator.
+// Modern academic Backoffice shell: Vietnamese-only staff workspace,
+// deep-navy topbar, structured left sidebar, fluid workspace container.
 export default function BackofficeLayout() {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
@@ -58,7 +59,7 @@ export default function BackofficeLayout() {
       <header className="bo-topbar">
         <div className="bo-topbar__left">
           <Link to="/thu-thu" className="bo-topbar__brand">
-            <Logo showSub={false} />
+            <Logo />
           </Link>
           <span className="bo-topbar__env">Nghiệp vụ Thủ thư</span>
         </div>
@@ -67,6 +68,7 @@ export default function BackofficeLayout() {
           <Link to="/tra-cuu" className="bo-topbar__link">
             Về cổng Tra cứu
           </Link>
+          <ThemeSwitch />
           {user && (
             <span className="bo-topbar__user">
               <strong>{user.full_name || user.email}</strong>
