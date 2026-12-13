@@ -38,6 +38,18 @@ export default function SearchPage() {
   const [attempt, setAttempt] = useState(0);
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [viewMode, setViewMode] = useState("list");
+  const [isNarrow, setIsNarrow] = useState(() =>
+    typeof window !== "undefined" && window.matchMedia("(max-width: 640px)").matches
+  );
+
+  useEffect(() => {
+    if (typeof window === "undefined") return undefined;
+    const mq = window.matchMedia("(max-width: 640px)");
+    const onChange = (event) => setIsNarrow(event.matches);
+    setIsNarrow(mq.matches);
+    mq.addEventListener("change", onChange);
+    return () => mq.removeEventListener("change", onChange);
+  }, []);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -79,25 +91,28 @@ export default function SearchPage() {
       <section className="literature-search-band">
         <div className="wrap literature-search-band__inner">
           <h1 className="literature-search-band__title">{t("search.title")}</h1>
-          <form className="search-bar" role="search" onSubmit={handleKeyword} key={filters.q}>
-            <label className="visually-hidden" htmlFor="search-q">
-              {t("search.keyword")}
-            </label>
-            <svg className="search-bar__icon" viewBox="0 0 20 20" fill="none" aria-hidden="true">
-              <circle cx="9" cy="9" r="5.5" stroke="currentColor" strokeWidth="1.8" />
-              <path d="m13.2 13.2 3.5 3.5" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
-            </svg>
-            <input
-              id="search-q"
-              name="q"
-              type="search"
-              defaultValue={filters.q}
-              placeholder={t("search.placeholder")}
-            />
-            <button type="submit" className="search-bar__btn">
-              {t("search.submit")}
-            </button>
-          </form>
+          <search>
+            <form className="search-bar" action="/tra-cuu" method="GET" onSubmit={handleKeyword} key={filters.q}>
+              <label className="visually-hidden" htmlFor="search-q">
+                {t("search.keyword")}
+              </label>
+              <svg className="search-bar__icon" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+                <circle cx="9" cy="9" r="5.5" stroke="currentColor" strokeWidth="1.8" />
+                <path d="m13.2 13.2 3.5 3.5" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
+              </svg>
+              <input
+                id="search-q"
+                name="q"
+                type="search"
+                autoComplete="off"
+                defaultValue={filters.q}
+                placeholder={isNarrow ? t("search.placeholderShort") : t("search.placeholder")}
+              />
+              <button type="submit" className="search-bar__btn">
+                {t("search.submit")}
+              </button>
+            </form>
+          </search>
 
           <div className="literature-search-band__links">
             <Link to="/dich-vu">{t("search.guideLink")}</Link>

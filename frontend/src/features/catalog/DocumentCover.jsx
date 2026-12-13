@@ -1,14 +1,19 @@
 import { DOC_TYPES } from "./docTypes.js";
 
-// Square-cornered (0px) academic book cover with CERN ground shadow.
-// Renders uploaded cover image when cover_url exists, or typographic cover by doc_type.
+// Academic book cover: renders uploaded cover image with explicit dimensions or typographic fallback.
 export default function DocumentCover({ item, typeLabel }) {
   const docClass = DOC_TYPES.includes(item.doc_type) ? `doc-cover--${item.doc_type}` : "doc-cover--book";
 
   if (item.cover_url) {
     return (
       <div className={`doc-cover doc-cover--image ${docClass}`}>
-        <img src={item.cover_url} alt="" loading="lazy" />
+        <img
+          src={item.cover_url}
+          alt={item.title || typeLabel || ""}
+          width="160"
+          height="213"
+          loading="lazy"
+        />
       </div>
     );
   }

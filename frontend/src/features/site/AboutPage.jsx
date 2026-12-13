@@ -16,6 +16,7 @@ export default function AboutPage() {
         lead={t("about.lead")}
         image="/media/about.webp"
         imageSrcSet="/media/about-640.webp 640w, /media/about.webp 1200w"
+        imageAlt={t("media.about.alt")}
         imageWidth={1200}
         imageHeight={800}
       />
@@ -47,7 +48,7 @@ export default function AboutPage() {
                 sizes="(max-width: 960px) 100vw, 560px"
                 width="1200"
                 height="800"
-                alt=""
+                alt={t("media.collection.alt")}
                 loading="lazy"
               />
             </div>

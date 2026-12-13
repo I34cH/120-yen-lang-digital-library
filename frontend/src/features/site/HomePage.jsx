@@ -1,3 +1,4 @@
+import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router";
 import { useAuth } from "../../core/auth/AuthContext.jsx";
 import { useLanguage } from "../../core/i18n/LanguageContext.jsx";
@@ -55,6 +56,73 @@ function QuickIcon({ name }) {
   );
 }
 
+// Meaningful line-art academic symbols for each official doc_type.
+function DocTypeIcon({ type }) {
+  if (type === "book") {
+    return (
+      <svg className="collection-icon" viewBox="0 0 28 28" fill="none" aria-hidden="true">
+        <path
+          d="M4.5 6.5h7.2c1.27 0 2.3 1.03 2.3 2.3v13.2a2.6 2.6 0 0 0-2.6-2.2H4.5V6.5Zm19 0h-7.2c-1.27 0-2.3 1.03-2.3 2.3v13.2a2.6 2.6 0 0 1 2.6-2.2h6.9V6.5Z"
+          stroke="currentColor"
+          strokeWidth="1.6"
+          strokeLinejoin="round"
+        />
+        <path d="M18.2 6.5v5.4l1.6-1.2 1.6 1.2V6.5" stroke="var(--accent-warm)" strokeWidth="1.6" strokeLinejoin="round" />
+      </svg>
+    );
+  }
+  if (type === "dissertation") {
+    return (
+      <svg className="collection-icon" viewBox="0 0 28 28" fill="none" aria-hidden="true">
+        <path d="M3.5 11.2 14 6l10.5 5.2L14 16.4 3.5 11.2Z" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round" />
+        <path d="M8 13.7v5.5c0 1.4 2.7 2.8 6 2.8s6-1.4 6-2.8v-5.5" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
+        <path d="M23 12v6.2" stroke="var(--accent-warm)" strokeWidth="1.7" strokeLinecap="round" />
+        <circle cx="23" cy="19.8" r="1.4" fill="var(--accent-warm)" />
+      </svg>
+    );
+  }
+  if (type === "thesis") {
+    return (
+      <svg className="collection-icon" viewBox="0 0 28 28" fill="none" aria-hidden="true">
+        <rect x="6" y="4.5" width="16" height="19" rx="2" stroke="currentColor" strokeWidth="1.6" />
+        <path d="M9.5 4.5v19" stroke="var(--accent-warm)" strokeWidth="1.6" />
+        <path d="M12.5 10h6.5M12.5 13.8h6.5M12.5 17.6h4.2" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+      </svg>
+    );
+  }
+  if (type === "graduation_thesis") {
+    return (
+      <svg className="collection-icon" viewBox="0 0 28 28" fill="none" aria-hidden="true">
+        <path
+          d="M7 4.5h9.5L21 9v14.5H7V4.5Z"
+          stroke="currentColor"
+          strokeWidth="1.6"
+          strokeLinejoin="round"
+        />
+        <path d="M16.5 4.5V9H21" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round" />
+        <path d="M10.5 13h7M10.5 16.5h4.5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+        <circle cx="17.5" cy="19.5" r="2.2" stroke="var(--accent-warm)" strokeWidth="1.5" />
+      </svg>
+    );
+  }
+  if (type === "proceedings") {
+    return (
+      <svg className="collection-icon" viewBox="0 0 28 28" fill="none" aria-hidden="true">
+        <rect x="4.5" y="6" width="14" height="17" rx="1.6" stroke="currentColor" strokeWidth="1.6" />
+        <path d="M18.5 9h3.5a1.5 1.5 0 0 1 1.5 1.5V22a1.5 1.5 0 0 1-1.5 1.5h-3.5" stroke="var(--accent-warm)" strokeWidth="1.6" />
+        <path d="M8 11h7M8 14.5h7M8 18h4.5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+      </svg>
+    );
+  }
+  return (
+    <svg className="collection-icon" viewBox="0 0 28 28" fill="none" aria-hidden="true">
+      <rect x="5.5" y="4.5" width="17" height="19" rx="2" stroke="currentColor" strokeWidth="1.6" />
+      <path d="M9.5 18.5v-4.5M14 18.5v-8M18.5 18.5v-6" stroke="var(--accent-warm)" strokeWidth="1.8" strokeLinecap="round" />
+      <path d="M9 8.5h10" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
+    </svg>
+  );
+}
+
 function ArrowRightIcon() {
   return (
     <svg viewBox="0 0 20 20" fill="none" aria-hidden="true">
@@ -69,10 +137,26 @@ function ArrowRightIcon() {
   );
 }
 
+function useIsNarrow(breakpoint = 640) {
+  const [narrow, setNarrow] = useState(() =>
+    typeof window !== "undefined" && window.matchMedia(`(max-width: ${breakpoint}px)`).matches
+  );
+  useEffect(() => {
+    if (typeof window === "undefined") return undefined;
+    const mq = window.matchMedia(`(max-width: ${breakpoint}px)`);
+    const onChange = (event) => setNarrow(event.matches);
+    setNarrow(mq.matches);
+    mq.addEventListener("change", onChange);
+    return () => mq.removeEventListener("change", onChange);
+  }, [breakpoint]);
+  return narrow;
+}
+
 export default function HomePage() {
   const { t } = useLanguage();
   const { isAuthenticated } = useAuth();
   const navigate = useNavigate();
+  const isNarrow = useIsNarrow(640);
 
   function handleSearch(event) {
     event.preventDefault();
@@ -82,16 +166,16 @@ export default function HomePage() {
 
   return (
     <>
-      {/* 1. Full-Bleed Architectural Hero */}
+      {/* 1. Full-Bleed Architectural Hero with Directional Scrim */}
       <section className="hero">
-        <div className="hero__media" aria-hidden="true">
+        <div className="hero__media">
           <img
             src="/media/hero-1920.webp"
             srcSet="/media/hero-640.webp 640w, /media/hero-960.webp 960w, /media/hero-1920.webp 1920w"
             sizes="(max-width: 960px) 160vw, 100vw"
             width="1920"
             height="1280"
-            alt=""
+            alt={t("media.hero.alt")}
             fetchpriority="high"
           />
         </div>
@@ -102,19 +186,27 @@ export default function HomePage() {
             <h1 className="hero__title">{t("home.hero.title")}</h1>
             <p className="hero__lead">{t("home.hero.lead")}</p>
 
-            <form className="search-bar search-bar--hero" role="search" onSubmit={handleSearch}>
-              <label className="visually-hidden" htmlFor="home-q">
-                {t("home.search.label")}
-              </label>
-              <svg className="search-bar__icon" viewBox="0 0 20 20" fill="none" aria-hidden="true">
-                <circle cx="9" cy="9" r="5.5" stroke="currentColor" strokeWidth="1.8" />
-                <path d="m13.2 13.2 3.5 3.5" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
-              </svg>
-              <input id="home-q" name="q" type="search" placeholder={t("home.search.placeholder")} />
-              <button type="submit" className="search-bar__btn">
-                {t("home.search.submit")}
-              </button>
-            </form>
+            <search>
+              <form className="search-bar search-bar--hero" action="/tra-cuu" method="GET" onSubmit={handleSearch}>
+                <label className="visually-hidden" htmlFor="home-q">
+                  {t("home.search.label")}
+                </label>
+                <svg className="search-bar__icon" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+                  <circle cx="9" cy="9" r="5.5" stroke="currentColor" strokeWidth="1.8" />
+                  <path d="m13.2 13.2 3.5 3.5" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
+                </svg>
+                <input
+                  id="home-q"
+                  name="q"
+                  type="search"
+                  autoComplete="off"
+                  placeholder={isNarrow ? t("home.search.placeholderShort") : t("home.search.placeholder")}
+                />
+                <button type="submit" className="search-bar__btn">
+                  {t("home.search.submit")}
+                </button>
+              </form>
+            </search>
 
             <div className="hero__quick" aria-label={t("home.types.title")}>
               {QUICK_LINKS.map((item) => (
@@ -128,7 +220,7 @@ export default function HomePage() {
         </div>
       </section>
 
-      {/* 2. Browse by Material Type (6 official doc_types, zero mock records) */}
+      {/* 2. Browse by Material Type (editorial directory with custom domain icons) */}
       <section className="section" id="collections">
         <div className="wrap">
           <div className="section__head">
@@ -136,28 +228,21 @@ export default function HomePage() {
             <p>{t("home.types.lead")}</p>
           </div>
 
-          <ul className="collection-grid">
-            {DOC_TYPES.map((type, idx) => (
+          <ul className="collection-directory">
+            {DOC_TYPES.map((type) => (
               <li key={type}>
-                <Link className="collection-card" to={`/tra-cuu?doc_type=${type}`}>
-                  <div className={`collection-cover doc-cover--${type}`} aria-hidden="true">
-                    <span className="collection-cover__spine" />
-                    <div className="collection-cover__body">
-                      <span className="collection-cover__code tabular">0{idx + 1}</span>
-                      <span className="collection-cover__lines">
-                        <span />
-                        <span />
-                      </span>
-                    </div>
-                  </div>
-                  <div className="collection-card__copy">
-                    <div className="collection-card__head">
-                      <h3 className="collection-card__title">{t(`docType.${type}`)}</h3>
-                      <span className="collection-card__arrow" aria-hidden="true">
+                <Link className="collection-item" to={`/tra-cuu?doc_type=${type}`}>
+                  <span className="collection-item__icon" aria-hidden="true">
+                    <DocTypeIcon type={type} />
+                  </span>
+                  <div className="collection-item__copy">
+                    <div className="collection-item__head">
+                      <h3 className="collection-item__title">{t(`docType.${type}`)}</h3>
+                      <span className="collection-item__arrow" aria-hidden="true">
                         <ArrowRightIcon />
                       </span>
                     </div>
-                    <p className="collection-card__desc">{t(`docTypeDesc.${type}`)}</p>
+                    <p className="collection-item__desc">{t(`docTypeDesc.${type}`)}</p>
                   </div>
                 </Link>
               </li>
@@ -166,7 +251,7 @@ export default function HomePage() {
         </div>
       </section>
 
-      {/* 3. Circulation & Digital Repository Services (Editorial Photography + Ruled Notes) */}
+      {/* 3. Circulation & Digital Services (Warm Parchment Band) */}
       <section className="section section--mist">
         <div className="wrap">
           <div className="section__head">
@@ -182,7 +267,7 @@ export default function HomePage() {
                   sizes="(max-width: 960px) 100vw, 560px"
                   width="1200"
                   height="800"
-                  alt=""
+                  alt={t("media.study.alt")}
                   loading="lazy"
                 />
               </div>
@@ -204,7 +289,7 @@ export default function HomePage() {
                   sizes="(max-width: 960px) 100vw, 560px"
                   width="1200"
                   height="800"
-                  alt=""
+                  alt={t("media.collection.alt")}
                   loading="lazy"
                 />
               </div>
@@ -275,7 +360,7 @@ export default function HomePage() {
                 sizes="(max-width: 960px) 100vw, 560px"
                 width="1200"
                 height="800"
-                alt=""
+                alt={t("media.about.alt")}
                 loading="lazy"
               />
             </div>

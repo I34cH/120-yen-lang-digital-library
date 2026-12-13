@@ -229,8 +229,8 @@
 }
 
 .view-switch button[aria-pressed="true"] {
-  background: var(--header-bg);
-  color: #ffffff;
+  background: var(--accent-btn);
+  color: var(--on-accent);
 }
 
 .view-switch svg {
