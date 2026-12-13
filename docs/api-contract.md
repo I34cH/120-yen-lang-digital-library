@@ -288,11 +288,87 @@ Quyền: Khách, Bạn đọc, Thủ thư, Admin (không cần đăng nhập). D
 
 > **Trạng thái: đề xuất từ Frontend (nhánh `feat/fe-backoffice-modules`), chờ Backend duyệt.** Toàn bộ yêu cầu Bearer token với vai trò `librarian` hoặc `admin` (nhóm `/api/v1/admin/*` và miễn phạt chỉ cho `admin`).
 
-- **Tổng quan (S1):** `GET /api/v1/reports/dashboard` (`active_loans`, `loans_today`, `overdue_items`, `unpaid_fines_total`, `ready_holds`, `waiting_holds`, `pending_readers`, `new_purchase_requests`, `avg_quality_score`, `incomplete_titles`).
+- **Tổng quan (S1):** `GET /api/v1/reports/dashboard` (`active_loans`, `loans_today`, `returns_today`, `overdue_items`, `unpaid_fines_total`, `ready_holds`, `waiting_holds`, `pending_readers`, `new_purchase_requests`, `avg_quality_score`, `incomplete_titles`).
 - **Bạn đọc & Thẻ (M2):** `GET /api/v1/readers`, `POST /api/v1/readers` (tạo tại quầy, trả `temp_password`), `POST /api/v1/readers/{id}/approve`, `POST /api/v1/readers/{id}/renew-card`, `POST /api/v1/readers/{id}/lock`, `POST /api/v1/readers/{id}/unlock`, `POST /api/v1/readers/{id}/reissue-card`, `POST /api/v1/readers/{id}/close`.
 - **Biên mục, Bản sao & Tệp số (M3):** `POST /api/v1/catalog/titles`, `POST /api/v1/catalog/titles/{id}/copies`, `POST /api/v1/catalog/titles/{id}/files` (`multipart/form-data`, `<= 20 MB`), `GET /api/v1/catalog/titles/{id}/edits`, `POST /api/v1/catalog/edits/{edit_id}/undo`.
 - **Giữ chỗ chờ lấy (M6) & Phiếu phạt (M7):** `GET /api/v1/reservations`, `POST /api/v1/reservations/{id}/{fulfill|expire|cancel}`; `GET /api/v1/fines`, `POST /api/v1/fines/{id}/payments`, `POST /api/v1/fines/{id}/waive` (Admin, bắt buộc `reason`), `POST /api/v1/fines/{id}/refund`.
 - **Quản trị Admin (M11 & M4c):** `GET /api/v1/admin/staff`, `POST /api/v1/admin/staff`, `PATCH /api/v1/admin/staff/{id}/status`; `GET /api/v1/admin/reader-types`, `PATCH /api/v1/admin/reader-types/{id}`; `GET /api/v1/admin/duplicates?entity=authors|publishers|categories`, `POST /api/v1/admin/duplicates/merge`; `GET /api/v1/admin/audit-logs`.
+
+---
+
+### Chi tiết Quản trị hệ thống (M11 & M4c)
+
+> Trạng thái: đề xuất từ Frontend (Issue #27), Backend chưa làm.
+
+Quyền: chỉ `admin` (`401` chưa đăng nhập, `403` không phải `admin`).
+
+- **`GET /api/v1/admin/staff`** — Danh sách tài khoản nhân viên (`users JOIN roles` với `roles.name IN ('librarian', 'admin')`). Response `200 OK`: `{ "items": [{ "id": 1, "full_name": "...", "email": "...", "role": "librarian | admin", "is_active": true, "created_at": "..." }] }`.
+- **`POST /api/v1/admin/staff`** — Tạo tài khoản nhân viên (`role` chỉ nhận `librarian` hoặc `admin`). Lỗi: `409` (email đã tồn tại), `422` (thiếu trường hoặc mật khẩu < 8 ký tự).
+- **`PATCH /api/v1/admin/staff/{id}/status`** — Request: `{ "is_active": false }`. Lỗi: `404`, `409` (Admin tự khoá chính mình hoặc khoá Admin hoạt động cuối cùng — spec M1).
+- **`GET /api/v1/admin/reader-types`** — Danh sách chính sách từ bảng `reader_types`: `{ "items": [{ "id": 1, "code": "student", "name": "Sinh viên", "max_items": 5, "loan_days": 14, "max_renewals": 2, "renew_days": 7, "max_reservations": 3, "hold_days": 3, "fine_per_day": 2000, "lost_fee": 50000, "card_fee": 20000, "max_debt": 200000, "updated_at": "..." }] }`.
+- **`PATCH /api/v1/admin/reader-types/{id}`** — Cập nhật chính sách `reader_types` (chỉ áp dụng cho giao dịch mới, không tính lại hạn trả hay phiếu phạt đã có). Lỗi: `404`, `422` (số lượng/số ngày ≤ 0 hoặc số tiền < 0).
+- **`GET /api/v1/admin/duplicates`** — Query: `entity` (`authors` | `publishers` | `categories`). Response `200 OK`: `{ "items": [{ "source_id": 10, "source_name": "PGS.TS Vũ Thị Phụng", "source_count": 4, "target_id": 2, "target_name": "Vũ Thị Phụng", "target_count": 18, "similarity": 0.86, "overlap_count": 1, "sample_titles": ["..."] }] }`.
+- **`POST /api/v1/admin/duplicates/merge`** — Chạy trong 1 transaction: chuyển tham chiếu từ `source_id` sang `target_id` (tự bỏ dòng trùng `(title_id, author_id, role)`), xoá bản trùng, ghi `catalog_edits`. Request: `{ "entity": "authors | publishers | categories", "source_id": 10, "target_id": 2 }`. Response `200 OK`: `{ "merged_references": 4, "deduplicated_rows": 1 }`. Lỗi: `400`/`422` (`source_id == target_id`), `404`, `409`.
+- **`GET /api/v1/admin/audit-logs`** — Xem gộp `catalog_edits`, `copy_status_history`, `reader_status_history`. Query: `q` (người thực hiện / tóm tắt), `source_table` (`catalog_edits` | `copy_status_history` | `reader_status_history`), `date_from` (`YYYY-MM-DD`), `date_to` (`YYYY-MM-DD`). Response `200 OK`: `{ "items": [{ "id": "ce-12", "created_at": "...", "actor_name": "...", "source_table": "catalog_edits | copy_status_history | reader_status_history", "summary": "..." }] }`. Lỗi: `422` (khoảng ngày không hợp lệ).
+
+---
+
+### Chi tiết Báo cáo thống kê mở rộng (Mục 7: S4–S7, B1–B6, Q1 & đề xuất từ B2/S7)
+
+> Trạng thái: đề xuất từ Frontend (Issue #27), Backend chưa làm.
+
+Quyền: `librarian` hoặc `admin` (`401` chưa đăng nhập, `403` vai trò `reader` không có quyền). Riêng B5 hiển thị thông tin cá nhân của một bạn đọc; các báo cáo còn lại chỉ trả số tổng hợp.
+
+- **`GET /api/v1/reports/top-titles` (S4 — Top tài liệu mượn nhiều theo từng chủ đề)**
+  - Query: `category_id`, `doc_type`, `date_from`, `date_to`, `top_n` (mặc định `5`).
+  - Response `200 OK`: `{ "items": [{ "category_id": 1, "category_name": "...", "rank_in_category": 1, "title_id": 12, "call_number": "S-TV.014", "title": "...", "doc_type": "book", "loan_count": 38 }], "categories": [{ "id": 1, "name": "..." }] }`.
+  - Lỗi: `422`.
+- **`GET /api/v1/reports/inventory-status` (S5 — Tình trạng kho theo trạng thái và kệ)**
+  - Query: `shelf_code`, `circulation_type` (`lend` | `reference`).
+  - Response `200 OK`: `{ "items": [{ "shelf_id": 1, "shelf_code": "B2-04", "location": "...", "available": 42, "on_loan": 11, "on_hold": 2, "in_repair": 1, "lost": 0, "withdrawn": 3, "total": 59 }], "summary": { "available": 420, "on_loan": 95, "on_hold": 12, "in_repair": 8, "lost": 4, "withdrawn": 15, "total": 554 } }`.
+  - Lỗi: `422`.
+- **`GET /api/v1/reports/dormant-titles` (S6 — Tài liệu không ai mượn trong N năm, gợi ý thanh lý)**
+  - Query: `years` (mặc định `2`), `doc_type`, `category_id`, `page`, `page_size`.
+  - Response `200 OK`: `{ "items": [{ "title_id": 45, "call_number": "S-TV.109", "title": "...", "doc_type": "book", "category_name": "...", "pub_year": 2012, "copy_count": 3, "last_borrowed_at": null, "shelves": ["A1-02"] }], "total": 64, "page": 1, "page_size": 10, "categories": [{ "id": 1, "name": "..." }] }`.
+  - Lỗi: `422`.
+- **`GET /api/v1/reports/high-demand` (S7 — Cầu vượt cung)**
+  - Công thức: `(loan_count + waiting_count + view_count) / GREATEST(copy_count, 1)`.
+  - Query: `doc_type`, `category_id`, `min_ratio`, `limit` (mặc định `20`).
+  - Response `200 OK`: `{ "items": [{ "title_id": 12, "call_number": "LV.01", "title": "...", "doc_type": "thesis", "category_name": "...", "loan_count": 28, "waiting_count": 6, "view_count": 90, "copy_count": 2, "demand_ratio": 62.0 }], "categories": [{ "id": 1, "name": "..." }] }`.
+  - Lỗi: `422`.
+- **`GET /api/v1/reports/top-keywords` (B1 — Top từ khoá theo tuần/tháng so với kỳ trước, dùng `LAG()`)**
+  - Query: `period` (`week` | `month`, mặc định `month`), `limit` (mặc định `20`).
+  - Response `200 OK`: `{ "period": "month", "items": [{ "query_text": "cơ sở dữ liệu", "search_count": 84, "prev_count": 60, "delta_pct": 40.0, "avg_results": 12.4 }] }`.
+  - Lỗi: `422`.
+- **`GET /api/v1/reports/zero-result-keywords` (B2 — Từ khoá tìm không ra kết quả, `search_logs.result_count = 0`)**
+  - Query: `date_from`, `date_to`, `min_count` (mặc định `1`), `limit` (mặc định `20`).
+  - Response `200 OK`: `{ "items": [{ "query_text": "postgresql 17 tuning", "search_count": 14, "last_searched_at": "...", "has_purchase_request": false }] }`.
+  - Lỗi: `422`.
+- **`GET /api/v1/reports/category-interest` (B3 — Chủ đề được quan tâm theo khoa / loại bạn đọc)**
+  - Gộp `search_logs` + `title_views` + `loan_items` theo `categories`, `faculties`, `reader_types`.
+  - Query: `faculty_id`, `reader_type_id`, `date_from`, `date_to`.
+  - Response `200 OK`: `{ "items": [{ "category_id": 3, "category_name": "Cơ sở dữ liệu", "faculty_name": "...", "reader_type_name": "Sinh viên", "search_count": 45, "view_count": 120, "loan_count": 38, "total_interactions": 203 }], "faculties": [{ "id": 1, "name": "..." }], "reader_types": [{ "id": 1, "name": "..." }] }`.
+  - Lỗi: `422`.
+- **`GET /api/v1/reports/peak-hours` (B4 — Giờ cao điểm theo giờ × thứ, `extract(hour/dow)`)**
+  - Query: `metric` (`all` | `loans` | `searches`, mặc định `all`), `date_from`, `date_to`.
+  - Response `200 OK`: `{ "items": [{ "dow": 1, "hour": 9, "loan_count": 18, "search_count": 64, "total_count": 82 }] }` (`dow`: `0` = Chủ nhật .. `6` = Thứ Bảy; `hour`: `0..23`).
+  - Lỗi: `422`.
+- **`GET /api/v1/reports/reader-behavior` (B5 — Hồ sơ hành vi một bạn đọc)**
+  - Query: `q` (bắt buộc: mã thẻ `card_no`, mã SV `student_code` hoặc `reader_id`).
+  - Response `200 OK`: `{ "reader": { "id": 15, "card_no": "TV-00015", "student_code": "23001522", "full_name": "...", "faculty_name": "...", "reader_type_name": "Sinh viên", "status": "active", "card_expiry": "2027-06-30" }, "metrics": { "total_loans": 24, "late_count": 2, "avg_days_late": 3.5, "total_fines": 24000, "debt_total": 10000 }, "top_categories": [{ "rank": 1, "category_name": "Cơ sở dữ liệu", "loan_count": 9 }] }`.
+  - Lỗi: `404` (không tìm thấy bạn đọc), `422` (thiếu `q`).
+- **`GET /api/v1/reports/reader-segments` (B6 — Phân nhóm bạn đọc bằng CTE + `CASE`)**
+  - Query: `faculty_id`, `reader_type_id`.
+  - Response `200 OK`: `{ "total_readers": 420, "items": [{ "segment": "active | low_activity | dormant_12m | frequent_late", "reader_count": 180, "share_pct": 42.9, "avg_loans": 8.4, "avg_late_count": 0.2, "total_debt": 120000 }], "faculties": [{ "id": 1, "name": "..." }], "reader_types": [{ "id": 1, "name": "..." }] }`.
+  - Lỗi: `422`.
+- **`GET /api/v1/reports/data-quality` (Q1 — % đầy đủ từng trường theo loại và sheet nguồn; tiến độ làm sạch theo tuần)**
+  - Đọc từ `v_title_quality` và `catalog_edits`.
+  - Query: `doc_type`, `source_sheet`, `weeks` (mặc định `8`).
+  - Response `200 OK`: `{ "summary": { "total_titles": 3470, "complete_titles": 1890, "incomplete_titles": 1580, "avg_completeness_score": 74.5 }, "by_group": [{ "doc_type": "thesis", "source_sheet": "LV", "title_count": 393, "avg_completeness_score": 78.2, "fields": { "authors": 99.0, "supervisor": 85.4, "publisher": null, "pub_year": 88.0, "degree_level": 84.7, "survey_org": null, "category": 58.0 } }], "weekly_progress": [{ "week_start": "2026-11-30", "edits_count": 142, "titles_improved": 68 }], "source_sheets": ["LA", "LV", "KL", "KH", "KY", "S-TV", "HN", "PGS. Vương Đình Quyền"] }`.
+  - Lỗi: `422`.
+- **`POST /api/v1/purchase-requests` (M10 — Thủ thư tạo đề xuất mua từ B2 hoặc S7)**
+  - Request: `{ "source_type": "report_b2 | report_s7", "requested_title": "...", "requested_author": "...", "reason": "...", "linked_title_id": 12 }`.
+  - Response `201 Created`: `{ "id": 9, "status": "new", "supporter_count": 1, "merged": false }`. Lỗi: `422` (thiếu `requested_title` hoặc `source_type` không hợp lệ).
 
 ---
 
