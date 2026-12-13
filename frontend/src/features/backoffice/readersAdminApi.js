@@ -34,8 +34,23 @@ export function validateCreateReaderForm({ student_code, full_name, email, card_
   return errors;
 }
 
+export function validateApproveReaderForm({ card_expiry }) {
+  const errors = {};
+  if (!String(card_expiry || "").trim()) errors.card_expiry = "Chọn ngày hết hạn thẻ.";
+  return errors;
+}
+
+export function validateLockCardForm({ reason }) {
+  if (!String(reason || "").trim()) return "Vui lòng nhập lý do khoá thẻ.";
+  return "";
+}
+
 export function fetchReaders(filters, token, options) {
   return apiRequest(buildReadersPath(filters), { token, ...options });
+}
+
+export function fetchReaderProfile(readerId, token, options) {
+  return apiRequest(`/api/v1/readers/${encodeURIComponent(readerId)}`, { token, ...options });
 }
 
 export function createDeskReader(payload, token) {
@@ -66,5 +81,12 @@ export function performCardAction(readerId, action, payload, token) {
     method: "POST",
     token,
     body: payload,
+  });
+}
+
+export function resetReaderPassword(readerId, token) {
+  return apiRequest(`/api/v1/readers/${encodeURIComponent(readerId)}/reset-password`, {
+    method: "POST",
+    token,
   });
 }

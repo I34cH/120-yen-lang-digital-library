@@ -29,6 +29,9 @@ const FinesManagementPage = lazy(() => import("./features/backoffice/FinesManage
 const CatalogManagementPage = lazy(() => import("./features/backoffice/CatalogManagementPage.jsx"));
 const DataQualityQueuePage = lazy(() => import("./features/backoffice/DataQualityQueuePage.jsx"));
 const ExcelImportPage = lazy(() => import("./features/backoffice/ExcelImportPage.jsx"));
+// pha2-thu-thu
+const ReferenceDataPage = lazy(() => import("./features/backoffice/ReferenceDataPage.jsx"));
+const PurchaseRequestsPage = lazy(() => import("./features/backoffice/PurchaseRequestsPage.jsx"));
 const ReportsPage = lazy(() => import("./features/reports/ReportsPage.jsx"));
 const AdminManagementPage = lazy(() => import("./features/backoffice/AdminManagementPage.jsx"));
 
@@ -82,6 +85,9 @@ export default function App() {
             <Route path="tai-lieu" element={<CatalogManagementPage />} />
             <Route path="chuan-hoa" element={<DataQualityQueuePage />} />
             <Route path="nhap-excel" element={<ExcelImportPage />} />
+            {/* pha2-thu-thu */}
+            <Route path="danh-muc" element={<ReferenceDataPage />} />
+            <Route path="de-xuat-mua" element={<PurchaseRequestsPage />} />
             <Route path="bao-cao" element={<ReportsPage />} />
             <Route
               path="quan-tri"

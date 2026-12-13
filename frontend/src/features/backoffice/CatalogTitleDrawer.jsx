@@ -1,53 +1,179 @@
 import { useEffect, useState } from "react";
+import { apiDownloadFile } from "../../core/apiClient.js";
 import { useAuth } from "../../core/auth/AuthContext.jsx";
+import { useLanguage } from "../../core/i18n/LanguageContext.jsx";
+import ConfirmDialog from "../../shared/components/ConfirmDialog.jsx";
+import { EmptyState, Loading } from "../../shared/components/States.jsx";
 import { useToast } from "../../shared/components/ToastContext.jsx";
-import { formatShortDate } from "../catalog/documentDetailApi.js";
+import { useConfirmAction } from "../../shared/hooks/useConfirmAction.js";
 import {
-  FILE_KIND_OPTIONS,
+  formatFileSize,
+  formatShortDate,
+  resolveFileDownloadPath,
+} from "../catalog/documentDetailApi.js";
+import {
   addBookCopies,
+  deleteTitleFile,
+  fetchAdminTitleDetail,
   fetchTitleEdits,
   undoCatalogEdit,
+  updateCopyStatus,
   uploadTitleFile,
   validateCopiesBatchForm,
   validateDigitalFile,
 } from "./catalogAdminApi.js";
+import {
+  defaultCirculationTypeForDocType,
+  getAllowedCopyTransitions,
+  isSystemManagedCopyStatus,
+  toFriendlyErrorMessage,
+} from "./lifecycleRules.js";
 
-const EMPTY_COPIES = { count: 1, shelf_code: "", circulation_type: "lend", source: "purchase", price: "" };
+const COPY_STATUS_TONE = {
+  available: "ok",
+  on_loan: "info",
+  on_hold: "info",
+  in_repair: "warn",
+  lost: "danger",
+  withdrawn: "",
+};
 
-// Inline panel for managing copies, digital files (<= 20MB), and edit history of a selected title.
+const FILE_KIND_KEY = {
+  full_text: "ops.catalog.kindFullText",
+  cover: "ops.catalog.kindCover",
+  toc: "ops.catalog.kindToc",
+  abstract: "ops.catalog.kindAbstract",
+};
+
+// Structured 3-tab drawer for a selected title (spec Section 9):
+// 1) Bản sao (lifecycle 5.1, no manual on_loan/on_hold), 2) File số (<= 20 MB), 3) Lịch sử sửa (catalog_edits + undo).
 export default function CatalogTitleDrawer({ title, onClose, onUpdated }) {
   const { token } = useAuth();
+  const { t } = useLanguage();
   const { notify } = useToast();
-  const [copiesForm, setCopiesForm] = useState(EMPTY_COPIES);
+  const { pending, askConfirm, closeConfirm, acceptConfirm } = useConfirmAction();
+
+  const [activeTab, setActiveTab] = useState("copies");
+  const [showAddCopies, setShowAddCopies] = useState(false);
+  const [showUploadFile, setShowUploadFile] = useState(false);
+  const [copiesForm, setCopiesForm] = useState(() => ({
+    count: 1,
+    shelf_code: "",
+    circulation_type: defaultCirculationTypeForDocType(title.doc_type),
+    source: "purchase",
+    price: "",
+  }));
   const [fileForm, setFileForm] = useState({ file: null, kind: "full_text", access_level: "member" });
+  const [detail, setDetail] = useState(null);
+  const [loadingDetail, setLoadingDetail] = useState(true);
   const [edits, setEdits] = useState([]);
+  const [loadingEdits, setLoadingEdits] = useState(true);
   const [busyKey, setBusyKey] = useState("");
   const [tick, setTick] = useState(0);
 
   useEffect(() => {
+    setCopiesForm((prev) => ({
+      ...prev,
+      circulation_type: defaultCirculationTypeForDocType(title.doc_type),
+    }));
+  }, [title.id, title.doc_type]);
+
+  useEffect(() => {
     const controller = new AbortController();
-    fetchTitleEdits(title.id, token, { signal: controller.signal })
-      .then((data) => setEdits(Array.isArray(data?.items) ? data.items : []))
-      .catch(() => setEdits([]));
+    setLoadingDetail(true);
+    fetchAdminTitleDetail(title.id, token, { signal: controller.signal })
+      .then((data) => {
+        setDetail(data || null);
+        setLoadingDetail(false);
+      })
+      .catch((error) => {
+        if (error.name !== "AbortError") {
+          setDetail(null);
+          setLoadingDetail(false);
+        }
+      });
     return () => controller.abort();
   }, [title.id, token, tick]);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    setLoadingEdits(true);
+    fetchTitleEdits(title.id, token, { signal: controller.signal })
+      .then((data) => {
+        setEdits(Array.isArray(data?.items) ? data.items : []);
+        setLoadingEdits(false);
+      })
+      .catch((error) => {
+        if (error.name !== "AbortError") {
+          setEdits([]);
+          setLoadingEdits(false);
+        }
+      });
+    return () => controller.abort();
+  }, [title.id, token, tick]);
+
+  function handleFileKindChange(nextKind) {
+    setFileForm((f) => ({
+      ...f,
+      kind: nextKind,
+      access_level: nextKind === "full_text" ? "member" : "public",
+    }));
+  }
 
   async function handleAddCopies(event) {
     event.preventDefault();
     if (busyKey) return;
     const errors = validateCopiesBatchForm(copiesForm);
     if (Object.keys(errors).length > 0) {
-      notify({ kind: "error", title: "Thiếu thông tin bản sao", message: Object.values(errors)[0] });
+      notify({ kind: "error", title: t("ops.catalog.addCopiesHeading"), message: Object.values(errors)[0] });
       return;
     }
     setBusyKey("copies");
     try {
       await addBookCopies(title.id, copiesForm, token);
-      notify({ kind: "success", title: `Đã thêm ${copiesForm.count} bản sao`, message: title.title });
-      setCopiesForm(EMPTY_COPIES);
+      notify({
+        kind: "success",
+        title: `${t("ops.catalog.addCopiesHeading")} (${copiesForm.count})`,
+        message: title.title,
+      });
+      setCopiesForm({
+        count: 1,
+        shelf_code: "",
+        circulation_type: defaultCirculationTypeForDocType(title.doc_type),
+        source: "purchase",
+        price: "",
+      });
+      setTick((n) => n + 1);
       onUpdated();
     } catch (error) {
-      notify({ kind: "error", title: "Thêm bản sao thất bại", message: error.message });
+      notify({
+        kind: "error",
+        title: t("ops.catalog.addCopiesHeading"),
+        message: toFriendlyErrorMessage(error, t("ops.common.friendlyError")),
+      });
+    } finally {
+      setBusyKey("");
+    }
+  }
+
+  async function handleCopyTransition(copy, nextStatus) {
+    if (busyKey) return;
+    setBusyKey(`copy:${copy.id}:${nextStatus}`);
+    try {
+      await updateCopyStatus(copy.id, { status: nextStatus }, token);
+      notify({
+        kind: "success",
+        title: t("ops.catalog.copyStatusUpdated"),
+        message: `${copy.barcode} → ${t(`ops.catalog.copyStatus.${nextStatus}`)}`,
+      });
+      setTick((n) => n + 1);
+      onUpdated();
+    } catch (error) {
+      notify({
+        kind: "error",
+        title: t("ops.catalog.copyStatusUpdated"),
+        message: toFriendlyErrorMessage(error, t("ops.common.friendlyError")),
+      });
     } finally {
       setBusyKey("");
     }
@@ -58,17 +184,41 @@ export default function CatalogTitleDrawer({ title, onClose, onUpdated }) {
     if (busyKey) return;
     const err = validateDigitalFile(fileForm.file, fileForm.kind);
     if (err) {
-      notify({ kind: "error", title: "Tệp số không hợp lệ", message: err });
+      notify({ kind: "error", title: t("ops.catalog.uploadHeading"), message: err });
       return;
     }
     setBusyKey("file");
     try {
       await uploadTitleFile(title.id, fileForm, token);
-      notify({ kind: "success", title: "Đã tải tệp số hoá thành công", message: fileForm.file.name });
+      notify({ kind: "success", title: t("ops.catalog.fileUploadBtn"), message: fileForm.file.name });
       setFileForm((f) => ({ ...f, file: null }));
+      setTick((n) => n + 1);
       onUpdated();
     } catch (error) {
-      notify({ kind: "error", title: "Tải tệp thất bại", message: error.message });
+      notify({
+        kind: "error",
+        title: t("ops.catalog.fileUploadBtn"),
+        message: toFriendlyErrorMessage(error, t("ops.common.friendlyError")),
+      });
+    } finally {
+      setBusyKey("");
+    }
+  }
+
+  async function handleDeleteFile(file) {
+    if (busyKey) return;
+    setBusyKey(`del-file:${file.id}`);
+    try {
+      await deleteTitleFile(title.id, file.id, token);
+      notify({ kind: "success", title: t("ops.catalog.fileDeleted"), message: file.original_name });
+      setTick((n) => n + 1);
+      onUpdated();
+    } catch (error) {
+      notify({
+        kind: "error",
+        title: t("ops.catalog.fileSoftDelete"),
+        message: toFriendlyErrorMessage(error, t("ops.common.friendlyError")),
+      });
     } finally {
       setBusyKey("");
     }
@@ -79,117 +229,427 @@ export default function CatalogTitleDrawer({ title, onClose, onUpdated }) {
     setBusyKey(`undo:${editId}`);
     try {
       await undoCatalogEdit(editId, token);
-      notify({ kind: "success", title: "Đã hoàn tác chỉnh sửa biên mục" });
+      notify({ kind: "success", title: t("ops.catalog.undoSuccess") });
       setTick((n) => n + 1);
       onUpdated();
     } catch (error) {
-      notify({ kind: "error", title: "Hoàn tác thất bại", message: error.message });
+      notify({
+        kind: "error",
+        title: t("ops.catalog.undoBtn"),
+        message: toFriendlyErrorMessage(error, t("ops.common.friendlyError")),
+      });
     } finally {
       setBusyKey("");
     }
   }
 
+  const copies = Array.isArray(detail?.copies) ? detail.copies : [];
+  const files = Array.isArray(detail?.files) ? detail.files : [];
+
   return (
-    <div className="bo-form-panel">
-      <div className="bo-page-head">
+    <div className="bo-form-panel" role="region" aria-label={t("ops.catalog.drawerTitle", { title: title.title })}>
+      <div className="bo-form-panel__head">
         <div>
-          <h2>Đang xử lý: {title.title}</h2>
-          <p>Ký hiệu: {title.call_number || "—"}</p>
+          <h2>{t("ops.catalog.drawerTitle", { title: title.title })}</h2>
+          <p className="bo-form-panel__meta">
+            <span className="bo-mono">{title.call_number || t("ops.common.emptyDash")}</span>
+            {title.doc_type && ` · ${t(`docType.${title.doc_type}`)}`}
+          </p>
         </div>
-        <button type="button" className="desk-sm-btn" onClick={onClose}>
-          Đóng khung xử lý
+        <button type="button" className="bo-btn-sm" onClick={onClose}>
+          {t("ops.common.close")}
         </button>
       </div>
 
-      <div className="bo-form-grid">
-        <form onSubmit={handleAddCopies}>
-          <h3>Thêm bản sao hàng loạt</h3>
-          <label className="report-field">
-            Số lượng bản
-            <input type="number" min="1" max="100" value={copiesForm.count} onChange={(e) => setCopiesForm((f) => ({ ...f, count: e.target.value }))} />
-          </label>
-          <label className="report-field">
-            Mã kệ lưu trữ
-            <input type="text" placeholder="VD: B2-04" value={copiesForm.shelf_code} onChange={(e) => setCopiesForm((f) => ({ ...f, shelf_code: e.target.value }))} />
-          </label>
-          <label className="report-field">
-            Hình thức lưu thông
-            <select value={copiesForm.circulation_type} onChange={(e) => setCopiesForm((f) => ({ ...f, circulation_type: e.target.value }))}>
-              <option value="lend">Cho mượn về</option>
-              <option value="reference">Chỉ đọc tại chỗ</option>
-            </select>
-          </label>
-          <label className="report-field">
-            Giá bìa (VNĐ)
-            <input type="number" min="0" value={copiesForm.price} onChange={(e) => setCopiesForm((f) => ({ ...f, price: e.target.value }))} />
-          </label>
-          <div className="bo-form-actions">
-            <button type="submit" className="btn btn--primary" disabled={busyKey === "copies"}>
-              Sinh mã vạch &amp; thêm bản
-            </button>
-          </div>
-        </form>
-
-        <form onSubmit={handleUploadFile}>
-          <h3>Tải tệp số hoá (tối đa 20 MB)</h3>
-          <label className="report-field">
-            Loại tệp
-            <select value={fileForm.kind} onChange={(e) => setFileForm((f) => ({ ...f, kind: e.target.value }))}>
-              {FILE_KIND_OPTIONS.map((opt) => (
-                <option key={opt.value} value={opt.value}>{opt.label}</option>
-              ))}
-            </select>
-          </label>
-          <label className="report-field">
-            Quyền truy cập
-            <select value={fileForm.access_level} onChange={(e) => setFileForm((f) => ({ ...f, access_level: e.target.value }))}>
-              <option value="member">Thành viên đăng nhập</option>
-              <option value="public">Công khai</option>
-            </select>
-          </label>
-          <label className="report-field">
-            Chọn tệp
-            <input type="file" onChange={(e) => setFileForm((f) => ({ ...f, file: e.target.files?.[0] || null }))} />
-          </label>
-          <div className="bo-form-actions">
-            <button type="submit" className="btn btn--primary" disabled={busyKey === "file"}>
-              Tải tệp lên
-            </button>
-          </div>
-        </form>
+      <div className="bo-subtabs" role="tablist">
+        <button
+          type="button"
+          role="tab"
+          aria-selected={activeTab === "copies"}
+          className={activeTab === "copies" ? "is-active" : ""}
+          onClick={() => setActiveTab("copies")}
+        >
+          {t("ops.catalog.tabCopies")} ({copies.length})
+        </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={activeTab === "files"}
+          className={activeTab === "files" ? "is-active" : ""}
+          onClick={() => setActiveTab("files")}
+        >
+          {t("ops.catalog.tabFiles")} ({files.length})
+        </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={activeTab === "edits"}
+          className={activeTab === "edits" ? "is-active" : ""}
+          onClick={() => setActiveTab("edits")}
+        >
+          {t("ops.catalog.tabEdits")} ({edits.length})
+        </button>
       </div>
 
-      {edits.length > 0 && (
-        <div className="bo-subblock">
-          <h3>Lịch sử chỉnh sửa ({edits.length})</h3>
-          <div className="report-table-wrap">
-            <table className="report-table">
-              <thead>
-                <tr>
-                  <th>Trường dữ liệu</th>
-                  <th>Giá trị cũ → mới</th>
-                  <th>Người sửa / Ngày</th>
-                  <th>Thao tác</th>
-                </tr>
-              </thead>
-              <tbody>
-                {edits.map((ed) => (
-                  <tr key={ed.id}>
-                    <td>{ed.field_name}</td>
-                    <td>{ed.old_value || "Trống"} → {ed.new_value || "Trống"}</td>
-                    <td className="num">{ed.editor_name} · {formatShortDate(ed.created_at)}</td>
-                    <td>
-                      <button type="button" className="desk-sm-btn" disabled={Boolean(busyKey)} onClick={() => handleUndo(ed.id)}>
-                        Hoàn tác
-                      </button>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+      {activeTab === "copies" && (
+        <div className="bo-section">
+          <div className="bo-form-panel__head">
+            <h3>{t("ops.catalog.copyListHeading", { count: copies.length })}</h3>
+            <button
+              type="button"
+              className="bo-btn-sm bo-btn-sm--primary"
+              onClick={() => setShowAddCopies((v) => !v)}
+            >
+              {showAddCopies ? t("ops.common.close") : t("ops.catalog.addCopiesBtn")}
+            </button>
+          </div>
+
+          {showAddCopies && (
+            <form className="bo-fieldset" onSubmit={handleAddCopies}>
+              <legend>{t("ops.catalog.addCopiesHeading")}</legend>
+              <div className="bo-form-grid">
+                <label className="bo-field bo-field--compact">
+                  <span>{t("ops.catalog.copyCount")}</span>
+                  <input
+                    type="number"
+                    min="1"
+                    max="100"
+                    className="tabular"
+                    value={copiesForm.count}
+                    onChange={(e) => setCopiesForm((f) => ({ ...f, count: e.target.value }))}
+                  />
+                </label>
+                <label className="bo-field">
+                  <span>{t("ops.catalog.copyShelf")}</span>
+                  <input
+                    type="text"
+                    className="bo-mono"
+                    placeholder="B2-04"
+                    value={copiesForm.shelf_code}
+                    onChange={(e) => setCopiesForm((f) => ({ ...f, shelf_code: e.target.value }))}
+                  />
+                </label>
+                <label className="bo-field">
+                  <span>{t("ops.catalog.copyCircType")}</span>
+                  <select
+                    value={copiesForm.circulation_type}
+                    onChange={(e) => setCopiesForm((f) => ({ ...f, circulation_type: e.target.value }))}
+                  >
+                    <option value="lend">{t("ops.catalog.circLend")}</option>
+                    <option value="reference">{t("ops.catalog.circReference")}</option>
+                  </select>
+                </label>
+                <label className="bo-field">
+                  <span>{t("ops.catalog.copySource")}</span>
+                  <select
+                    value={copiesForm.source}
+                    onChange={(e) => setCopiesForm((f) => ({ ...f, source: e.target.value }))}
+                  >
+                    <option value="purchase">{t("ops.catalog.sourcePurchase")}</option>
+                    <option value="gift">{t("ops.catalog.sourceGift")}</option>
+                    <option value="compensation">{t("ops.catalog.sourceComp")}</option>
+                  </select>
+                </label>
+                <label className="bo-field">
+                  <span>{t("ops.catalog.copyPrice")}</span>
+                  <input
+                    type="number"
+                    min="0"
+                    className="tabular"
+                    value={copiesForm.price}
+                    onChange={(e) => setCopiesForm((f) => ({ ...f, price: e.target.value }))}
+                  />
+                </label>
+              </div>
+              <div className="bo-form-actions">
+                <button type="submit" className="btn btn--primary" disabled={busyKey === "copies"}>
+                  {t("ops.catalog.copySubmit")}
+                </button>
+              </div>
+            </form>
+          )}
+
+          <div>
+            {loadingDetail ? (
+              <Loading rows={2} />
+            ) : copies.length === 0 ? (
+              <p className="bo-muted-note">{t("ops.catalog.noCopies")}</p>
+            ) : (
+              <div className="bo-table-wrap">
+                <table className="data-table">
+                  <thead>
+                    <tr>
+                      <th>{t("ops.desk.colBarcode")}</th>
+                      <th>{t("ops.catalog.colShelf")}</th>
+                      <th>{t("ops.catalog.colCirc")}</th>
+                      <th>{t("ops.common.status")}</th>
+                      <th>{t("ops.catalog.colBorrowerDue")}</th>
+                      <th>{t("ops.common.actions")}</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {copies.map((copy) => {
+                      const transitions = getAllowedCopyTransitions(copy.status);
+                      const sysLocked = isSystemManagedCopyStatus(copy.status);
+                      const tone = COPY_STATUS_TONE[copy.status] || "";
+                      return (
+                        <tr key={copy.id}>
+                          <td data-label={t("ops.desk.colBarcode")} className="bo-mono">
+                            {copy.barcode}
+                          </td>
+                          <td data-label={t("ops.catalog.colShelf")} className="bo-mono">
+                            {copy.shelf || copy.shelf_code || t("ops.common.emptyDash")}
+                          </td>
+                          <td data-label={t("ops.catalog.colCirc")}>
+                            {copy.circulation_type === "reference"
+                              ? t("ops.catalog.circReference")
+                              : t("ops.catalog.circLend")}
+                          </td>
+                          <td data-label={t("ops.common.status")}>
+                            <span className={`bo-pill${tone ? ` bo-pill--${tone}` : ""}`}>
+                              {t(`ops.catalog.copyStatus.${copy.status}`)}
+                            </span>
+                          </td>
+                          <td data-label={t("ops.catalog.colBorrowerDue")} className="tabular">
+                            {copy.borrower_name ? `${copy.borrower_name} · ` : ""}
+                            {formatShortDate(copy.due_at) || t("ops.common.emptyDash")}
+                          </td>
+                          <td data-label={t("ops.common.actions")}>
+                            {sysLocked ? (
+                              <span className="bo-muted-note">{t("ops.catalog.systemLocked")}</span>
+                            ) : transitions.length === 0 ? (
+                              <span className="bo-muted-note">{t("ops.catalog.terminalState")}</span>
+                            ) : (
+                              <div className="bo-actions-cell">
+                                {transitions.map((nextStatus) => (
+                                  <button
+                                    key={nextStatus}
+                                    type="button"
+                                    className={`bo-btn-sm${nextStatus === "withdrawn" || nextStatus === "lost" ? " bo-btn-sm--danger" : ""}`}
+                                    disabled={Boolean(busyKey)}
+                                    onClick={() => {
+                                      if (nextStatus === "withdrawn") {
+                                        askConfirm({
+                                          title: t("ops.catalog.copyWithdrawnConfirm", { barcode: copy.barcode }),
+                                          message: t("ops.catalog.copyWithdrawnMsg"),
+                                          confirmLabel: t("ops.catalog.copyAction.withdrawn"),
+                                          tone: "danger",
+                                          run: () => handleCopyTransition(copy, nextStatus),
+                                        });
+                                      } else {
+                                        handleCopyTransition(copy, nextStatus);
+                                      }
+                                    }}
+                                  >
+                                    {t(`ops.catalog.copyAction.${nextStatus}`)}
+                                  </button>
+                                ))}
+                              </div>
+                            )}
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            )}
           </div>
         </div>
       )}
+
+      {activeTab === "files" && (
+        <div className="bo-section">
+          <div className="bo-form-panel__head">
+            <h3>{t("ops.catalog.fileListHeading", { count: files.length })}</h3>
+            <button
+              type="button"
+              className="bo-btn-sm bo-btn-sm--primary"
+              onClick={() => setShowUploadFile((v) => !v)}
+            >
+              {showUploadFile ? t("ops.common.close") : t("ops.catalog.uploadFileBtn")}
+            </button>
+          </div>
+
+          {showUploadFile && (
+            <form className="bo-fieldset" onSubmit={handleUploadFile}>
+              <legend>{t("ops.catalog.uploadHeading")}</legend>
+              <div className="bo-form-grid">
+                <label className="bo-field">
+                  <span>{t("ops.catalog.fileKind")}</span>
+                  <select value={fileForm.kind} onChange={(e) => handleFileKindChange(e.target.value)}>
+                    <option value="full_text">{t("ops.catalog.kindFullText")}</option>
+                    <option value="cover">{t("ops.catalog.kindCover")}</option>
+                    <option value="toc">{t("ops.catalog.kindToc")}</option>
+                    <option value="abstract">{t("ops.catalog.kindAbstract")}</option>
+                  </select>
+                </label>
+                <label className="bo-field">
+                  <span>{t("ops.catalog.fileAccess")}</span>
+                  <select
+                    value={fileForm.access_level}
+                    onChange={(e) => setFileForm((f) => ({ ...f, access_level: e.target.value }))}
+                  >
+                    <option value="member">{t("ops.catalog.accessMember")}</option>
+                    <option value="public">{t("ops.catalog.accessPublic")}</option>
+                  </select>
+                </label>
+                <label className="bo-field bo-field--wide">
+                  <span>{t("ops.catalog.filePick")}</span>
+                  <input
+                    type="file"
+                    onChange={(e) => setFileForm((f) => ({ ...f, file: e.target.files?.[0] || null }))}
+                  />
+                </label>
+              </div>
+              <div className="bo-form-actions">
+                <button type="submit" className="btn btn--primary" disabled={busyKey === "file"}>
+                  {t("ops.catalog.fileUploadBtn")}
+                </button>
+              </div>
+            </form>
+          )}
+
+          <div>
+            {loadingDetail ? (
+              <Loading rows={2} />
+            ) : files.length === 0 ? (
+              <p className="bo-muted-note">{t("ops.catalog.noFiles")}</p>
+            ) : (
+              <div className="bo-table-wrap">
+                <table className="data-table">
+                  <thead>
+                    <tr>
+                      <th>{t("ops.import.colFile")}</th>
+                      <th>{t("ops.catalog.fileKind")}</th>
+                      <th>{t("ops.catalog.fileAccess")}</th>
+                      <th>{t("ops.common.actions")}</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {files.map((file) => (
+                      <tr key={file.id}>
+                        <td data-label={t("ops.import.colFile")} className="data-table__break">
+                          <strong>{file.original_name}</strong>
+                          <div className="bo-cell-sub tabular">
+                            {formatFileSize(file.file_size || file.size)}
+                          </div>
+                        </td>
+                        <td data-label={t("ops.catalog.fileKind")}>
+                          {FILE_KIND_KEY[file.kind] ? t(FILE_KIND_KEY[file.kind]) : file.kind}
+                        </td>
+                        <td data-label={t("ops.catalog.fileAccess")}>
+                          <span className={`bo-pill ${file.access_level === "public" ? "bo-pill--ok" : "bo-pill--info"}`}>
+                            {file.access_level === "public"
+                              ? t("ops.catalog.accessPublic")
+                              : t("ops.catalog.accessMember")}
+                          </span>
+                        </td>
+                        <td data-label={t("ops.common.actions")}>
+                          <div className="bo-actions-cell">
+                            <button
+                              type="button"
+                              className="bo-btn-sm"
+                              onClick={() =>
+                                apiDownloadFile(resolveFileDownloadPath(file), {
+                                  token,
+                                  filename: file.original_name,
+                                }).catch((err) =>
+                                  notify({
+                                    kind: "error",
+                                    title: t("ops.catalog.fileDownload"),
+                                    message: toFriendlyErrorMessage(err, t("ops.common.friendlyError")),
+                                  })
+                                )
+                              }
+                            >
+                              {t("ops.catalog.fileDownload")}
+                            </button>
+                            <button
+                              type="button"
+                              className="bo-btn-sm bo-btn-sm--danger"
+                              disabled={Boolean(busyKey)}
+                              onClick={() => handleDeleteFile(file)}
+                            >
+                              {t("ops.catalog.fileSoftDelete")}
+                            </button>
+                          </div>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+
+      {activeTab === "edits" && (
+        <div>
+          <h3>{t("ops.catalog.editsHeading", { count: edits.length })}</h3>
+          {loadingEdits ? (
+            <Loading rows={2} />
+          ) : edits.length === 0 ? (
+            <EmptyState title={t("ops.catalog.tabEdits")} hint={t("ops.catalog.noEdits")} />
+          ) : (
+            <div className="bo-table-wrap">
+              <table className="data-table">
+                <thead>
+                  <tr>
+                    <th>{t("ops.catalog.colField")}</th>
+                    <th>{t("ops.catalog.colDiff")}</th>
+                    <th className="num">{t("ops.catalog.colEditor")}</th>
+                    <th>{t("ops.common.actions")}</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {edits.map((ed) => (
+                    <tr key={ed.id}>
+                      <td data-label={t("ops.catalog.colField")} className="bo-mono">
+                        {ed.field_name}
+                      </td>
+                      <td data-label={t("ops.catalog.colDiff")} className="data-table__break">
+                        {ed.old_value || t("ops.catalog.emptyValue")} → {ed.new_value || t("ops.catalog.emptyValue")}
+                      </td>
+                      <td data-label={t("ops.catalog.colEditor")} className="num">
+                        {ed.editor_name || t("ops.common.emptyDash")} ·{" "}
+                        {formatShortDate(ed.edited_at || ed.created_at) || t("ops.common.emptyDash")}
+                      </td>
+                      <td data-label={t("ops.common.actions")}>
+                        {ed.is_undone ? (
+                          <span className="bo-pill">{t("ops.catalog.undoneTag")}</span>
+                        ) : (
+                          <button
+                            type="button"
+                            className="bo-btn-sm"
+                            disabled={Boolean(busyKey)}
+                            onClick={() => handleUndo(ed.id)}
+                          >
+                            {t("ops.catalog.undoBtn")}
+                          </button>
+                        )}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </div>
+      )}
+
+      <ConfirmDialog
+        open={Boolean(pending)}
+        title={pending?.title || ""}
+        message={pending?.message || ""}
+        confirmLabel={pending?.confirmLabel || t("ops.common.confirm")}
+        cancelLabel={t("ops.common.cancel")}
+        tone={pending?.tone}
+        busy={Boolean(busyKey)}
+        onCancel={closeConfirm}
+        onConfirm={acceptConfirm}
+      />
     </div>
   );
 }

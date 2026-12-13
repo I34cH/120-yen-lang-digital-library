@@ -1,24 +1,39 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router";
 import { useAuth } from "../../core/auth/AuthContext.jsx";
+import { useLanguage } from "../../core/i18n/LanguageContext.jsx";
+import ConfirmDialog from "../../shared/components/ConfirmDialog.jsx";
 import { EmptyState, ErrorState, Loading } from "../../shared/components/States.jsx";
 import { useToast } from "../../shared/components/ToastContext.jsx";
+import { useConfirmAction } from "../../shared/hooks/useConfirmAction.js";
 import { useDebouncedValue } from "../../shared/hooks/useDebouncedValue.js";
 import { formatShortDate } from "../catalog/documentDetailApi.js";
-import {
-  RESERVATION_STATUS_LABELS,
-  RESERVATION_STATUS_OPTIONS,
-  actOnReservation,
-  fetchReservationsQueue,
-} from "./opsAdminApi.js";
-import "../borrowing/borrowing.css";
-import "../reports/reports.css";
+import { getAllowedReservationActions, toFriendlyErrorMessage } from "./lifecycleRules.js";
+import { actOnReservation, fetchReservationsQueue } from "./opsAdminApi.js";
 import "./backofficePages.css";
 
-// M6: Reservation pickup queue (fulfill, expire -> next in queue, cancel).
+const STATUS_LABEL_KEY = {
+  ready: "ops.reservations.statusReady",
+  waiting: "ops.reservations.statusWaiting",
+  expired: "ops.reservations.statusExpired",
+  fulfilled: "ops.reservations.statusFulfilled",
+  cancelled: "ops.reservations.statusCancelled",
+};
+
+const STATUS_TONE = {
+  ready: "ok",
+  waiting: "warn",
+  expired: "danger",
+  fulfilled: "info",
+  cancelled: "",
+};
+
+// M6: Reservation pickup queue following spec Section 5.3 lifecycle.
 export default function ReservationsPage() {
   const { token } = useAuth();
+  const { t } = useLanguage();
   const { notify } = useToast();
+  const { pending, askConfirm, closeConfirm, acceptConfirm } = useConfirmAction();
 
   const [status, setStatus] = useState("ready");
   const [query, setQuery] = useState("");
@@ -32,134 +47,186 @@ export default function ReservationsPage() {
     setState({ status: "loading" });
     fetchReservationsQueue({ status, q: debouncedQuery }, token, { signal: controller.signal })
       .then((data) => {
-        if (!Array.isArray(data?.items)) throw new Error("Phản hồi danh sách giữ chỗ không hợp lệ.");
+        if (!Array.isArray(data?.items)) throw new Error(t("ops.common.invalidResponse"));
         setState({ status: "ready", items: data.items });
       })
       .catch((error) => {
-        if (error.name !== "AbortError") setState({ status: "error", message: error.message });
+        if (error.name !== "AbortError") {
+          setState({
+            status: "error",
+            message: toFriendlyErrorMessage(error, t("ops.common.friendlyError")),
+          });
+        }
       });
     return () => controller.abort();
-  }, [status, debouncedQuery, token, attempt]);
+  }, [status, debouncedQuery, token, attempt, t]);
 
-  async function handleAction(item, action, label) {
+  async function handleAction(item, action, successLabel) {
     if (busyKey) return;
     setBusyKey(`${action}:${item.id}`);
     try {
       await actOnReservation(item.id, action, token);
-      notify({ kind: "success", title: label, message: `${item.reader_name} · ${item.title}` });
+      notify({ kind: "success", title: successLabel, message: `${item.reader_name} · ${item.title}` });
       setAttempt((n) => n + 1);
     } catch (error) {
-      notify({ kind: "error", title: `${label} thất bại`, message: error.message });
+      notify({
+        kind: "error",
+        title: successLabel,
+        message: toFriendlyErrorMessage(error, t("ops.common.friendlyError")),
+      });
     } finally {
       setBusyKey("");
     }
   }
 
   return (
-    <section>
+    <section className="bo-section">
       <div className="bo-page-head">
         <div>
-          <h1>Giữ chỗ chờ lấy</h1>
-          <p>Quản lý bản sao đang giữ trên kệ, xác nhận giao sách hoặc chuyển bản cho người kế tiếp khi quá hạn.</p>
+          <h1>{t("ops.reservations.title")}</h1>
+          <p>{t("ops.reservations.subtitle")}</p>
         </div>
       </div>
 
-      <div className="report-filters">
-        <label className="report-field">
-          Trạng thái giữ chỗ
-          <select value={status} onChange={(e) => setStatus(e.target.value)}>
-            {RESERVATION_STATUS_OPTIONS.map((opt) => (
-              <option key={opt.value} value={opt.value}>{opt.label}</option>
-            ))}
-          </select>
-        </label>
-        <label className="report-field">
-          Tìm bạn đọc / tên tài liệu
-          <input type="search" value={query} onChange={(e) => setQuery(e.target.value)} />
-        </label>
-      </div>
+      <search>
+        <div className="bo-filter-bar">
+          <label className="bo-field">
+            <span>{t("ops.reservations.statusLabel")}</span>
+            <select value={status} onChange={(e) => setStatus(e.target.value)}>
+              <option value="ready">{t("ops.reservations.statusReady")}</option>
+              <option value="waiting">{t("ops.reservations.statusWaiting")}</option>
+              <option value="expired">{t("ops.reservations.statusExpired")}</option>
+              <option value="fulfilled">{t("ops.reservations.statusFulfilled")}</option>
+              <option value="cancelled">{t("ops.reservations.statusCancelled")}</option>
+              <option value="">{t("ops.reservations.statusAll")}</option>
+            </select>
+          </label>
+          <label className="bo-field bo-field--wide">
+            <span>{t("ops.reservations.searchLabel")}</span>
+            <input
+              type="search"
+              placeholder={t("ops.reservations.searchPlaceholder")}
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+            />
+          </label>
+        </div>
+      </search>
 
-      {state.status === "loading" && <Loading label="Đang tải hàng chờ giữ chỗ..." />}
+      {state.status === "loading" && <Loading rows={4} />}
       {state.status === "error" && (
         <ErrorState
-          title="Không tải được danh sách giữ chỗ"
+          title={t("ops.reservations.loadErr")}
           message={state.message}
-          retryLabel="Thử lại"
           onRetry={() => setAttempt((n) => n + 1)}
         />
       )}
       {state.status === "ready" && state.items.length === 0 && (
-        <EmptyState title="Không có lượt giữ chỗ nào" message="Hiện không có yêu cầu giữ chỗ khớp bộ lọc." />
+        <EmptyState title={t("ops.reservations.emptyTitle")} hint={t("ops.reservations.emptyHint")} />
       )}
       {state.status === "ready" && state.items.length > 0 && (
-        <div className="report-table-wrap">
-          <table className="report-table">
+        <div className="bo-table-wrap" tabIndex={0} role="region" aria-label={t("ops.reservations.title")}>
+          <table className="data-table">
             <thead>
               <tr>
-                <th>Bạn đọc</th>
-                <th>Tài liệu &amp; Mã vạch giữ</th>
-                <th>Trạng thái</th>
-                <th>Ngày đặt / Hạn lấy</th>
-                <th>Thao tác</th>
+                <th>{t("ops.reservations.colReader")}</th>
+                <th>{t("ops.reservations.colDocument")}</th>
+                <th>{t("ops.common.status")}</th>
+                <th className="num">{t("ops.reservations.colDates")}</th>
+                <th>{t("ops.common.actions")}</th>
               </tr>
             </thead>
             <tbody>
-              {state.items.map((item) => (
-                <tr key={item.id}>
-                  <td>
-                    <strong>{item.reader_name}</strong>
-                    <div className="num">{item.card_no || item.student_code}</div>
-                  </td>
-                  <td>
-                    <Link to={`/tai-lieu/${item.title_id}`}><strong>{item.title}</strong></Link>
-                    <div className="num">Mã vạch: {item.copy_barcode || "Chưa gán"}</div>
-                  </td>
-                  <td>
-                    <span className={`bo-pill ${item.status === "ready" ? "bo-pill--ok" : item.status === "expired" ? "bo-pill--danger" : "bo-pill--warn"}`}>
-                      {RESERVATION_STATUS_LABELS[item.status] || item.status}
-                    </span>
-                  </td>
-                  <td className="num">
-                    {formatShortDate(item.created_at) || "—"} / <strong>{formatShortDate(item.hold_expires_at) || "—"}</strong>
-                  </td>
-                  <td className="bo-actions-cell">
-                    {item.status === "ready" && (
-                      <>
-                        <button
-                          type="button"
-                          className="desk-sm-btn"
-                          disabled={Boolean(busyKey)}
-                          onClick={() => handleAction(item, "fulfill", "Đã xác nhận giao sách giữ chỗ")}
-                        >
-                          Giao sách
-                        </button>
-                        <button
-                          type="button"
-                          className="desk-sm-btn"
-                          disabled={Boolean(busyKey)}
-                          onClick={() => handleAction(item, "expire", "Đã đánh dấu hết hạn & chuyển người kế")}
-                        >
-                          Hết hạn lấy
-                        </button>
-                      </>
-                    )}
-                    {(item.status === "waiting" || item.status === "ready") && (
-                      <button
-                        type="button"
-                        className="desk-sm-btn"
-                        disabled={Boolean(busyKey)}
-                        onClick={() => handleAction(item, "cancel", "Đã huỷ lượt giữ chỗ")}
-                      >
-                        Huỷ
-                      </button>
-                    )}
-                  </td>
-                </tr>
-              ))}
+              {state.items.map((item) => {
+                const allowed = getAllowedReservationActions(item.status);
+                const tone = STATUS_TONE[item.status] || "";
+                return (
+                  <tr key={item.id}>
+                    <td data-label={t("ops.reservations.colReader")}>
+                      <strong>{item.reader_name}</strong>
+                      <div className="bo-cell-sub bo-mono">{item.card_no || item.student_code}</div>
+                    </td>
+                    <td data-label={t("ops.reservations.colDocument")} className="data-table__break">
+                      <Link to={`/tai-lieu/${item.title_id}`}>
+                        <strong>{item.title}</strong>
+                      </Link>
+                      <div className="bo-cell-sub bo-mono">
+                        {item.copy_barcode || t("ops.reservations.unassigned")}
+                      </div>
+                    </td>
+                    <td data-label={t("ops.common.status")}>
+                      <span className={`bo-pill${tone ? ` bo-pill--${tone}` : ""}`}>
+                        {STATUS_LABEL_KEY[item.status] ? t(STATUS_LABEL_KEY[item.status]) : item.status}
+                      </span>
+                    </td>
+                    <td data-label={t("ops.reservations.colDates")} className="num">
+                      {formatShortDate(item.requested_at || item.created_at) || t("ops.common.emptyDash")} /{" "}
+                      <strong>{formatShortDate(item.expires_at || item.hold_expires_at) || t("ops.common.emptyDash")}</strong>
+                    </td>
+                    <td data-label={t("ops.common.actions")}>
+                      <div className="bo-actions-cell">
+                        {allowed.includes("fulfill") && (
+                          <button
+                            type="button"
+                            className="bo-btn-sm bo-btn-sm--primary"
+                            disabled={Boolean(busyKey)}
+                            onClick={() => handleAction(item, "fulfill", t("ops.reservations.fulfilledMsg"))}
+                          >
+                            {t("ops.reservations.fulfill")}
+                          </button>
+                        )}
+                        {allowed.includes("expire") && (
+                          <button
+                            type="button"
+                            className="bo-btn-sm"
+                            disabled={Boolean(busyKey)}
+                            onClick={() => handleAction(item, "expire", t("ops.reservations.expiredMsg"))}
+                          >
+                            {t("ops.reservations.expire")}
+                          </button>
+                        )}
+                        {allowed.includes("cancel") && (
+                          <button
+                            type="button"
+                            className="bo-btn-sm bo-btn-sm--danger"
+                            disabled={Boolean(busyKey)}
+                            onClick={() =>
+                              askConfirm({
+                                title: t("ops.reservations.cancel"),
+                                message: `${item.reader_name} · ${item.title}`,
+                                confirmLabel: t("ops.reservations.cancel"),
+                                tone: "danger",
+                                run: () => handleAction(item, "cancel", t("ops.reservations.cancelledMsg")),
+                              })
+                            }
+                          >
+                            {t("ops.reservations.cancel")}
+                          </button>
+                        )}
+                        {allowed.length === 0 && (
+                          <span className="bo-muted-note">{t("ops.common.emptyDash")}</span>
+                        )}
+                      </div>
+                    </td>
+                  </tr>
+                );
+              })}
             </tbody>
           </table>
         </div>
       )}
+
+      <ConfirmDialog
+        open={Boolean(pending)}
+        title={pending?.title || ""}
+        message={pending?.message || ""}
+        confirmLabel={pending?.confirmLabel || t("ops.common.confirm")}
+        cancelLabel={t("ops.common.cancel")}
+        tone={pending?.tone}
+        busy={Boolean(busyKey)}
+        onCancel={closeConfirm}
+        onConfirm={acceptConfirm}
+      />
     </section>
   );
 }
