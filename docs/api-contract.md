@@ -294,6 +294,38 @@ Quyền: Khách, Bạn đọc, Thủ thư, Admin (không cần đăng nhập). D
 - **Giữ chỗ chờ lấy (M6) & Phiếu phạt (M7):** `GET /api/v1/reservations`, `POST /api/v1/reservations/{id}/{fulfill|expire|cancel}`; `GET /api/v1/fines`, `POST /api/v1/fines/{id}/payments`, `POST /api/v1/fines/{id}/waive` (Admin, bắt buộc `reason`), `POST /api/v1/fines/{id}/refund`.
 - **Quản trị Admin (M11 & M4c):** `GET /api/v1/admin/staff`, `POST /api/v1/admin/staff`, `PATCH /api/v1/admin/staff/{id}/status`; `GET /api/v1/admin/reader-types`, `PATCH /api/v1/admin/reader-types/{id}`; `GET /api/v1/admin/duplicates?entity=authors|publishers|categories`, `POST /api/v1/admin/duplicates/merge`; `GET /api/v1/admin/audit-logs`.
 
+### Bổ sung vận hành Thủ thư (M2, M3, M4, M10 — Pha 2)
+
+> Trạng thái: đề xuất từ Frontend (Issue #27), Backend chưa làm.
+
+Toàn bộ nhóm dưới đây yêu cầu header `Authorization: Bearer <token>` với vai trò `librarian` hoặc `admin` (kiểm tra bằng dependency ở Backend; `401` nếu chưa đăng nhập, `403` nếu vai trò là `reader`).
+
+#### M2 – Hồ sơ bạn đọc & đặt lại mật khẩu tại quầy (kèm B5)
+- **`GET /api/v1/readers/{id}`** — Xem hồ sơ chi tiết bạn đọc: thông tin thẻ (`card_no`, `student_code`, `status`, `card_expiry`, `locked_until`, `reader_type_id`, `faculty_id`), đang mượn (`active_loans[]`), lịch sử mượn (`loan_history[]`), phiếu phạt (`fines[]`), giữ chỗ (`reservations[]`), lịch sử trạng thái thẻ (`status_history[]` từ `reader_status_history`), và thống kê hành vi B5 (`behavior: { top_categories[], late_count, avg_late_days, total_fines }`). Lỗi: `404`.
+- **`POST /api/v1/readers/{id}/reset-password`** *(M1)* — Thủ thư đặt lại mật khẩu tạm tại quầy (`users.must_change_password = true`). Response `200 OK`: `{ "temp_password": "..." }`. Lỗi: `404`, `409` (tài khoản đã đóng).
+
+#### M3a, M3b, M3c – Chỉnh sửa tài liệu, vòng đời bản sao & xoá mềm file số
+- **`PATCH /api/v1/catalog/titles/{id}`** — Sửa metadata đầu tài liệu (`call_number`, `doc_type`, `title`, `category_id`, `publisher_id`, `pub_year`, `isbn`, `language`, `summary`, và nhóm trường luận văn/BCKH `degree_level`, `education_system`, `cohort`, `survey_org`, `report_kind`), ghi `catalog_edits`. Lỗi: `404`, `409` (trùng `call_number`), `422` (vi phạm ràng buộc `doc_type` hoặc khoảng `pub_year`).
+- **`DELETE /api/v1/catalog/titles/{id}`** — Xoá đầu tài liệu chỉ khi chưa có `book_copies` và chưa có `title_files` hoạt động. Lỗi: `404`, `409` (đã có bản sao hoặc tệp số).
+- **`PATCH /api/v1/catalog/copies/{copy_id}`** — Đổi trạng thái thủ công theo vòng đời mục 5.1 (`available` → `in_repair`/`lost`/`withdrawn`; `in_repair` → `available`/`on_hold`/`withdrawn`; `lost` → `available`/`withdrawn`), hoặc đổi kệ (`shelf_id`), ghi `copy_status_history`. Request: `{ "status": "available | in_repair | lost | withdrawn", "shelf_id": 1, "reason": "..." }`. Lỗi: `404`, `409` (chặn đổi tay sang/ra khỏi `on_loan`, `on_hold`, hoặc từ `withdrawn`), `422`.
+- **`DELETE /api/v1/catalog/titles/{title_id}/files/{file_id}`** — Xoá mềm tệp số (`title_files.deleted_at = now()`). Response `204 No Content`. Lỗi: `404`.
+
+#### M3d – Quản lý Danh mục (`categories`, `publishers`, `authors`, `faculties`, `shelves`)
+- **`GET /api/v1/catalog/{entity}`** — Query tuỳ chọn `q`. `entity` thuộc `{categories, publishers, authors, faculties, shelves}`. Response `200 OK`: `{ "items": [{ "id": 1, ..., "usage_count": 12 }] }` (tên cột khớp ERD: `categories(code, name)`, `publishers(name)`, `authors(full_name)`, `faculties(code, name)`, `shelves(code, location)`).
+- **`POST /api/v1/catalog/{entity}`** — Thêm mục mới (`201 Created`). Lỗi: `409` (trùng `code`/`name`), `422`.
+- **`PATCH /api/v1/catalog/{entity}/{id}`** — Cập nhật mục (`200 OK`). Lỗi: `404`, `409`, `422`.
+- **`DELETE /api/v1/catalog/{entity}/{id}`** — Xoá mục khi chưa có bản ghi tham chiếu (`usage_count = 0`). Nếu đang được dùng → chặn trả `409` với `{ "detail": "...", "usage_count": 12 }` (gợi ý dùng Gộp trùng M4c).
+
+#### M4a, M4b – Hoàn tác sửa hàng loạt & lịch sử lô nhập Excel
+- **`POST /api/v1/catalog/batch-edits/{batch_edit_id}/undo`** — Hoàn tác toàn bộ chỉnh sửa của một lô sửa hàng loạt theo `catalog_edits.batch_edit_id` trong 1 transaction. Response `200 OK`: `{ "batch_edit_id": "...", "reverted_count": 5 }`. Lỗi: `404`, `409` (lô đã hoàn tác trước đó).
+- **`GET /api/v1/catalog/imports`** — Danh sách các lô `import_batches` gần đây (`id`, `file_name`, `sha256`, `status`, `uploaded_at`, `summary`).
+
+#### M10 – Đề xuất mua sách (`purchase_requests`)
+- **`GET /api/v1/purchase-requests`** — Query: `status` (`new | approved | rejected | ordered | received`), `q`. Response `200 OK`: `{ "items": [{ "id": 1, "reader_id": 5, "reader_name": "...", "source_type": "reader | librarian | b2_zero_search | s7_high_demand", "requested_title": "...", "requested_author": "...", "reason": "...", "supporter_count": 3, "status": "new", "reject_reason": null, "linked_title_id": null, "created_at": "..." }] }`.
+- **`POST /api/v1/purchase-requests`** — Thủ thư tạo đề xuất mới (từ B2/S7 hoặc nhập trực tiếp). Request: `{ "source_type": "librarian | b2_zero_search | s7_high_demand", "requested_title": "...", "requested_author": "...", "reason": "..." }`. Nếu trùng tên đề xuất đang mở, Backend tự gộp và tăng `supporter_count`. Response `201 Created` (hoặc `200 OK` khi gộp). Lỗi: `422`.
+- **`POST /api/v1/purchase-requests/{id}/status`** — Chuyển trạng thái theo vòng đời M10 (`new` → `approved`/`rejected`; `approved` → `ordered`/`rejected`; `ordered` → `received`). Request: `{ "status": "approved | rejected | ordered | received", "reject_reason": "...", "linked_title_id": 12 }`. Khi `rejected` bắt buộc `reject_reason`; khi `received` gắn `linked_title_id` tới `titles`. Đồng thời tạo thông báo `request_updated` (M8). Lỗi: `404`, `409` (bước chuyển không hợp lệ), `422`.
+- **`POST /api/v1/purchase-requests/merge`** — Gộp các đề xuất trùng đang mở (`new`/`approved`) vào 1 bản giữ lại trong 1 transaction, cộng dồn `supporter_count`. Request: `{ "primary_id": 10, "duplicate_ids": [11, 12] }`. Lỗi: `404`, `409` (đề xuất đã đóng/từ chối), `422`.
+
 ---
 
 ### Trợ lý hỏi đáp thư viện (Chatbot — Điểm cộng đề cương)
