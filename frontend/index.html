@@ -3,7 +3,7 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="theme-color" content="#162c49" />
+    <meta name="theme-color" content="#f2ede4" />
     <!-- Apply data-theme before the first paint so reloading in dark mode does not flash light. -->
     <script>
       (function () {
@@ -17,7 +17,7 @@
                 : "light";
           document.documentElement.dataset.theme = theme;
           var meta = document.querySelector('meta[name="theme-color"]');
-          if (meta) meta.setAttribute("content", theme === "dark" ? "#0b1220" : "#162c49");
+          if (meta) meta.setAttribute("content", theme === "dark" ? "#1c273b" : "#f2ede4");
         } catch (e) {}
       })();
     </script>
@@ -29,13 +29,13 @@
     <meta property="og:title" content="Thư viện" />
     <meta
       property="og:description"
-      content="Tra cứu sách, luận án, luận văn, khoá luận, kỷ yếu và báo cáo khoa học. Kiểm tra tức thì số bản còn và vị trí kệ lưu trữ."
+      content="Tra cứu sách, luận án, luận văn, khoá luận, kỷ yếu và báo cáo khoa học. Kiểm tra số bản còn và vị trí kệ."
     />
     <meta property="og:image" content="/media/hero-1920.webp" />
     <meta name="twitter:card" content="summary_large_image" />
     <link
       rel="icon"
-      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect width='40' height='40' rx='8' fill='%23162c49'/%3E%3Cpath d='M7 14.5 20 7.5l13 7v1.8H7v-1.8Z' fill='%23ffffff'/%3E%3Crect x='10.5' y='18.5' width='3.2' height='10.5' rx='0.6' fill='%23ffffff'/%3E%3Crect x='18.4' y='18.5' width='3.2' height='10.5' rx='0.6' fill='%23dfb05c'/%3E%3Crect x='26.3' y='18.5' width='3.2' height='10.5' rx='0.6' fill='%23ffffff'/%3E%3Crect x='7' y='30.5' width='26' height='2.4' rx='0.8' fill='%23ffffff'/%3E%3C/svg%3E"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 36 36'%3E%3Crect width='36' height='36' rx='8' fill='%231b4678'/%3E%3Cpath d='M6.5 11.5c3.8 0 7.7 1.1 10.5 3.2v13.8c-2.8-1.9-6.6-2.8-10.5-2.8V11.5Z' fill='%23ffffff'/%3E%3Cpath d='M29.5 11.5c-3.8 0-7.7 1.1-10.5 3.2v13.8c2.8-1.9 6.6-2.8 10.5-2.8V11.5Z' fill='%23ffffff' fill-opacity='0.88'/%3E%3Cpath d='M16.2 7.5h3.6v9.2l-1.8-1.4-1.8 1.4V7.5Z' fill='%23e2aa52'/%3E%3C/svg%3E"
     />
     <title>Thư viện</title>
     <!-- shortcut: fonts load from Google Fonts; offline machines fall back to Georgia and system sans.

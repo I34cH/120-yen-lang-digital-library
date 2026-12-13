@@ -26,7 +26,7 @@
 }
 
 .bo-topbar :focus-visible {
-  outline-color: #ffffff;
+  outline-color: var(--accent);
 }
 
 .bo-topbar__left,
@@ -44,10 +44,10 @@
 
 .bo-topbar__env {
   padding: 3px 9px;
-  border: 1px solid rgb(255 255 255 / 0.28);
+  border: 1px solid var(--accent-warm-line);
   border-radius: var(--radius-sm);
-  background: rgb(255 255 255 / 0.08);
-  color: var(--header-accent);
+  background: var(--accent-warm-soft);
+  color: var(--accent-warm);
   font-size: 0.72rem;
   font-weight: 700;
   letter-spacing: 0.05em;
@@ -76,7 +76,8 @@
 .bo-topbar__role {
   padding: 2px 8px;
   border-radius: var(--radius-sm);
-  background: rgb(255 255 255 / 0.14);
+  background: var(--accent-soft);
+  color: var(--accent);
   font-size: 0.72rem;
   font-weight: 700;
 }
@@ -84,9 +85,9 @@
 .bo-topbar__logout {
   min-height: 36px;
   padding: 0 13px;
-  border: 1px solid rgb(255 255 255 / 0.26);
+  border: 1px solid var(--header-ctrl-border);
   border-radius: var(--radius);
-  background: rgb(255 255 255 / 0.08);
+  background: var(--header-ctrl-bg);
   color: var(--header-fg);
   font: 600 0.8125rem var(--font);
   cursor: pointer;
@@ -94,7 +95,7 @@
 }
 
 .bo-topbar__logout:hover {
-  background: rgb(255 255 255 / 0.18);
+  background: var(--header-ctrl-hover);
 }
 
 .backoffice {

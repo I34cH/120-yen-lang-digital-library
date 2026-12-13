@@ -19,10 +19,6 @@ const LINKS = [
   { to: "/lien-he", key: "nav.contact" },
 ];
 
-// Modern academic public shell:
-// - Distinct deep-navy header bar separated from bright page ground
-// - Real SVG library emblem + "Thư viện" / "Library"
-// - Theme toggle, VI/EN switch, auth actions, accessible mobile drawer, and 4-column university footer
 export default function PublicLayout() {
   const { t, lang } = useLanguage();
   const { user, isAuthenticated, isStaff, isPending, logout } = useAuth();
@@ -89,7 +85,7 @@ export default function PublicLayout() {
                     <Link className="btn btn--primary" to={isStaff ? "/thu-thu" : "/tai-khoan"}>
                       {isStaff ? t("nav.backoffice") : t("nav.account")}
                     </Link>
-                    <button type="button" className="btn btn--ghost-light" onClick={logout}>
+                    <button type="button" className="btn" onClick={logout}>
                       {t("nav.logout")}
                     </button>
                   </div>
@@ -98,7 +94,7 @@ export default function PublicLayout() {
                     <Link className="btn btn--primary" to="/dang-nhap">
                       {t("nav.login")}
                     </Link>
-                    <Link className="btn btn--ghost-light" to="/dang-ky">
+                    <Link className="btn" to="/dang-ky">
                       {t("nav.register")}
                     </Link>
                   </div>
@@ -211,10 +207,8 @@ export default function PublicLayout() {
                   ))}
                 </ul>
               ) : (
-                <p className="site-footer__pending">
-                  <Link to="/lien-he">
-                    {t("contact.info.title")}: {t("contact.pending")}
-                  </Link>
+                <p className="site-footer__desk-link">
+                  <Link to="/lien-he">{t("footer.deskLink")}</Link>
                 </p>
               )}
             </div>
