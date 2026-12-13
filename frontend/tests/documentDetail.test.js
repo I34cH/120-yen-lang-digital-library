@@ -2,11 +2,16 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {
   buildDocumentDetailPath,
+  canDownloadFile,
+  classifyReservationError,
+  evaluateBookmarkAction,
+  evaluateReservationAction,
   filterDownloadableFiles,
   formatFileSize,
   formatShortDate,
   groupCopiesByShelf,
   readDetailTab,
+  resolveFileDownloadPath,
 } from "../src/features/catalog/documentDetailApi.js";
 
 test("buildDocumentDetailPath builds a clean API path and rejects blank IDs", () => {
@@ -62,4 +67,83 @@ test("filterDownloadableFiles hides cover files while keeping full_text, toc and
     files.map((f) => f.kind),
     ["toc", "full_text"]
   );
+});
+
+test("resolveFileDownloadPath prefers explicit download_url and falls back to /api/v1/files/{id}/download", () => {
+  assert.equal(
+    resolveFileDownloadPath({ id: "abc", download_url: "/api/v1/documents/12/files/55/download" }),
+    "/api/v1/documents/12/files/55/download"
+  );
+  assert.equal(resolveFileDownloadPath({ id: "uuid-123" }), "/api/v1/files/uuid-123/download");
+  assert.equal(resolveFileDownloadPath({ id: "" }), "");
+  assert.equal(resolveFileDownloadPath(null), "");
+});
+
+test("canDownloadFile enforces spec M3c public vs member access rules", () => {
+  const pubFile = { id: 1, access_level: "public", download_url: "/api/v1/files/1/download" };
+  const memberFile = { id: 2, access_level: "member", download_url: "/api/v1/files/2/download" };
+  const brokenFile = { id: "", access_level: "public" };
+
+  assert.equal(canDownloadFile(pubFile, false), true);
+  assert.equal(canDownloadFile(pubFile, true), true);
+  assert.equal(canDownloadFile(memberFile, false), false);
+  assert.equal(canDownloadFile(memberFile, true), true);
+  assert.equal(canDownloadFile(brokenFile, true), false);
+});
+
+test("evaluateReservationAction enforces spec M6/M9 rules for shelf copies, guests, pending/blocked cards and active holds", () => {
+  const now = new Date("2026-12-13T10:00:00Z");
+  const activeReader = { role: "reader", reader_status: "active", card_expiry: "2027-06-30" };
+  const pendingReader = { role: "reader", reader_status: "pending" };
+  const expiredReader = { role: "reader", reader_status: "active", card_expiry: "2026-12-01" };
+  const librarian = { role: "librarian", reader_status: null };
+
+  assert.equal(
+    evaluateReservationAction({ availabilityKind: "available", isAuthenticated: true, user: activeReader, now }).mode,
+    "available_on_shelf"
+  );
+  assert.equal(
+    evaluateReservationAction({ availabilityKind: "reference", isAuthenticated: true, user: activeReader, now }).mode,
+    "not_applicable"
+  );
+  assert.equal(
+    evaluateReservationAction({ availabilityKind: "out", isAuthenticated: false, user: null, now }).mode,
+    "guest_signin"
+  );
+  assert.equal(
+    evaluateReservationAction({ availabilityKind: "out", isAuthenticated: true, user: librarian, now }).mode,
+    "staff_readonly"
+  );
+  assert.equal(
+    evaluateReservationAction({ availabilityKind: "out", isAuthenticated: true, user: pendingReader, now }).mode,
+    "blocked_pending"
+  );
+  assert.equal(
+    evaluateReservationAction({ availabilityKind: "out", isAuthenticated: true, user: expiredReader, now }).mode,
+    "blocked_card"
+  );
+  assert.equal(
+    evaluateReservationAction({ availabilityKind: "out", isAuthenticated: true, user: activeReader, alreadyReserved: true, now }).mode,
+    "already_reserved"
+  );
+  assert.equal(
+    evaluateReservationAction({ availabilityKind: "out", isAuthenticated: true, user: activeReader, now }).mode,
+    "can_reserve"
+  );
+});
+
+test("evaluateBookmarkAction and classifyReservationError cover guest redirects and M6 edge errors", () => {
+  assert.equal(evaluateBookmarkAction({ isAuthenticated: false, user: null }).mode, "guest_signin");
+  assert.equal(evaluateBookmarkAction({ isAuthenticated: true, user: { role: "admin" } }).mode, "staff_readonly");
+  assert.equal(
+    evaluateBookmarkAction({ isAuthenticated: true, user: { role: "reader", reader_status: "pending" } }).mode,
+    "can_toggle"
+  );
+
+  assert.equal(classifyReservationError({ status: 403 }, "pending"), "detail.reader.reservePendingHint");
+  assert.equal(classifyReservationError({ status: 403 }, "locked"), "detail.reader.reserveCardBlockedHint");
+  assert.equal(classifyReservationError({ status: 409, message: "Already reserved" }), "detail.reader.reserveAlready");
+  assert.equal(classifyReservationError({ status: 409, message: "Copies available on shelf" }), "detail.reader.reserveAvailableHint");
+  assert.equal(classifyReservationError({ status: 422, message: "Exceeded max_reservations" }), "detail.reader.reserveLimit");
+  assert.equal(classifyReservationError(new Error("network")), "detail.reader.reserveError");
 });

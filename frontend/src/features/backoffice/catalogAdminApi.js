@@ -1,4 +1,5 @@
 import { apiRequest } from "../../core/apiClient.js";
+import { isAcademicThesisDocType } from "./lifecycleRules.js";
 
 export const MAX_DIGITAL_FILE_BYTES = 20 * 1024 * 1024;
 
@@ -56,6 +57,32 @@ export function validateDigitalFile(file, kind) {
   return "";
 }
 
+function buildTitleBody(payload) {
+  const isAcademic = isAcademicThesisDocType(payload.doc_type);
+  const body = {
+    call_number: payload.call_number.trim(),
+    doc_type: payload.doc_type,
+    title: payload.title.trim(),
+    authors: String(payload.authors || "")
+      .split(";")
+      .map((s) => s.trim())
+      .filter(Boolean),
+    publisher: payload.publisher?.trim() || undefined,
+    pub_year: payload.pub_year ? Number(payload.pub_year) : undefined,
+    isbn: payload.isbn?.trim() || undefined,
+    language: payload.language?.trim() || undefined,
+    summary: payload.summary?.trim() || undefined,
+  };
+  if (isAcademic) {
+    body.degree_level = payload.degree_level?.trim() || undefined;
+    body.education_system = payload.education_system?.trim() || undefined;
+    body.cohort = payload.cohort?.trim() || undefined;
+    body.survey_org = payload.survey_org?.trim() || undefined;
+    body.report_kind = payload.report_kind?.trim() || undefined;
+  }
+  return body;
+}
+
 export function fetchAdminTitles({ q = "", doc_type = "" } = {}, token, options) {
   const params = new URLSearchParams();
   if (q.trim()) params.set("q", q.trim());
@@ -64,22 +91,30 @@ export function fetchAdminTitles({ q = "", doc_type = "" } = {}, token, options)
   return apiRequest(`/api/v1/documents?${params.toString()}`, { token, ...options });
 }
 
+export function fetchAdminTitleDetail(titleId, token, options) {
+  return apiRequest(`/api/v1/documents/${encodeURIComponent(titleId)}`, { token, ...options });
+}
+
 export function createTitle(payload, token) {
   return apiRequest("/api/v1/catalog/titles", {
     method: "POST",
     token,
-    body: {
-      call_number: payload.call_number.trim(),
-      doc_type: payload.doc_type,
-      title: payload.title.trim(),
-      authors: payload.authors
-        .split(";")
-        .map((s) => s.trim())
-        .filter(Boolean),
-      publisher: payload.publisher?.trim() || undefined,
-      pub_year: payload.pub_year ? Number(payload.pub_year) : undefined,
-      isbn: payload.isbn?.trim() || undefined,
-    },
+    body: buildTitleBody(payload),
+  });
+}
+
+export function updateTitle(titleId, payload, token) {
+  return apiRequest(`/api/v1/catalog/titles/${encodeURIComponent(titleId)}`, {
+    method: "PATCH",
+    token,
+    body: buildTitleBody(payload),
+  });
+}
+
+export function deleteTitle(titleId, token) {
+  return apiRequest(`/api/v1/catalog/titles/${encodeURIComponent(titleId)}`, {
+    method: "DELETE",
+    token,
   });
 }
 
@@ -97,6 +132,18 @@ export function addBookCopies(titleId, payload, token) {
   });
 }
 
+export function updateCopyStatus(copyId, { status, shelf_id, reason }, token) {
+  return apiRequest(`/api/v1/catalog/copies/${encodeURIComponent(copyId)}`, {
+    method: "PATCH",
+    token,
+    body: {
+      status,
+      shelf_id: shelf_id || undefined,
+      reason: reason?.trim() || undefined,
+    },
+  });
+}
+
 export function uploadTitleFile(titleId, { file, kind, access_level }, token) {
   const formData = new FormData();
   formData.append("file", file);
@@ -107,6 +154,13 @@ export function uploadTitleFile(titleId, { file, kind, access_level }, token) {
     token,
     body: formData,
   });
+}
+
+export function deleteTitleFile(titleId, fileId, token) {
+  return apiRequest(
+    `/api/v1/catalog/titles/${encodeURIComponent(titleId)}/files/${encodeURIComponent(fileId)}`,
+    { method: "DELETE", token }
+  );
 }
 
 export function fetchTitleEdits(titleId, token, options) {

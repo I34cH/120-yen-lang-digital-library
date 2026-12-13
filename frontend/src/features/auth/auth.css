@@ -1,7 +1,8 @@
-/* CERN Auth pages (Login & Register) + ProtectedRoute guard */
+/* Modern Academic Auth pages (Login, Register, Change Password) & ProtectedRoute guard.
+   100% semantic tokens from src/styles.css — zero hardcoded hex values. */
 
 .auth-shell {
-  padding-block: clamp(36px, 5vw, 64px);
+  padding-block: clamp(32px, 5vw, 68px);
   background: var(--surface);
   min-height: calc(100vh - var(--header-h) - 220px);
 }
@@ -12,63 +13,137 @@
 }
 
 .auth-card {
-  width: min(440px, 100%);
-  padding: 28px 28px 24px;
+  width: min(468px, 100%);
+  padding: clamp(24px, 3.6vw, 34px);
   border: 1px solid var(--line-strong);
-  border-top: 2px solid var(--cern-orange);
-  border-radius: 0 0 var(--radius) var(--radius);
+  border-radius: var(--radius-lg);
   background: var(--paper);
+  box-shadow: var(--shadow-md);
   display: grid;
-  gap: 18px;
+  gap: 20px;
 }
 
 .auth-card__head {
   display: grid;
-  gap: 6px;
+  gap: 8px;
 }
 
 .auth-card__head h1 {
-  font-size: 22px;
+  font-family: var(--font-display);
+  font-size: clamp(1.5rem, 2.4vw, 1.8rem);
+  font-weight: 600;
+  line-height: 1.22;
+  color: var(--ink);
 }
 
 .auth-card__head p {
-  font-size: 14px;
+  font-size: 0.925rem;
+  line-height: 1.55;
   color: var(--text-soft);
 }
 
 .auth-form {
   display: grid;
-  gap: 14px;
+  gap: 16px;
 }
 
 .form-field {
   display: grid;
-  gap: 5px;
+  gap: 6px;
 }
 
 .form-field label {
-  font-size: 13.5px;
-  font-weight: 700;
+  font-size: 0.85rem;
+  font-weight: 600;
   color: var(--ink);
 }
 
-.form-field input {
+.form-field input,
+.form-field select,
+.form-field textarea {
   width: 100%;
-  min-height: 40px;
-  padding: 0 12px;
+  min-height: 44px;
+  padding: 0 13px;
   border: 1px solid var(--line-strong);
   border-radius: var(--radius);
   background: var(--paper);
   color: var(--ink);
-  font: 14.5px var(--font);
+  font: 0.94rem var(--font);
+  transition:
+    border-color var(--duration-fast) ease,
+    box-shadow var(--duration-fast) ease;
 }
 
-.form-field input[aria-invalid="true"] {
+.form-field textarea {
+  min-height: 88px;
+  padding: 10px 13px;
+  resize: vertical;
+}
+
+.form-field input::placeholder,
+.form-field textarea::placeholder {
+  color: var(--muted);
+}
+
+.form-field input:focus,
+.form-field select:focus,
+.form-field textarea:focus {
+  border-color: var(--accent);
+  box-shadow: var(--focus-ring);
+  outline: none;
+}
+
+.form-field input[aria-invalid="true"],
+.form-field select[aria-invalid="true"],
+.form-field textarea[aria-invalid="true"] {
   border-color: var(--error-title);
 }
 
+.form-field__password {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.form-field__password input {
+  padding-right: 46px;
+}
+
+.form-field__toggle {
+  position: absolute;
+  right: 4px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+  transition:
+    background-color var(--duration-fast) ease,
+    color var(--duration-fast) ease;
+}
+
+.form-field__toggle:hover {
+  background: var(--surface);
+  color: var(--ink);
+}
+
+.form-field__toggle svg {
+  width: 18px;
+  height: 18px;
+}
+
+.form-field__hint {
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+
 .form-field__error {
-  font-size: 12.5px;
+  font-size: 0.8125rem;
   font-weight: 600;
   color: var(--error-title);
 }
@@ -78,29 +153,65 @@
   margin-top: 4px;
 }
 
+/* Full-border semantic callout banners (no thick left strip) */
 .form-alert {
   display: grid;
-  gap: 4px;
-  padding: 12px 14px;
-  border: 1px solid var(--line-strong);
-  border-left: 3px solid var(--cern-steel);
+  grid-template-columns: 20px minmax(0, 1fr);
+  gap: 10px;
+  align-items: start;
+  padding: 13px 15px;
+  border: 1px solid var(--accent-line);
   border-radius: var(--radius);
-  background: var(--cern-steel-soft);
-  font-size: 13.5px;
+  background: var(--accent-soft);
+  font-size: 0.875rem;
+  line-height: 1.5;
   color: var(--ink);
+}
+
+.form-alert--plain {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.form-alert__icon {
+  width: 18px;
+  height: 18px;
+  margin-top: 2px;
+  flex-shrink: 0;
+  color: var(--accent);
+}
+
+.form-alert__body {
+  display: grid;
+  gap: 3px;
 }
 
 .form-alert--error {
   border-color: var(--error-border);
-  border-left-color: var(--error-title);
   background: var(--error-bg);
   color: var(--error-title);
 }
 
+.form-alert--error .form-alert__icon {
+  color: var(--error-title);
+}
+
+.form-alert--warning {
+  border-color: var(--badge-out-border);
+  background: var(--badge-out-bg);
+  color: var(--badge-out-fg);
+}
+
+.form-alert--warning .form-alert__icon {
+  color: var(--badge-out-fg);
+}
+
 .form-alert--success {
   border-color: var(--badge-available-border);
-  border-left-color: var(--badge-available-fg);
   background: var(--badge-available-bg);
+  color: var(--badge-available-fg);
+}
+
+.form-alert--success .form-alert__icon {
   color: var(--badge-available-fg);
 }
 
@@ -109,28 +220,45 @@
   gap: 14px;
 }
 
+.auth-success__actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
 .auth-card__note {
-  padding-top: 12px;
+  padding-top: 14px;
   border-top: 1px solid var(--line);
-  font-size: 13px;
+  font-size: 0.84rem;
+  line-height: 1.55;
   color: var(--muted);
 }
 
 .auth-card__switch {
-  font-size: 14px;
+  font-size: 0.9rem;
   color: var(--text-soft);
 }
 
 .auth-card__switch a {
-  font-weight: 700;
+  font-weight: 600;
 }
 
 .auth-guard {
-  padding-block: 44px;
+  padding-block: 48px;
   display: grid;
-  gap: 16px;
+  gap: 18px;
 }
 
 .auth-guard__back {
   margin: 0;
+}
+
+@media (max-width: 480px) {
+  .auth-card {
+    padding: 22px 18px;
+  }
+
+  .auth-success__actions {
+    grid-template-columns: 1fr;
+  }
 }

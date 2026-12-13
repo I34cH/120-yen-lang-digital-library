@@ -1,4 +1,6 @@
+import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router";
+import { useAuth } from "../../core/auth/AuthContext.jsx";
 import { useLanguage } from "../../core/i18n/LanguageContext.jsx";
 import { DOC_TYPES } from "../catalog/docTypes.js";
 import "./site.css";
@@ -17,8 +19,8 @@ function QuickIcon({ name }) {
   if (name === "clock") {
     return (
       <svg viewBox="0 0 20 20" fill="none" aria-hidden="true">
-        <circle cx="10" cy="10" r="6.75" stroke="currentColor" strokeWidth="1.75" />
-        <path d="M10 6.25V10l2.5 1.75" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" />
+        <circle cx="10" cy="10" r="6.75" stroke="currentColor" strokeWidth="1.65" />
+        <path d="M10 6.25V10l2.5 1.75" stroke="currentColor" strokeWidth="1.65" strokeLinecap="round" />
       </svg>
     );
   }
@@ -28,7 +30,7 @@ function QuickIcon({ name }) {
         <path
           d="m10 3.4 1.95 4.05 4.45.62-3.22 3.12.77 4.41L10 13.5l-3.95 2.1.77-4.41L3.6 8.07l4.45-.62L10 3.4Z"
           stroke="currentColor"
-          strokeWidth="1.65"
+          strokeWidth="1.6"
           strokeLinejoin="round"
         />
       </svg>
@@ -37,8 +39,8 @@ function QuickIcon({ name }) {
   if (name === "check") {
     return (
       <svg viewBox="0 0 20 20" fill="none" aria-hidden="true">
-        <circle cx="10" cy="10" r="6.75" stroke="currentColor" strokeWidth="1.75" />
-        <path d="m7.2 10.1 1.9 1.9 3.8-3.9" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" />
+        <circle cx="10" cy="10" r="6.75" stroke="currentColor" strokeWidth="1.65" />
+        <path d="m7.2 10.1 1.9 1.9 3.8-3.9" stroke="currentColor" strokeWidth="1.65" strokeLinecap="round" />
       </svg>
     );
   }
@@ -47,16 +49,114 @@ function QuickIcon({ name }) {
       <path
         d="M4.25 4.5h5.25a2 2 0 0 1 2 2v9.25a1.5 1.5 0 0 0-1.5-1.5H4.25V4.5Zm11.5 0H10.5a2 2 0 0 0-2 2v9.25a1.5 1.5 0 0 1 1.5-1.5h5.75V4.5Z"
         stroke="currentColor"
-        strokeWidth="1.65"
+        strokeWidth="1.6"
         strokeLinejoin="round"
       />
     </svg>
   );
 }
 
+// Meaningful line-art academic symbols for each official doc_type.
+function DocTypeIcon({ type }) {
+  if (type === "book") {
+    return (
+      <svg className="collection-icon" viewBox="0 0 28 28" fill="none" aria-hidden="true">
+        <path
+          d="M4.5 6.5h7.2c1.27 0 2.3 1.03 2.3 2.3v13.2a2.6 2.6 0 0 0-2.6-2.2H4.5V6.5Zm19 0h-7.2c-1.27 0-2.3 1.03-2.3 2.3v13.2a2.6 2.6 0 0 1 2.6-2.2h6.9V6.5Z"
+          stroke="currentColor"
+          strokeWidth="1.6"
+          strokeLinejoin="round"
+        />
+        <path d="M18.2 6.5v5.4l1.6-1.2 1.6 1.2V6.5" stroke="var(--accent-warm)" strokeWidth="1.6" strokeLinejoin="round" />
+      </svg>
+    );
+  }
+  if (type === "dissertation") {
+    return (
+      <svg className="collection-icon" viewBox="0 0 28 28" fill="none" aria-hidden="true">
+        <path d="M3.5 11.2 14 6l10.5 5.2L14 16.4 3.5 11.2Z" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round" />
+        <path d="M8 13.7v5.5c0 1.4 2.7 2.8 6 2.8s6-1.4 6-2.8v-5.5" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
+        <path d="M23 12v6.2" stroke="var(--accent-warm)" strokeWidth="1.7" strokeLinecap="round" />
+        <circle cx="23" cy="19.8" r="1.4" fill="var(--accent-warm)" />
+      </svg>
+    );
+  }
+  if (type === "thesis") {
+    return (
+      <svg className="collection-icon" viewBox="0 0 28 28" fill="none" aria-hidden="true">
+        <rect x="6" y="4.5" width="16" height="19" rx="2" stroke="currentColor" strokeWidth="1.6" />
+        <path d="M9.5 4.5v19" stroke="var(--accent-warm)" strokeWidth="1.6" />
+        <path d="M12.5 10h6.5M12.5 13.8h6.5M12.5 17.6h4.2" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+      </svg>
+    );
+  }
+  if (type === "graduation_thesis") {
+    return (
+      <svg className="collection-icon" viewBox="0 0 28 28" fill="none" aria-hidden="true">
+        <path
+          d="M7 4.5h9.5L21 9v14.5H7V4.5Z"
+          stroke="currentColor"
+          strokeWidth="1.6"
+          strokeLinejoin="round"
+        />
+        <path d="M16.5 4.5V9H21" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round" />
+        <path d="M10.5 13h7M10.5 16.5h4.5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+        <circle cx="17.5" cy="19.5" r="2.2" stroke="var(--accent-warm)" strokeWidth="1.5" />
+      </svg>
+    );
+  }
+  if (type === "proceedings") {
+    return (
+      <svg className="collection-icon" viewBox="0 0 28 28" fill="none" aria-hidden="true">
+        <rect x="4.5" y="6" width="14" height="17" rx="1.6" stroke="currentColor" strokeWidth="1.6" />
+        <path d="M18.5 9h3.5a1.5 1.5 0 0 1 1.5 1.5V22a1.5 1.5 0 0 1-1.5 1.5h-3.5" stroke="var(--accent-warm)" strokeWidth="1.6" />
+        <path d="M8 11h7M8 14.5h7M8 18h4.5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+      </svg>
+    );
+  }
+  return (
+    <svg className="collection-icon" viewBox="0 0 28 28" fill="none" aria-hidden="true">
+      <rect x="5.5" y="4.5" width="17" height="19" rx="2" stroke="currentColor" strokeWidth="1.6" />
+      <path d="M9.5 18.5v-4.5M14 18.5v-8M18.5 18.5v-6" stroke="var(--accent-warm)" strokeWidth="1.8" strokeLinecap="round" />
+      <path d="M9 8.5h10" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
+    </svg>
+  );
+}
+
+function ArrowRightIcon() {
+  return (
+    <svg viewBox="0 0 20 20" fill="none" aria-hidden="true">
+      <path
+        d="M4.5 10h11m0 0-4.25-4.25M15.5 10l-4.25 4.25"
+        stroke="currentColor"
+        strokeWidth="1.75"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
+}
+
+function useIsNarrow(breakpoint = 640) {
+  const [narrow, setNarrow] = useState(() =>
+    typeof window !== "undefined" && window.matchMedia(`(max-width: ${breakpoint}px)`).matches
+  );
+  useEffect(() => {
+    if (typeof window === "undefined") return undefined;
+    const mq = window.matchMedia(`(max-width: ${breakpoint}px)`);
+    const onChange = (event) => setNarrow(event.matches);
+    setNarrow(mq.matches);
+    mq.addEventListener("change", onChange);
+    return () => mq.removeEventListener("change", onChange);
+  }, [breakpoint]);
+  return narrow;
+}
+
 export default function HomePage() {
   const { t } = useLanguage();
+  const { isAuthenticated } = useAuth();
   const navigate = useNavigate();
+  const isNarrow = useIsNarrow(640);
 
   function handleSearch(event) {
     event.preventDefault();
@@ -66,46 +166,51 @@ export default function HomePage() {
 
   return (
     <>
-      {/* 1. CERN Frontsite Headline (Headline.js + Slogan.js + HomeButtons) */}
-      <section className="fs-headline">
-        <div className="fs-headline__media" aria-hidden="true">
+      {/* 1. Full-Bleed Architectural Hero with Directional Scrim */}
+      <section className="hero">
+        <div className="hero__media">
           <img
             src="/media/hero-1920.webp"
             srcSet="/media/hero-640.webp 640w, /media/hero-960.webp 960w, /media/hero-1920.webp 1920w"
-            sizes="100vw"
+            sizes="(max-width: 960px) 160vw, 100vw"
             width="1920"
             height="1280"
-            alt=""
+            alt={t("media.hero.alt")}
             fetchpriority="high"
           />
         </div>
-        <div className="fs-headline__scrim" aria-hidden="true" />
+        <div className="hero__scrim" aria-hidden="true" />
 
-        <div className="wrap fs-headline__inner">
-          <div className="fs-headline__header">
-            <h1 className="fs-headline__title">{t("home.hero.title")}</h1>
-            <p className="fs-headline__sub">{t("home.hero.lead")}</p>
-          </div>
+        <div className="wrap hero__inner">
+          <div className="hero__content">
+            <h1 className="hero__title">{t("home.hero.title")}</h1>
+            <p className="hero__lead">{t("home.hero.lead")}</p>
 
-          <form className="cern-search-bar cern-search-bar--hero" role="search" onSubmit={handleSearch}>
-            <label className="visually-hidden" htmlFor="home-q">
-              {t("home.search.label")}
-            </label>
-            <input id="home-q" name="q" type="search" placeholder={t("home.search.placeholder")} />
-            <button type="submit" className="cern-search-bar__btn">
-              <svg viewBox="0 0 20 20" fill="none" aria-hidden="true">
-                <circle cx="9" cy="9" r="5.5" stroke="currentColor" strokeWidth="1.9" />
-                <path d="m13.2 13.2 3.5 3.5" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" />
-              </svg>
-              <span>{t("home.search.submit")}</span>
-            </button>
-          </form>
+            <search>
+              <form className="search-bar search-bar--hero" action="/tra-cuu" method="GET" onSubmit={handleSearch}>
+                <label className="visually-hidden" htmlFor="home-q">
+                  {t("home.search.label")}
+                </label>
+                <svg className="search-bar__icon" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+                  <circle cx="9" cy="9" r="5.5" stroke="currentColor" strokeWidth="1.8" />
+                  <path d="m13.2 13.2 3.5 3.5" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
+                </svg>
+                <input
+                  id="home-q"
+                  name="q"
+                  type="search"
+                  autoComplete="off"
+                  placeholder={isNarrow ? t("home.search.placeholderShort") : t("home.search.placeholder")}
+                />
+                <button type="submit" className="search-bar__btn">
+                  {t("home.search.submit")}
+                </button>
+              </form>
+            </search>
 
-          <div className="fs-headline__extra">
-            <div className="fs-headline__divider" aria-hidden="true" />
-            <div className="fs-headline__quick">
+            <div className="hero__quick" aria-label={t("home.types.title")}>
               {QUICK_LINKS.map((item) => (
-                <Link key={item.key} className="btn btn--primary fs-quick-btn" to={item.to}>
+                <Link key={item.key} className="hero__pill" to={item.to}>
                   <QuickIcon name={item.icon} />
                   <span>{t(item.key)}</span>
                 </Link>
@@ -115,32 +220,29 @@ export default function HomePage() {
         </div>
       </section>
 
-      {/* 2. CERN Dot-Grid Literature Shelf (6 official doc_type categories, zero mock records) */}
-      <section className="section fs-dot-section" id="collections">
+      {/* 2. Browse by Material Type (editorial directory with custom domain icons) */}
+      <section className="section" id="collections">
         <div className="wrap">
-          <div className="section__head section__head--center">
-            <h2 className="cern-section-title cern-section-title--center">{t("home.types.title")}</h2>
+          <div className="section__head">
+            <h2 className="section-title">{t("home.types.title")}</h2>
             <p>{t("home.types.lead")}</p>
           </div>
 
-          <ul className="fs-book-shelf">
-            {DOC_TYPES.map((type, idx) => (
+          <ul className="collection-directory">
+            {DOC_TYPES.map((type) => (
               <li key={type}>
-                <Link className="fs-shelf-card" to={`/tra-cuu?doc_type=${type}`}>
-                  <div className={`fs-shelf-cover doc-cover--${type}`} aria-hidden="true">
-                    <span className="fs-shelf-cover__spine" />
-                    <div className="fs-shelf-cover__body">
-                      <span className="fs-shelf-cover__code tabular">0{idx + 1}</span>
-                      <span className="fs-shelf-cover__lines">
-                        <span />
-                        <span />
+                <Link className="collection-item" to={`/tra-cuu?doc_type=${type}`}>
+                  <span className="collection-item__icon" aria-hidden="true">
+                    <DocTypeIcon type={type} />
+                  </span>
+                  <div className="collection-item__copy">
+                    <div className="collection-item__head">
+                      <h3 className="collection-item__title">{t(`docType.${type}`)}</h3>
+                      <span className="collection-item__arrow" aria-hidden="true">
+                        <ArrowRightIcon />
                       </span>
-                      <span className="fs-shelf-cover__tag">{t(`docType.${type}`)}</span>
                     </div>
-                  </div>
-                  <div className="fs-shelf-card__body">
-                    <h3 className="fs-shelf-card__title">{t(`docType.${type}`)}</h3>
-                    <p className="fs-shelf-card__desc">{t(`docTypeDesc.${type}`)}</p>
+                    <p className="collection-item__desc">{t(`docTypeDesc.${type}`)}</p>
                   </div>
                 </Link>
               </li>
@@ -149,28 +251,56 @@ export default function HomePage() {
         </div>
       </section>
 
-      {/* 3. Highlighted #ebedf1 Section + CERN Steel-Blue Info Cards (@fsSecondaryColor: #6899d0) */}
+      {/* 3. Circulation & Digital Services (Warm Parchment Band) */}
       <section className="section section--mist">
         <div className="wrap">
-          <div className="section__head section__head--center">
-            <h2 className="cern-section-title cern-section-title--center">{t("home.services.title")}</h2>
+          <div className="section__head">
+            <h2 className="section-title">{t("home.services.title")}</h2>
           </div>
 
-          <div className="cern-info-cards">
-            <article className="cern-info-card cern-info-card--steel">
-              <h3>{t("home.services.borrow.title")}</h3>
-              <p>{t("home.services.borrow.body")}</p>
-              <Link className="btn btn--ghost-light" to="/dich-vu#borrow">
-                {t("home.services.more")}
-              </Link>
+          <div className="service-features">
+            <article className="service-feature">
+              <div className="service-feature__media">
+                <img
+                  src="/media/study.webp"
+                  srcSet="/media/study-640.webp 640w, /media/study.webp 1200w"
+                  sizes="(max-width: 960px) 100vw, 560px"
+                  width="1200"
+                  height="800"
+                  alt={t("media.study.alt")}
+                  loading="lazy"
+                />
+              </div>
+              <div className="service-feature__body">
+                <h3>{t("home.services.borrow.title")}</h3>
+                <p>{t("home.services.borrow.body")}</p>
+                <Link className="inline-link" to="/dich-vu#borrow">
+                  <span>{t("home.services.more")}</span>
+                  <ArrowRightIcon />
+                </Link>
+              </div>
             </article>
 
-            <article className="cern-info-card cern-info-card--steel">
-              <h3>{t("home.services.digital.title")}</h3>
-              <p>{t("home.services.digital.body")}</p>
-              <Link className="btn btn--ghost-light" to="/dich-vu#digital">
-                {t("home.services.more")}
-              </Link>
+            <article className="service-feature">
+              <div className="service-feature__media">
+                <img
+                  src="/media/collection.webp"
+                  srcSet="/media/collection-640.webp 640w, /media/collection.webp 1200w"
+                  sizes="(max-width: 960px) 100vw, 560px"
+                  width="1200"
+                  height="800"
+                  alt={t("media.collection.alt")}
+                  loading="lazy"
+                />
+              </div>
+              <div className="service-feature__body">
+                <h3>{t("home.services.digital.title")}</h3>
+                <p>{t("home.services.digital.body")}</p>
+                <Link className="inline-link" to="/dich-vu#digital">
+                  <span>{t("home.services.more")}</span>
+                  <ArrowRightIcon />
+                </Link>
+              </div>
             </article>
           </div>
 
@@ -185,35 +315,54 @@ export default function HomePage() {
         </div>
       </section>
 
-      {/* 4. Three-Step Circulation Workflow + CERN Info Callout Banner */}
+      {/* 4. Three-Step Circulation Workflow & Faculty Archive Split */}
       <section className="section">
         <div className="wrap">
-          <div className="section__head section__head--center">
-            <h2 className="cern-section-title cern-section-title--center">{t("home.steps.title")}</h2>
+          <div className="section__head">
+            <h2 className="section-title">{t("home.steps.title")}</h2>
           </div>
 
-          <ol className="cern-steps">
+          <ol className="steps-grid">
             {STEPS.map((step) => (
-              <li key={step} className="cern-steps__card">
-                <span className="cern-steps__no tabular">0{step}</span>
+              <li key={step} className="steps-grid__item">
+                <span className="steps-grid__no tabular" aria-hidden="true">
+                  0{step}
+                </span>
                 <h3>{t(`home.steps.${step}.title`)}</h3>
                 <p>{t(`home.steps.${step}.body`)}</p>
+                {step === "1" && !isAuthenticated && (
+                  <Link className="inline-link" to="/dang-ky">
+                    <span>{t("home.steps.registerLink")}</span>
+                    <ArrowRightIcon />
+                  </Link>
+                )}
               </li>
             ))}
           </ol>
 
-          <div className="cern-callout">
-            <div className="cern-callout__body">
-              <h3>{t("home.about.title")}</h3>
+          <div className="about-feature">
+            <div className="about-feature__body">
+              <h3 className="about-feature__title">{t("home.about.title")}</h3>
               <p>{t("home.about.body")}</p>
+              <div className="about-feature__actions">
+                <Link className="btn btn--primary" to="/tra-cuu">
+                  {t("home.cta.search")}
+                </Link>
+                <Link className="btn" to="/gioi-thieu">
+                  {t("home.about.link")}
+                </Link>
+              </div>
             </div>
-            <div className="cern-callout__actions">
-              <Link className="btn btn--primary" to="/tra-cuu">
-                {t("home.cta.search")}
-              </Link>
-              <Link className="btn" to="/gioi-thieu">
-                {t("home.about.link")}
-              </Link>
+            <div className="about-feature__media">
+              <img
+                src="/media/about.webp"
+                srcSet="/media/about-640.webp 640w, /media/about.webp 1200w"
+                sizes="(max-width: 960px) 100vw, 560px"
+                width="1200"
+                height="800"
+                alt={t("media.about.alt")}
+                loading="lazy"
+              />
             </div>
           </div>
         </div>

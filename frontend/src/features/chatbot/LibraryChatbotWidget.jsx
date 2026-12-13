@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router";
 import { useAuth } from "../../core/auth/AuthContext.jsx";
 import { useLanguage } from "../../core/i18n/LanguageContext.jsx";
-import { MAX_CHAT_LENGTH, sendChatMessage, validateChatQuestion } from "./chatbotApi.js";
+import { MAX_CHAT_LENGTH, prepareChatRetry, sendChatMessage, validateChatQuestion } from "./chatbotApi.js";
 import "./chatbot.css";
 
 const QUICK_PROMPT_KEYS = ["chat.prompt.hours", "chat.prompt.search", "chat.prompt.renew"];
@@ -45,7 +45,8 @@ function SendArrowIcon() {
   );
 }
 
-// Compact circular FAB (expands label on hover) + full-height Copilot-style right side drawer.
+// Non-modal floating assistant panel (<dialog popover="manual">, modern-web-guidance Rule 2):
+// Anchored bottom-right above the trigger button on desktop and as a bottom sheet on mobile, never covering the header.
 export default function LibraryChatbotWidget() {
   const { t, lang } = useLanguage();
   const { token } = useAuth();
@@ -57,17 +58,47 @@ export default function LibraryChatbotWidget() {
   const [sending, setSending] = useState(false);
   const [failedQuestion, setFailedQuestion] = useState("");
 
+  const panelRef = useRef(null);
+  const fabRef = useRef(null);
   const logRef = useRef(null);
   const inputRef = useRef(null);
 
+  function closePanel() {
+    setOpen(false);
+    window.requestAnimationFrame(() => fabRef.current?.focus());
+  }
+
   useEffect(() => {
-    if (!open) return undefined;
-    inputRef.current?.focus();
-    const onKeyDown = (event) => {
-      if (event.key === "Escape") setOpen(false);
-    };
-    window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
+    const el = panelRef.current;
+    if (!el) return undefined;
+
+    if (open) {
+      if (typeof el.showPopover === "function") {
+        try {
+          if (!el.matches(":popover-open")) el.showPopover();
+        } catch {
+          // Graceful fallback handled by .is-open class
+        }
+      }
+      inputRef.current?.focus();
+      const onKeyDown = (event) => {
+        if (event.key === "Escape") {
+          event.preventDefault();
+          closePanel();
+        }
+      };
+      window.addEventListener("keydown", onKeyDown);
+      return () => window.removeEventListener("keydown", onKeyDown);
+    }
+
+    if (typeof el.hidePopover === "function") {
+      try {
+        if (el.matches(":popover-open")) el.hidePopover();
+      } catch {
+        // Ignore if already closed
+      }
+    }
+    return undefined;
   }, [open]);
 
   useEffect(() => {
@@ -76,7 +107,7 @@ export default function LibraryChatbotWidget() {
     }
   }, [messages, sending, open]);
 
-  async function submitQuestion(rawText) {
+  async function submitQuestion(rawText, { isRetry = false } = {}) {
     if (sending) return;
     const errKey = validateChatQuestion(rawText);
     if (errKey) {
@@ -85,24 +116,32 @@ export default function LibraryChatbotWidget() {
     }
 
     const clean = rawText.trim();
-    const historyBefore = messages;
     setInputError("");
     setFailedQuestion("");
-    setDraft("");
-    setMessages((prev) => [...prev, { id: `u-${Date.now()}`, role: "user", text: clean }]);
-    setSending(true);
 
+    let historyBefore;
+    if (isRetry) {
+      const prepared = prepareChatRetry(messages);
+      historyBefore = prepared.historyBefore;
+      setMessages(prepared.nextMessages);
+    } else {
+      historyBefore = messages;
+      setDraft("");
+      setMessages((prev) => [...prev, { id: `u-${Date.now()}`, role: "user", text: clean }]);
+    }
+
+    setSending(true);
     try {
       const reply = await sendChatMessage({ question: clean, history: historyBefore, lang }, token);
       setMessages((prev) => [
         ...prev,
         { id: `a-${Date.now()}`, role: "assistant", text: reply.answer, sources: reply.sources },
       ]);
-    } catch (error) {
+    } catch {
       setFailedQuestion(clean);
       setMessages((prev) => [
         ...prev,
-        { id: `e-${Date.now()}`, role: "error", text: error.message || t("chat.err.network") },
+        { id: `e-${Date.now()}`, role: "error", text: t("chat.err.network") },
       ]);
     } finally {
       setSending(false);
@@ -114,148 +153,180 @@ export default function LibraryChatbotWidget() {
     submitQuestion(draft);
   }
 
-  if (!open) {
-    return (
+  return (
+    <>
       <button
+        ref={fabRef}
         type="button"
-        className="chat-fab"
-        aria-label={t("chat.open")}
-        onClick={() => setOpen(true)}
+        className={open ? "chat-fab is-active" : "chat-fab"}
+        aria-expanded={open}
+        aria-controls="library-assistant-panel"
+        aria-label={open ? t("chat.close") : t("chat.open")}
+        title={open ? t("chat.close") : t("chat.open")}
+        onClick={() => (open ? closePanel() : setOpen(true))}
       >
         <span className="chat-fab__icon" aria-hidden="true">
           <AssistantEmblem />
         </span>
-        <span className="chat-fab__label">{t("chat.title")}</span>
+        <span className="chat-fab__label">{t("chat.fabLabel")}</span>
       </button>
-    );
-  }
 
-  return (
-    <aside className="chat-drawer" aria-label={t("chat.title")}>
-      <header className="chat-drawer__head">
-        <div className="chat-drawer__brand">
-          <span className="chat-drawer__badge" aria-hidden="true">
-            <AssistantEmblem />
-          </span>
-          <div>
-            <h2 className="chat-drawer__title">{t("chat.title")}</h2>
-            <p className="chat-drawer__sub">{t("chat.subtitle")}</p>
-          </div>
-        </div>
-        <div className="chat-drawer__head-actions">
-          {messages.length > 0 && (
-            <button
-              type="button"
-              className="chat-icon-btn"
-              disabled={sending}
-              onClick={() => {
-                setMessages([]);
-                setFailedQuestion("");
-              }}
-            >
-              {t("chat.clear")}
-            </button>
-          )}
-          <button
-            type="button"
-            className="chat-icon-btn chat-icon-btn--close"
-            aria-label={t("chat.close")}
-            onClick={() => setOpen(false)}
-          >
-            ×
-          </button>
-        </div>
-      </header>
-
-      <div ref={logRef} className="chat-drawer__log" role="log" aria-live="polite">
-        {messages.length === 0 && (
-          <div className="chat-welcome">
-            <p>{t("chat.welcome")}</p>
-            <div className="chat-prompts">
-              {QUICK_PROMPT_KEYS.map((key) => (
-                <button
-                  key={key}
-                  type="button"
-                  className="chat-prompt-btn"
-                  disabled={sending}
-                  onClick={() => submitQuestion(t(key))}
-                >
-                  <span>{t(key)}</span>
-                  <span className="chat-prompt-btn__arrow" aria-hidden="true">→</span>
-                </button>
-              ))}
+      <dialog
+        ref={panelRef}
+        id="library-assistant-panel"
+        popover="manual"
+        className={open ? "chat-panel is-open" : "chat-panel"}
+        aria-labelledby="chat-panel-title"
+      >
+        <header className="chat-panel__head">
+          <div className="chat-panel__brand">
+            <span className="chat-panel__badge" aria-hidden="true">
+              <AssistantEmblem />
+            </span>
+            <div>
+              <h2 id="chat-panel-title" className="chat-panel__title">
+                {t("chat.title")}
+              </h2>
+              <p className="chat-panel__sub">{t("chat.subtitle")}</p>
             </div>
           </div>
-        )}
-
-        {messages.map((msg) => (
-          <div key={msg.id} className={`chat-msg chat-msg--${msg.role}`}>
-            {msg.role === "error" && <strong>{t("chat.err.title")}</strong>}
-            <div>{msg.text}</div>
-            {Array.isArray(msg.sources) && msg.sources.length > 0 && (
-              <div className="chat-sources">
-                <span className="chat-sources__label">{t("chat.sources")}</span>
-                {msg.sources.map((src, idx) =>
-                  src.id ? (
-                    <Link
-                      key={`${msg.id}-s-${idx}`}
-                      to={`/tai-lieu/${src.id}`}
-                      className="chat-source-link"
-                    >
-                      <span>{src.title}</span>
-                      {src.call_number && <span className="chat-source-code">{src.call_number}</span>}
-                    </Link>
-                  ) : (
-                    <span key={`${msg.id}-s-${idx}`} className="chat-source-link">
-                      {src.title}
-                    </span>
-                  )
-                )}
-              </div>
+          <div className="chat-panel__head-actions">
+            {messages.length > 0 && (
+              <button
+                type="button"
+                className="chat-icon-btn"
+                disabled={sending}
+                onClick={() => {
+                  setMessages([]);
+                  setFailedQuestion("");
+                }}
+              >
+                {t("chat.clear")}
+              </button>
             )}
+            <button
+              type="button"
+              className="chat-icon-btn chat-icon-btn--close"
+              aria-label={t("chat.close")}
+              onClick={closePanel}
+            >
+              ×
+            </button>
           </div>
-        ))}
+        </header>
 
-        {sending && <div className="chat-msg chat-msg--assistant">{t("chat.thinking")}</div>}
+        <div ref={logRef} className="chat-panel__log" role="log" aria-live="polite">
+          {messages.length === 0 && (
+            <div className="chat-welcome">
+              <p>{t("chat.welcome")}</p>
+              <div className="chat-prompts">
+                {QUICK_PROMPT_KEYS.map((key) => (
+                  <button
+                    key={key}
+                    type="button"
+                    className="chat-prompt-btn"
+                    disabled={sending}
+                    onClick={() => submitQuestion(t(key))}
+                  >
+                    <span>{t(key)}</span>
+                    <span className="chat-prompt-btn__arrow" aria-hidden="true">
+                      →
+                    </span>
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
 
-        {failedQuestion && !sending && (
-          <button type="button" className="btn" onClick={() => submitQuestion(failedQuestion)}>
-            {t("chat.retry")}
-          </button>
-        )}
-      </div>
+          {messages.map((msg) => (
+            <div key={msg.id} className={`chat-msg chat-msg--${msg.role}`}>
+              {msg.role === "error" && <strong>{t("chat.err.title")}</strong>}
+              <div>{msg.text}</div>
+              {msg.role === "error" && (
+                <div className="chat-err-actions">
+                  <Link to="/tra-cuu" className="chat-err-link" onClick={closePanel}>
+                    {t("chat.err.searchLink")}
+                  </Link>
+                </div>
+              )}
+              {Array.isArray(msg.sources) && msg.sources.length > 0 && (
+                <div className="chat-sources">
+                  <span className="chat-sources__label">{t("chat.sources")}</span>
+                  {msg.sources.map((src, idx) =>
+                    src.id ? (
+                      <Link
+                        key={`${msg.id}-s-${idx}`}
+                        to={`/tai-lieu/${src.id}`}
+                        className="chat-source-link"
+                        onClick={closePanel}
+                      >
+                        <span>{src.title}</span>
+                        {src.call_number && <span className="chat-source-code">{src.call_number}</span>}
+                      </Link>
+                    ) : (
+                      <span key={`${msg.id}-s-${idx}`} className="chat-source-link">
+                        {src.title}
+                      </span>
+                    )
+                  )}
+                </div>
+              )}
+            </div>
+          ))}
 
-      <form className="chat-drawer__form" onSubmit={handleFormSubmit} noValidate>
-        <div className="chat-composer">
-          <input
-            ref={inputRef}
-            type="text"
-            className="chat-composer__input"
-            maxLength={MAX_CHAT_LENGTH}
-            placeholder={t("chat.placeholder")}
-            value={draft}
-            disabled={sending}
-            onChange={(e) => {
-              setDraft(e.target.value);
-              if (inputError) setInputError("");
-            }}
-          />
-          <button
-            type="submit"
-            className="chat-composer__send"
-            disabled={sending || !draft.trim()}
-            aria-label={t("chat.send")}
-          >
-            <SendArrowIcon />
-          </button>
+          {sending && <div className="chat-msg chat-msg--assistant">{t("chat.thinking")}</div>}
+
+          {failedQuestion && !sending && (
+            <button
+              type="button"
+              className="btn chat-retry-btn"
+              onClick={() => submitQuestion(failedQuestion, { isRetry: true })}
+            >
+              {t("chat.retry")}
+            </button>
+          )}
         </div>
-        <div className="chat-drawer__meta">
-          <span className="chat-drawer__err">{inputError}</span>
-          <span>
-            {draft.length}/{MAX_CHAT_LENGTH}
-          </span>
-        </div>
-      </form>
-    </aside>
+
+        <form className="chat-panel__form" onSubmit={handleFormSubmit} noValidate>
+          <div className="chat-composer">
+            <label className="visually-hidden" htmlFor="chat-input">
+              {t("chat.placeholder")}
+            </label>
+            <input
+              ref={inputRef}
+              id="chat-input"
+              name="question"
+              type="text"
+              autoComplete="off"
+              className="chat-composer__input"
+              maxLength={MAX_CHAT_LENGTH}
+              placeholder={t("chat.placeholder")}
+              value={draft}
+              disabled={sending}
+              onChange={(e) => {
+                setDraft(e.target.value);
+                if (inputError) setInputError("");
+              }}
+            />
+            <button
+              type="submit"
+              className="chat-composer__send"
+              disabled={sending || !draft.trim()}
+              aria-label={t("chat.send")}
+            >
+              <SendArrowIcon />
+            </button>
+          </div>
+          <div className="chat-panel__meta">
+            <span className="chat-panel__err" role="alert">
+              {inputError}
+            </span>
+            <span>
+              {draft.length}/{MAX_CHAT_LENGTH}
+            </span>
+          </div>
+        </form>
+      </dialog>
+    </>
   );
 }

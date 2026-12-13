@@ -16,13 +16,14 @@ export default function AboutPage() {
         lead={t("about.lead")}
         image="/media/about.webp"
         imageSrcSet="/media/about-640.webp 640w, /media/about.webp 1200w"
+        imageAlt={t("media.about.alt")}
         imageWidth={1200}
         imageHeight={800}
       />
 
       <section className="section">
         <div className="wrap">
-          <h2 className="cern-section-title">{t("about.mission.title")}</h2>
+          <h2 className="section-title">{t("about.mission.title")}</h2>
           <ul className="missions">
             {MISSIONS.map((item) => (
               <li key={item}>
@@ -37,7 +38,7 @@ export default function AboutPage() {
       <section className="section section--mist">
         <div className="wrap split split--top">
           <div>
-            <h2 className="cern-section-title">{t("about.types.title")}</h2>
+            <h2 className="section-title">{t("about.types.title")}</h2>
             <p className="split__body">{t("about.types.lead")}</p>
             <div className="split__media">
               <img
@@ -47,7 +48,7 @@ export default function AboutPage() {
                 sizes="(max-width: 960px) 100vw, 560px"
                 width="1200"
                 height="800"
-                alt=""
+                alt={t("media.collection.alt")}
                 loading="lazy"
               />
             </div>
@@ -57,13 +58,13 @@ export default function AboutPage() {
               <li key={type}>
                 <h3>{t(`docType.${type}`)}</h3>
                 <p>{t(`docTypeDesc.${type}`)}</p>
-                <Link className="collection__link" to={`/tra-cuu?doc_type=${type}`}>
+                <Link className="inline-link" to={`/tra-cuu?doc_type=${type}`}>
                   <span>{t("about.types.browse")}</span>
                   <svg viewBox="0 0 20 20" fill="none" aria-hidden="true">
                     <path
                       d="M4.5 10h11m0 0-4.25-4.25M15.5 10l-4.25 4.25"
                       stroke="currentColor"
-                      strokeWidth="1.8"
+                      strokeWidth="1.75"
                       strokeLinecap="round"
                       strokeLinejoin="round"
                     />
@@ -77,7 +78,7 @@ export default function AboutPage() {
 
       <section className="section">
         <div className="wrap">
-          <h2 className="cern-section-title">{t("about.who.title")}</h2>
+          <h2 className="section-title">{t("about.who.title")}</h2>
           <div className="audiences">
             {AUDIENCES.map((who) => (
               <article key={who} className={`audience-card audience-card--${who}`}>

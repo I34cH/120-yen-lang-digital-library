@@ -4,7 +4,7 @@ import PublicLayout from "./shared/layouts/PublicLayout.jsx";
 import ErrorBoundary from "./shared/components/ErrorBoundary.jsx";
 import { Loading } from "./shared/components/States.jsx";
 import ProtectedRoute from "./features/auth/ProtectedRoute.jsx";
-import { STAFF_ROLES } from "./features/auth/authApi.js";
+import { READER_ROLES, STAFF_ROLES } from "./features/auth/authApi.js";
 import HomePage from "./features/site/HomePage.jsx";
 
 // Route-level code splitting: keeps public catalog initial bundle lightweight
@@ -29,6 +29,9 @@ const FinesManagementPage = lazy(() => import("./features/backoffice/FinesManage
 const CatalogManagementPage = lazy(() => import("./features/backoffice/CatalogManagementPage.jsx"));
 const DataQualityQueuePage = lazy(() => import("./features/backoffice/DataQualityQueuePage.jsx"));
 const ExcelImportPage = lazy(() => import("./features/backoffice/ExcelImportPage.jsx"));
+// pha2-thu-thu
+const ReferenceDataPage = lazy(() => import("./features/backoffice/ReferenceDataPage.jsx"));
+const PurchaseRequestsPage = lazy(() => import("./features/backoffice/PurchaseRequestsPage.jsx"));
 const ReportsPage = lazy(() => import("./features/reports/ReportsPage.jsx"));
 const AdminManagementPage = lazy(() => import("./features/backoffice/AdminManagementPage.jsx"));
 
@@ -54,10 +57,11 @@ export default function App() {
                 </ProtectedRoute>
               }
             />
+            {/* pha2-ban-doc */}
             <Route
               path="tai-khoan"
               element={
-                <ProtectedRoute>
+                <ProtectedRoute allowedRoles={READER_ROLES}>
                   <ReaderPortalPage />
                 </ProtectedRoute>
               }
@@ -81,6 +85,9 @@ export default function App() {
             <Route path="tai-lieu" element={<CatalogManagementPage />} />
             <Route path="chuan-hoa" element={<DataQualityQueuePage />} />
             <Route path="nhap-excel" element={<ExcelImportPage />} />
+            {/* pha2-thu-thu */}
+            <Route path="danh-muc" element={<ReferenceDataPage />} />
+            <Route path="de-xuat-mua" element={<PurchaseRequestsPage />} />
             <Route path="bao-cao" element={<ReportsPage />} />
             <Route
               path="quan-tri"

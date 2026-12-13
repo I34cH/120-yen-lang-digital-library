@@ -1,12 +1,15 @@
 import { useState } from "react";
 import { useAuth } from "../../core/auth/AuthContext.jsx";
+import { useLanguage } from "../../core/i18n/LanguageContext.jsx";
 import { useToast } from "../../shared/components/ToastContext.jsx";
+import { toFriendlyErrorMessage } from "../backoffice/lifecycleRules.js";
 import { formatShortDate } from "../catalog/documentDetailApi.js";
-import { RETURN_CONDITIONS, classifyMutationError, formatVnd, returnCopy } from "./borrowingApi.js";
+import { classifyMutationError, formatVnd, returnCopy } from "./borrowingApi.js";
 
 // Flow L2: Return copy at desk, compute late/damage fine, and assign hold queue if waiting.
 export default function ReturnDeskPanel() {
   const { token } = useAuth();
+  const { t } = useLanguage();
   const { notify } = useToast();
 
   const [barcode, setBarcode] = useState("");
@@ -27,93 +30,117 @@ export default function ReturnDeskPanel() {
       setBarcode("");
       notify({
         kind: "success",
-        title: "Đã ghi nhận trả sách (L2)",
+        title: t("ops.desk.returnSuccess"),
         message: data?.title ? `${data.barcode} — ${data.title}` : barcode.trim(),
       });
     } catch (error) {
       const parsed = classifyMutationError(error);
-      setErrorBox(parsed);
-      notify({ kind: "error", title: parsed.title, message: parsed.message });
+      const displayError = {
+        isConflict: parsed.isConflict,
+        title: parsed.isConflict ? t("ops.desk.conflictTitle") : parsed.title,
+        message: toFriendlyErrorMessage(error, t("ops.common.friendlyError")),
+      };
+      setErrorBox(displayError);
+      notify({ kind: "error", title: displayError.title, message: displayError.message });
     } finally {
       setSubmitting(false);
     }
   }
 
+  function statusTone(status) {
+    if (status === "available") return "bo-pill--ok";
+    if (status === "on_hold") return "bo-pill--info";
+    if (status === "in_repair") return "bo-pill--warn";
+    return "bo-pill--danger";
+  }
+
   return (
     <div className="desk-panel">
       <div className="desk-card">
-        <h2>Quét mã vạch trả tài liệu (Luồng L2)</h2>
-        <p className="desk-card__lead">
-          Hệ thống tự kiểm tra phiếu mượn đang mở, tính phạt quá hạn/hư hỏng và chuyển bản sao sang trạng thái chờ lấy nếu có hàng chờ giữ chỗ.
-        </p>
+        <h2>{t("ops.desk.returnHeading")}</h2>
+        <p className="desk-card__lead">{t("ops.desk.returnLead")}</p>
 
         {errorBox && (
-          <div className="form-alert form-alert--error" role="alert">
+          <div
+            className={errorBox.isConflict ? "form-alert form-alert--conflict" : "form-alert"}
+            role="alert"
+          >
             <strong>{errorBox.title}</strong>
             <p>{errorBox.message}</p>
           </div>
         )}
 
         <form className="desk-return-form" onSubmit={handleReturn}>
-          <div className="form-field">
-            <label htmlFor="return-barcode">Mã vạch bản sao (Barcode)</label>
+          <div className="bo-field">
+            <label htmlFor="return-barcode">{t("ops.desk.barcodeLabel")}</label>
             <input
               id="return-barcode"
+              name="barcode"
               type="text"
               className="tabular"
               value={barcode}
               onChange={(e) => setBarcode(e.target.value)}
-              placeholder="Quét hoặc nhập mã vạch (VD: BC-000101)"
+              placeholder={t("ops.desk.barcodePlaceholder")}
               required
             />
           </div>
 
-          <div className="form-field">
-            <label htmlFor="return-condition">Tình trạng thực tế khi nhận</label>
-            <select id="return-condition" value={condition} onChange={(e) => setCondition(e.target.value)}>
-              {RETURN_CONDITIONS.map((opt) => (
-                <option key={opt.value} value={opt.value}>
-                  {opt.label}
-                </option>
-              ))}
+          <div className="bo-field">
+            <label htmlFor="return-condition">{t("ops.desk.returnCondition")}</label>
+            <select
+              id="return-condition"
+              name="condition"
+              value={condition}
+              onChange={(e) => setCondition(e.target.value)}
+            >
+              <option value="normal">{t("ops.desk.condNormal")}</option>
+              <option value="light_damage">{t("ops.desk.condLight")}</option>
+              <option value="heavy_damage">{t("ops.desk.condHeavy")}</option>
             </select>
           </div>
 
           <button type="submit" className="btn btn--primary" disabled={submitting || !barcode.trim()}>
-            {submitting ? "Đang ghi nhận trả…" : "Xác nhận trả sách"}
+            {submitting ? t("ops.desk.submittingReturn") : t("ops.desk.confirmReturn")}
           </button>
         </form>
       </div>
 
       {receipt && (
         <div className="desk-card desk-card--receipt" role="status">
-          <h2>Kết quả ghi nhận trả sách</h2>
-          <dl className="metadata-table">
-            <div className="metadata-table__row">
-              <dt>Bản sao</dt>
-              <dd className="cern-table__mono tabular">{receipt.barcode}</dd>
+          <h2>{t("ops.desk.receiptHeading")}</h2>
+          <dl className="desk-receipt-dl">
+            <div className="desk-receipt-dl__row">
+              <dt>{t("ops.desk.receiptCopy")}</dt>
+              <dd className="bo-mono">{receipt.barcode}</dd>
             </div>
             {receipt.title && (
-              <div className="metadata-table__row">
-                <dt>Nhan đề</dt>
+              <div className="desk-receipt-dl__row">
+                <dt>{t("ops.desk.colTitle")}</dt>
                 <dd>{receipt.title}</dd>
               </div>
             )}
-            <div className="metadata-table__row">
-              <dt>Thời điểm trả</dt>
-              <dd className="tabular">{formatShortDate(receipt.returned_at) || "Vừa xong"}</dd>
-            </div>
-            <div className="metadata-table__row">
-              <dt>Số ngày trễ / Phạt phát sinh</dt>
+            <div className="desk-receipt-dl__row">
+              <dt>{t("ops.desk.receiptTime")}</dt>
               <dd className="tabular">
-                {receipt.days_late ?? 0} ngày · <strong>{formatVnd(receipt.fine_amount)}</strong>
+                {formatShortDate(receipt.returned_at) || t("ops.desk.receiptJustNow")}
               </dd>
             </div>
-            <div className="metadata-table__row">
-              <dt>Trạng thái bản sao mới</dt>
+            <div className="desk-receipt-dl__row">
+              <dt>{t("ops.desk.receiptLateFine")}</dt>
+              <dd className="tabular">
+                {t("ops.desk.receiptDays", { days: receipt.days_late ?? 0 })} ·{" "}
+                <strong>{formatVnd(receipt.fine_amount)}</strong>
+              </dd>
+            </div>
+            <div className="desk-receipt-dl__row">
+              <dt>{t("ops.desk.receiptNextStatus")}</dt>
               <dd>
-                <span className="badge badge--available">{receipt.next_copy_status || "available"}</span>
-                {receipt.hold_assigned && " — Đã gán giữ chỗ cho người đầu hàng chờ"}
+                <span className={`bo-pill ${statusTone(receipt.next_copy_status || "available")}`}>
+                  {t(`ops.catalog.copyStatus.${receipt.next_copy_status || "available"}`)}
+                </span>
+                {receipt.hold_assigned && (
+                  <div className="bo-cell-sub">{t("ops.desk.receiptHoldAssigned")}</div>
+                )}
               </dd>
             </div>
           </dl>

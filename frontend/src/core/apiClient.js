@@ -25,7 +25,7 @@ export async function apiRequest(path, { method = "GET", body, signal, headers =
     });
   } catch (error) {
     if (error.name === "AbortError") throw error;
-    throw new Error("Không nhận được phản hồi API. Kiểm tra Backend/CORS và thử lại.");
+    throw new Error("Không thể kết nối tới hệ thống thư viện lúc này. Vui lòng thử lại sau ít phút.");
   }
 
   if (response.status === 204) return null;
@@ -54,4 +54,45 @@ export async function apiRequest(path, { method = "GET", body, signal, headers =
   }
 
   return data;
+}
+
+// Downloads binary files through the Backend with optional Bearer JWT (spec M3c: public/member access).
+export async function apiDownloadFile(path, { token, filename = "download", signal } = {}) {
+  const url = buildApiUrl(path);
+  const headers = {};
+  if (token) headers.Authorization = `Bearer ${token}`;
+
+  let response;
+  try {
+    response = await fetch(url, { method: "GET", headers, signal });
+  } catch (error) {
+    if (error.name === "AbortError") throw error;
+    throw new Error("Không thể tải tệp lúc này. Vui lòng thử lại sau ít phút.");
+  }
+
+  if (!response.ok) {
+    if (response.status === 401 && token && typeof window !== "undefined") {
+      window.dispatchEvent(new CustomEvent("auth:unauthorized"));
+    }
+    let detailMessage = "Không thể tải tệp.";
+    try {
+      const data = await response.json();
+      if (typeof data?.detail === "string") detailMessage = data.detail;
+    } catch {
+      // Non-JSON error body
+    }
+    const error = new Error(`HTTP ${response.status}: ${detailMessage}`);
+    error.status = response.status;
+    throw error;
+  }
+
+  const blob = await response.blob();
+  const objectUrl = URL.createObjectURL(blob);
+  const anchor = document.createElement("a");
+  anchor.href = objectUrl;
+  anchor.download = filename || "download";
+  document.body.appendChild(anchor);
+  anchor.click();
+  anchor.remove();
+  window.setTimeout(() => URL.revokeObjectURL(objectUrl), 1000);
 }

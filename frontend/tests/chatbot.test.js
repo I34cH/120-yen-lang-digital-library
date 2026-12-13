@@ -4,6 +4,7 @@ import {
   MAX_CHAT_LENGTH,
   MAX_HISTORY_TURNS,
   normalizeChatReply,
+  prepareChatRetry,
   trimChatHistory,
   validateChatQuestion,
 } from "../src/features/chatbot/chatbotApi.js";
@@ -26,6 +27,21 @@ test("trimChatHistory drops error items and keeps only the latest turns", () => 
   assert.equal(trimmed.length, MAX_HISTORY_TURNS);
   assert.equal(trimmed[0].content, "msg-4");
   assert.equal(trimmed[trimmed.length - 1].content, "msg-9");
+});
+
+test("prepareChatRetry removes trailing error without duplicating the user message", () => {
+  const messages = [
+    { id: "u-1", role: "user", text: "Giờ mở cửa?" },
+    { id: "a-1", role: "assistant", text: "Thứ Hai đến thứ Sáu." },
+    { id: "u-2", role: "user", text: "Cách gia hạn sách?" },
+    { id: "e-2", role: "error", text: "Network error" },
+  ];
+  const { nextMessages, historyBefore } = prepareChatRetry(messages);
+  assert.equal(nextMessages.length, 3);
+  assert.equal(nextMessages.filter((m) => m.role === "user").length, 2);
+  assert.equal(nextMessages[2].text, "Cách gia hạn sách?");
+  assert.equal(historyBefore.length, 2);
+  assert.equal(historyBefore[1].role, "assistant");
 });
 
 test("normalizeChatReply extracts answer and valid source citations, rejecting empty answers", () => {

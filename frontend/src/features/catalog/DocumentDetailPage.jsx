@@ -184,7 +184,7 @@ export default function DocumentDetailPage() {
                 <ul className="detail-tags" aria-label={t("detail.meta.categories")}>
                   {doc.categories.map((cat) => (
                     <li key={cat.id || cat.name}>
-                      <Link className="cern-tag" to={`/tra-cuu?q=${encodeURIComponent(cat.name)}`}>
+                      <Link className="subject-tag" to={`/tra-cuu?q=${encodeURIComponent(cat.name)}`}>
                         {cat.name}
                       </Link>
                     </li>

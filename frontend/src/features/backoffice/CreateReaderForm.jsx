@@ -1,6 +1,8 @@
 import { useState } from "react";
 import { useAuth } from "../../core/auth/AuthContext.jsx";
+import { useLanguage } from "../../core/i18n/LanguageContext.jsx";
 import { useToast } from "../../shared/components/ToastContext.jsx";
+import { toFriendlyErrorMessage } from "./lifecycleRules.js";
 import { createDeskReader, validateCreateReaderForm } from "./readersAdminApi.js";
 
 const EMPTY_FORM = {
@@ -12,9 +14,10 @@ const EMPTY_FORM = {
   card_expiry: "",
 };
 
-// Desk form for registering a reader and issuing a temporary password.
+// Desk form for registering a reader and issuing a temporary password (M2).
 export default function CreateReaderForm({ onCreated }) {
   const { token } = useAuth();
+  const { t } = useLanguage();
   const { notify } = useToast();
   const [form, setForm] = useState(EMPTY_FORM);
   const [errors, setErrors] = useState({});
@@ -32,15 +35,19 @@ export default function CreateReaderForm({ onCreated }) {
       const created = await createDeskReader(form, token);
       notify({
         kind: "success",
-        title: "Đã tạo thẻ bạn đọc tại quầy",
+        title: t("ops.readers.createdTitle"),
         message: created?.temp_password
-          ? `Mật khẩu tạm (đổi ở lần đăng nhập đầu): ${created.temp_password}`
-          : `Mã thẻ: ${created?.card_no || form.student_code}`,
+          ? t("ops.readers.tempPasswordMsg", { password: created.temp_password })
+          : `${t("ops.desk.cardCode")}: ${created?.card_no || form.student_code}`,
       });
       setForm(EMPTY_FORM);
       onCreated();
     } catch (error) {
-      notify({ kind: "error", title: "Không thể tạo bạn đọc", message: error.message });
+      notify({
+        kind: "error",
+        title: t("ops.readers.newBtn"),
+        message: toFriendlyErrorMessage(error, t("ops.common.friendlyError")),
+      });
     } finally {
       setSubmitting(false);
     }
@@ -48,44 +55,73 @@ export default function CreateReaderForm({ onCreated }) {
 
   return (
     <form className="bo-form-panel" onSubmit={handleSubmit} noValidate>
-      <h2>Tạo hồ sơ bạn đọc &amp; cấp mật khẩu tạm tại quầy</h2>
+      <h2>{t("ops.readers.createHeading")}</h2>
       <div className="bo-form-grid">
-        <label className="report-field">
-          Mã SV / Cán bộ *
-          <input type="text" value={form.student_code} onChange={(e) => setForm((f) => ({ ...f, student_code: e.target.value }))} />
-          {errors.student_code && <small className="auth-field__err">{errors.student_code}</small>}
+        <label className="bo-field">
+          <span>{t("ops.readers.fieldStudentCode")}</span>
+          <input
+            name="student_code"
+            type="text"
+            value={form.student_code}
+            onChange={(e) => setForm((f) => ({ ...f, student_code: e.target.value }))}
+          />
+          {errors.student_code && <small className="bo-field__err">{errors.student_code}</small>}
         </label>
-        <label className="report-field">
-          Họ và tên *
-          <input type="text" value={form.full_name} onChange={(e) => setForm((f) => ({ ...f, full_name: e.target.value }))} />
-          {errors.full_name && <small className="auth-field__err">{errors.full_name}</small>}
+        <label className="bo-field">
+          <span>{t("ops.readers.fieldFullName")}</span>
+          <input
+            name="full_name"
+            type="text"
+            value={form.full_name}
+            onChange={(e) => setForm((f) => ({ ...f, full_name: e.target.value }))}
+          />
+          {errors.full_name && <small className="bo-field__err">{errors.full_name}</small>}
         </label>
-        <label className="report-field">
-          Email *
-          <input type="email" value={form.email} onChange={(e) => setForm((f) => ({ ...f, email: e.target.value }))} />
-          {errors.email && <small className="auth-field__err">{errors.email}</small>}
+        <label className="bo-field">
+          <span>{t("ops.readers.fieldEmail")}</span>
+          <input
+            name="email"
+            type="email"
+            value={form.email}
+            onChange={(e) => setForm((f) => ({ ...f, email: e.target.value }))}
+          />
+          {errors.email && <small className="bo-field__err">{errors.email}</small>}
         </label>
-        <label className="report-field">
-          Loại bạn đọc
-          <select value={form.reader_type} onChange={(e) => setForm((f) => ({ ...f, reader_type: e.target.value }))}>
-            <option value="student">Sinh viên</option>
-            <option value="lecturer">Giảng viên / Cán bộ</option>
-            <option value="postgrad">Học viên cao học / NCS</option>
+        <label className="bo-field">
+          <span>{t("ops.readers.fieldType")}</span>
+          <select
+            name="reader_type"
+            value={form.reader_type}
+            onChange={(e) => setForm((f) => ({ ...f, reader_type: e.target.value }))}
+          >
+            <option value="student">{t("ops.readers.typeStudent")}</option>
+            <option value="lecturer">{t("ops.readers.typeLecturer")}</option>
+            <option value="staff">{t("ops.readers.typePostgrad")}</option>
           </select>
         </label>
-        <label className="report-field">
-          Khoa / Đơn vị
-          <input type="text" value={form.faculty} onChange={(e) => setForm((f) => ({ ...f, faculty: e.target.value }))} />
+        <label className="bo-field">
+          <span>{t("ops.readers.fieldFaculty")}</span>
+          <input
+            name="faculty"
+            type="text"
+            value={form.faculty}
+            onChange={(e) => setForm((f) => ({ ...f, faculty: e.target.value }))}
+          />
         </label>
-        <label className="report-field">
-          Hạn thẻ *
-          <input type="date" value={form.card_expiry} onChange={(e) => setForm((f) => ({ ...f, card_expiry: e.target.value }))} />
-          {errors.card_expiry && <small className="auth-field__err">{errors.card_expiry}</small>}
+        <label className="bo-field">
+          <span>{t("ops.readers.fieldExpiry")}</span>
+          <input
+            name="card_expiry"
+            type="date"
+            value={form.card_expiry}
+            onChange={(e) => setForm((f) => ({ ...f, card_expiry: e.target.value }))}
+          />
+          {errors.card_expiry && <small className="bo-field__err">{errors.card_expiry}</small>}
         </label>
       </div>
       <div className="bo-form-actions">
         <button type="submit" className="btn btn--primary" disabled={submitting}>
-          {submitting ? "Đang tạo..." : "Lưu & cấp mật khẩu tạm"}
+          {submitting ? t("ops.readers.creating") : t("ops.readers.createSubmit")}
         </button>
       </div>
     </form>

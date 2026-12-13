@@ -25,10 +25,9 @@ function formatContributors(contributors, t) {
   return shown.join(" · ");
 }
 
-// CERN Library Catalogue LiteratureSearch page:
-// - Full-width #ebedf1 search bar container (.literature-search-container)
-// - 3:13 desktop split (240px flat uppercase facets + divided literature results)
-// - Defaults to CERN's divided list layout with option to switch to cover grid
+// Modern Academic Catalogue Search page:
+// - Structured search header band with serif title + unified search bar
+// - 256px sticky left facet column + divided list or cover grid results
 export default function SearchPage() {
   const { t } = useLanguage();
   const [searchParams, setSearchParams] = useSearchParams();
@@ -39,6 +38,18 @@ export default function SearchPage() {
   const [attempt, setAttempt] = useState(0);
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [viewMode, setViewMode] = useState("list");
+  const [isNarrow, setIsNarrow] = useState(() =>
+    typeof window !== "undefined" && window.matchMedia("(max-width: 640px)").matches
+  );
+
+  useEffect(() => {
+    if (typeof window === "undefined") return undefined;
+    const mq = window.matchMedia("(max-width: 640px)");
+    const onChange = (event) => setIsNarrow(event.matches);
+    setIsNarrow(mq.matches);
+    mq.addEventListener("change", onChange);
+    return () => mq.removeEventListener("change", onChange);
+  }, []);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -79,26 +90,29 @@ export default function SearchPage() {
     <>
       <section className="literature-search-band">
         <div className="wrap literature-search-band__inner">
-          <h1 className="visually-hidden">{t("search.title")}</h1>
-          <form className="cern-search-bar" role="search" onSubmit={handleKeyword} key={filters.q}>
-            <label className="visually-hidden" htmlFor="search-q">
-              {t("search.keyword")}
-            </label>
-            <input
-              id="search-q"
-              name="q"
-              type="search"
-              defaultValue={filters.q}
-              placeholder={t("search.placeholder")}
-            />
-            <button type="submit" className="cern-search-bar__btn">
-              <svg viewBox="0 0 20 20" fill="none" aria-hidden="true">
-                <circle cx="9" cy="9" r="5.5" stroke="currentColor" strokeWidth="1.9" />
-                <path d="m13.2 13.2 3.5 3.5" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" />
+          <h1 className="literature-search-band__title">{t("search.title")}</h1>
+          <search>
+            <form className="search-bar" action="/tra-cuu" method="GET" onSubmit={handleKeyword} key={filters.q}>
+              <label className="visually-hidden" htmlFor="search-q">
+                {t("search.keyword")}
+              </label>
+              <svg className="search-bar__icon" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+                <circle cx="9" cy="9" r="5.5" stroke="currentColor" strokeWidth="1.8" />
+                <path d="m13.2 13.2 3.5 3.5" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
               </svg>
-              <span>{t("search.submit")}</span>
-            </button>
-          </form>
+              <input
+                id="search-q"
+                name="q"
+                type="search"
+                autoComplete="off"
+                defaultValue={filters.q}
+                placeholder={isNarrow ? t("search.placeholderShort") : t("search.placeholder")}
+              />
+              <button type="submit" className="search-bar__btn">
+                {t("search.submit")}
+              </button>
+            </form>
+          </search>
 
           <div className="literature-search-band__links">
             <Link to="/dich-vu">{t("search.guideLink")}</Link>

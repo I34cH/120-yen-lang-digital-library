@@ -4,6 +4,7 @@ export default function PageBand({
   lead,
   image,
   imageSrcSet,
+  imageAlt = "",
   imageSizes = "(max-width: 960px) 100vw, 560px",
   imageWidth = 1200,
   imageHeight = 800,
@@ -26,7 +27,7 @@ export default function PageBand({
               sizes={imageSrcSet ? imageSizes : undefined}
               width={imageWidth}
               height={imageHeight}
-              alt=""
+              alt={imageAlt}
             />
           </div>
         )}

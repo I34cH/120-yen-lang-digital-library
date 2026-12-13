@@ -1,4 +1,5 @@
 // Pure helpers for Document Detail (/tai-lieu/:id), kept free of React/DOM so node --test covers them directly.
+import { getReaderCardState, isReaderUser } from "../auth/authApi.js";
 
 export const DETAIL_TABS = ["copies", "details", "files"];
 export const THESIS_DOC_TYPES = ["dissertation", "thesis", "graduation_thesis", "research_report"];
@@ -48,4 +49,94 @@ export function groupCopiesByShelf(copies) {
 // Cover images are already displayed in the left column; digital download lists show full_text, toc, abstract.
 export function filterDownloadableFiles(files) {
   return (files || []).filter((file) => file && file.kind !== "cover");
+}
+
+// Resolves Backend download path per docs/api-contract.md (prefers explicit download_url, else /api/v1/files/{id}/download).
+export function resolveFileDownloadPath(file) {
+  if (!file) return "";
+  const explicit = String(file.download_url || "").trim();
+  if (explicit) return explicit;
+  const id = String(file.id ?? "").trim();
+  if (!id) return "";
+  return `/api/v1/files/${encodeURIComponent(id)}/download`;
+}
+
+// Spec M3c & section 6: Guests download public files; authenticated readers/staff download public and member files.
+export function canDownloadFile(file, isAuthenticated = false) {
+  if (!resolveFileDownloadPath(file)) return false;
+  return file.access_level === "public" || Boolean(isAuthenticated);
+}
+
+// Spec M6 & M9: Reservations are allowed ONLY when no lendable copy is available (kind === "out"),
+// and the signed-in reader has an active, non-expired card.
+export function evaluateReservationAction({
+  availabilityKind,
+  isAuthenticated = false,
+  user = null,
+  alreadyReserved = false,
+  now = new Date(),
+}) {
+  if (availabilityKind === "available") {
+    return { mode: "available_on_shelf", hintKey: "detail.reader.reserveAvailableHint" };
+  }
+  if (availabilityKind !== "out") {
+    return { mode: "not_applicable", hintKey: null };
+  }
+  if (!isAuthenticated) {
+    return { mode: "guest_signin", hintKey: null };
+  }
+  if (!isReaderUser(user)) {
+    return { mode: "staff_readonly", hintKey: "detail.reader.reserveStaffHint" };
+  }
+  if (alreadyReserved) {
+    return { mode: "already_reserved", hintKey: null };
+  }
+  const cardState = getReaderCardState(user, now);
+  if (cardState === "pending") {
+    return { mode: "blocked_pending", hintKey: "detail.reader.reservePendingHint" };
+  }
+  if (cardState !== "active") {
+    return { mode: "blocked_card", hintKey: "detail.reader.reserveCardBlockedHint" };
+  }
+  return { mode: "can_reserve", hintKey: null };
+}
+
+// Spec M9 & section 6: Readers (including pending cards) can maintain personal reading lists;
+// guests are redirected to sign in and return; staff accounts are read-only for personal bookmarks.
+export function evaluateBookmarkAction({ isAuthenticated = false, user = null }) {
+  if (!isAuthenticated) return { mode: "guest_signin" };
+  if (!isReaderUser(user)) return { mode: "staff_readonly" };
+  return { mode: "can_toggle" };
+}
+
+// Maps Backend M6 reservation errors (403/409/422/network) to clear reader-facing i18n keys.
+export function classifyReservationError(error, cardState = "active") {
+  const status = Number(error?.status);
+  const raw = String(error?.message || "").toLowerCase();
+
+  if (status === 403) {
+    if (cardState === "pending" || raw.includes("pending") || raw.includes("chờ duyệt")) {
+      return "detail.reader.reservePendingHint";
+    }
+    return "detail.reader.reserveCardBlockedHint";
+  }
+
+  if (status === 409) {
+    if (raw.includes("available") || raw.includes("trên kệ") || raw.includes("còn bản")) {
+      return "detail.reader.reserveAvailableHint";
+    }
+    if (raw.includes("max_reservations") || raw.includes("limit") || raw.includes("tối đa")) {
+      return "detail.reader.reserveLimit";
+    }
+    return "detail.reader.reserveAlready";
+  }
+
+  if (status === 422) {
+    if (raw.includes("max_reservations") || raw.includes("limit") || raw.includes("tối đa")) {
+      return "detail.reader.reserveLimit";
+    }
+    return "detail.reader.reserveError";
+  }
+
+  return "detail.reader.reserveError";
 }

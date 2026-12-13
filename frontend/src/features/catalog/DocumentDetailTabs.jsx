@@ -1,12 +1,18 @@
-import { buildApiUrl } from "../../core/apiClient.js";
+import { useState } from "react";
+import { Link } from "react-router";
+import { apiDownloadFile, buildApiUrl } from "../../core/apiClient.js";
+import { useAuth } from "../../core/auth/AuthContext.jsx";
+import { useToast } from "../../shared/components/ToastContext.jsx";
 import {
   COPY_STATUSES,
   DETAIL_TABS,
   THESIS_DOC_TYPES,
+  canDownloadFile,
   filterDownloadableFiles,
   formatFileSize,
   formatShortDate,
   groupCopiesByShelf,
+  resolveFileDownloadPath,
 } from "./documentDetailApi.js";
 import { DOC_TYPES } from "./docTypes.js";
 
@@ -21,14 +27,32 @@ function renderCopyStatus(status, t) {
   return <span className={`badge badge--${badgeVariant}`}>{t(`copyStatus.${safe}`)}</span>;
 }
 
-// CERN .document-metadata-tabs:
-// URL-synced underlined tabs (Holdings / Bibliographic details / Digital files)
+// URL-synced underlined tabs (Holdings / Bibliographic details / Digital files).
 export default function DocumentDetailTabs({ doc, activeTab, onSelectTab, lang, t }) {
+  const { isAuthenticated, token } = useAuth();
+  const { notify } = useToast();
+  const [downloadingId, setDownloadingId] = useState(null);
+
   const shelfGroups = groupCopiesByShelf(doc.copies);
   const activeCopyCount = shelfGroups.reduce((sum, group) => sum + group.items.length, 0);
   const files = filterDownloadableFiles(doc.files);
   const isThesis = THESIS_DOC_TYPES.includes(doc.doc_type);
   const typeLabel = DOC_TYPES.includes(doc.doc_type) ? t(`docType.${doc.doc_type}`) : doc.doc_type;
+
+  async function handleMemberDownload(file, downloadPath) {
+    setDownloadingId(file.id);
+    try {
+      await apiDownloadFile(downloadPath, { token, filename: file.original_name });
+    } catch (error) {
+      notify({
+        kind: "error",
+        title: t("detail.files.downloadError"),
+        message: error.message,
+      });
+    } finally {
+      setDownloadingId(null);
+    }
+  }
 
   const contributorsByRole = (role) =>
     (doc.contributors || [])
@@ -94,7 +118,7 @@ export default function DocumentDetailTabs({ doc, activeTab, onSelectTab, lang, 
                   <h3 className="holdings-group__title tabular">
                     {group.shelf ? t("search.shelf", { value: group.shelf }) : t("detail.copies.unassignedShelf")}
                   </h3>
-                  <table className="cern-table">
+                  <table className="data-table">
                     <thead>
                       <tr>
                         <th>{t("detail.copies.barcode")}</th>
@@ -106,7 +130,7 @@ export default function DocumentDetailTabs({ doc, activeTab, onSelectTab, lang, 
                     <tbody>
                       {group.items.map((copy) => (
                         <tr key={copy.id || copy.barcode}>
-                          <td data-label={t("detail.copies.barcode")} className="cern-table__mono tabular">
+                          <td data-label={t("detail.copies.barcode")} className="data-table__mono tabular">
                             {copy.barcode}
                           </td>
                           <td data-label={t("detail.copies.circulation")}>
@@ -136,7 +160,7 @@ export default function DocumentDetailTabs({ doc, activeTab, onSelectTab, lang, 
               {metadataRows.map((row) => (
                 <div key={row.label} className="metadata-table__row">
                   <dt>{row.label}</dt>
-                  <dd className={[row.mono && "cern-table__mono", row.tabular && "tabular"].filter(Boolean).join(" ") || undefined}>
+                  <dd className={[row.mono && "data-table__mono", row.tabular && "tabular"].filter(Boolean).join(" ") || undefined}>
                     {row.value}
                   </dd>
                 </div>
@@ -151,7 +175,7 @@ export default function DocumentDetailTabs({ doc, activeTab, onSelectTab, lang, 
           {files.length === 0 ? (
             <p className="detail-empty">{t("detail.files.empty")}</p>
           ) : (
-            <table className="cern-table">
+            <table className="data-table">
               <thead>
                 <tr>
                   <th>{t("detail.files.kind")}</th>
@@ -164,10 +188,13 @@ export default function DocumentDetailTabs({ doc, activeTab, onSelectTab, lang, 
               <tbody>
                 {files.map((file) => {
                   const isPublic = file.access_level === "public";
+                  const downloadPath = resolveFileDownloadPath(file);
+                  const allowed = canDownloadFile(file, isAuthenticated);
+
                   return (
                     <tr key={file.id}>
                       <td data-label={t("detail.files.kind")}>{t(`fileKind.${file.kind}`)}</td>
-                      <td data-label={t("detail.files.name")} className="cern-table__break">
+                      <td data-label={t("detail.files.name")} className="data-table__break">
                         {file.original_name}
                       </td>
                       <td data-label={t("detail.files.size")} className="tabular">
@@ -179,17 +206,28 @@ export default function DocumentDetailTabs({ doc, activeTab, onSelectTab, lang, 
                         </span>
                       </td>
                       <td data-label={t("detail.files.action")}>
-                        {isPublic && file.download_url ? (
+                        {isPublic && downloadPath ? (
                           <a
                             className="btn detail-file-btn"
-                            href={buildApiUrl(file.download_url)}
+                            href={buildApiUrl(downloadPath)}
                             target="_blank"
                             rel="noopener noreferrer"
                           >
                             {t("detail.files.download")}
                           </a>
+                        ) : allowed ? (
+                          <button
+                            type="button"
+                            className="btn detail-file-btn"
+                            disabled={downloadingId === file.id}
+                            onClick={() => handleMemberDownload(file, downloadPath)}
+                          >
+                            {downloadingId === file.id ? t("detail.files.downloading") : t("detail.files.download")}
+                          </button>
                         ) : (
-                          <span className="circulation-files__locked">{t("detail.files.memberRequired")}</span>
+                          <Link className="circulation-files__signin" to="/dang-nhap">
+                            {t("detail.files.signInToDownload")}
+                          </Link>
                         )}
                       </td>
                     </tr>

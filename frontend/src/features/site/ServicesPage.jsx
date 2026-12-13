@@ -23,6 +23,7 @@ export default function ServicesPage() {
         lead={t("services.lead")}
         image="/media/study.webp"
         imageSrcSet="/media/study-640.webp 640w, /media/study.webp 1200w"
+        imageAlt={t("media.study.alt")}
         imageWidth={1200}
         imageHeight={800}
       />

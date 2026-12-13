@@ -1,7 +1,7 @@
 export const THEME_STORAGE_KEY = "theme";
 export const THEME_COLORS = {
-  light: "#ffffff",
-  dark: "#0f172a",
+  light: "#f2ede4",
+  dark: "#1c273b",
 };
 
 // Picks the starting theme: saved user choice -> OS preference -> light.

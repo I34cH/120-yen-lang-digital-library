@@ -1,6 +1,7 @@
 import { apiRequest } from "../../core/apiClient.js";
 
 export const STAFF_ROLES = ["librarian", "admin"];
+export const READER_ROLES = ["reader"];
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 export function hasRole(user, allowedRoles) {
@@ -12,13 +13,72 @@ export function isStaffUser(user) {
   return hasRole(user, STAFF_ROLES);
 }
 
+export function isReaderUser(user) {
+  return hasRole(user, READER_ROLES);
+}
+
 // Per spec M1 edge case: pending readers can sign in and browse, but see an activation reminder.
 export function isPendingReader(user) {
   return user?.role === "reader" && user?.reader_status === "pending";
 }
 
+// Per spec M2: "expired" is computed from card_expiry < today, not stored as a separate DB status.
+export function isReaderCardExpired(user, now = new Date()) {
+  if (!user || user.role !== "reader") return false;
+  if (user.is_expired === true) return true;
+  if (!user.card_expiry) return false;
+  const raw = String(user.card_expiry).slice(0, 10);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(raw)) return false;
+  const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
+  return raw < today;
+}
+
+// Returns effective reader card state for UX messaging and eligibility hints (spec 5.5 + M2).
+export function getReaderCardState(user, now = new Date()) {
+  if (!user || user.role !== "reader") return null;
+  const status = user.reader_status || "active";
+  if (status === "pending" || status === "locked" || status === "closed") return status;
+  if (isReaderCardExpired(user, now)) return "expired";
+  return "active";
+}
+
 export function defaultLandingRoute(user) {
   return isStaffUser(user) ? "/thu-thu" : "/tra-cuu";
+}
+
+// Guards post-login redirects against open redirects and auth-page loops.
+export function resolveSafeNextPath(nextPath, fallback = "/tra-cuu") {
+  const clean = String(nextPath || "").trim();
+  if (!clean.startsWith("/") || clean.startsWith("//")) return fallback;
+  if (clean.startsWith("/dang-nhap") || clean.startsWith("/dang-ky")) return fallback;
+  return clean;
+}
+
+export function buildLoginRedirectPath(pathname = "/", search = "") {
+  const target = `${pathname || "/"}${search || ""}`;
+  return `/dang-nhap?next=${encodeURIComponent(target)}`;
+}
+
+// Maps auth API/network errors to friendly localized keys without exposing raw transport details.
+export function classifyAuthError(error, action = "login") {
+  const status = Number(error?.status);
+  if (!status) return { key: "auth.err.network" };
+
+  if (action === "login") {
+    if (status === 423) return { key: "auth.err.locked" };
+    if (status === 401) return { key: "auth.err.invalidCredentials" };
+    if (status === 403) return { key: "auth.err.accountDisabled" };
+  }
+
+  if (action === "register") {
+    if (status === 409) return { key: "auth.err.duplicateAccount" };
+  }
+
+  if (action === "changePassword") {
+    if (status === 400 || status === 401) return { key: "auth.err.wrongCurrentPassword" };
+  }
+
+  return { key: "auth.err.generic" };
 }
 
 export function validateLoginForm({ identifier, password }) {
