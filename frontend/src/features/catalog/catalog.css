@@ -340,7 +340,7 @@
 .doc-cover {
   position: relative;
   display: grid;
-  grid-template-columns: 14% 1fr;
+  grid-template-columns: 14% minmax(0, 1fr);
   width: 100%;
   aspect-ratio: 3 / 4;
   overflow: hidden;
@@ -371,6 +371,7 @@
   display: flex;
   flex-direction: column;
   justify-content: space-between;
+  min-width: 0;
   padding: 12px 11px;
   text-align: left;
 }
@@ -379,7 +380,9 @@
   font-size: 0.68rem;
   font-weight: 700;
   line-height: 1.25;
+  letter-spacing: 0.03em;
   text-transform: uppercase;
+  overflow-wrap: break-word;
   color: var(--cover-ink);
 }
 
@@ -402,24 +405,30 @@
 
 .doc-cover__foot {
   display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 4px;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  min-width: 0;
+  padding-top: 6px;
+  border-top: 1px solid var(--cover-line, var(--cover-book-line));
   font-size: 0.68rem;
   font-weight: 700;
+  line-height: 1.25;
   font-variant-numeric: tabular-nums;
   color: var(--cover-ink);
 }
 
 .doc-cover__code {
+  max-width: 100%;
+  font-family: var(--font-mono);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
 .doc-cover__year {
-  opacity: 0.78;
-  flex-shrink: 0;
+  font-weight: 600;
+  opacity: 0.82;
 }
 
 /* ---------- List View ---------- */
@@ -453,12 +462,17 @@
 }
 
 .result .doc-cover__body {
-  padding: 8px 7px;
+  padding: 7px 6px;
 }
 
 .result .doc-cover__type,
 .result .doc-cover__foot {
   font-size: 9px;
+}
+
+.result .doc-cover__foot {
+  padding-top: 4px;
+  gap: 1px;
 }
 
 .result .doc-cover__lines {

@@ -27,10 +27,12 @@ export default function DocumentCover({ item, typeLabel }) {
           <span />
           <span />
         </span>
-        <div className="doc-cover__foot">
-          {item.call_number && <span className="doc-cover__code">{item.call_number}</span>}
-          {item.pub_year && <span className="doc-cover__year">{item.pub_year}</span>}
-        </div>
+        {(item.call_number || item.pub_year) && (
+          <div className="doc-cover__foot">
+            {item.call_number && <div className="doc-cover__code">{item.call_number}</div>}
+            {item.pub_year && <div className="doc-cover__year">{item.pub_year}</div>}
+          </div>
+        )}
       </div>
     </div>
   );
