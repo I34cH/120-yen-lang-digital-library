@@ -629,7 +629,7 @@ export default {
   "ops.desk.stepCheckout": "2. Quét bản sao & Lập phiếu mượn",
   "ops.desk.checkoutHint": "Các bản sao trong phiếu được ghi trong một giao dịch. Nếu hai quầy cùng mượn bản cuối, hệ thống tự chặn để tránh trùng.",
   "ops.desk.barcodeLabel": "Mã vạch bản sao",
-  "ops.desk.barcodePlaceholder": "Quét hoặc nhập mã vạch bản sao",
+  "ops.desk.barcodePlaceholder": "Quét mã vạch",
   "ops.desk.addBarcode": "Thêm vào phiếu",
   "ops.desk.dupBarcodeTitle": "Bỏ qua mã vạch trùng",
   "ops.desk.dupBarcodeMsg": "Bản sao {code} đã nằm trong phiếu mượn hiện tại.",

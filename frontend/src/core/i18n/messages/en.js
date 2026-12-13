@@ -629,7 +629,7 @@ export default {
   "ops.desk.stepCheckout": "2. Scan copies & create loan",
   "ops.desk.checkoutHint": "All copies in one slip commit in a single transaction. Concurrent checkouts of the last copy are blocked automatically.",
   "ops.desk.barcodeLabel": "Copy barcode",
-  "ops.desk.barcodePlaceholder": "Scan or enter copy barcode",
+  "ops.desk.barcodePlaceholder": "Scan barcode",
   "ops.desk.addBarcode": "Add to slip",
   "ops.desk.dupBarcodeTitle": "Duplicate barcode skipped",
   "ops.desk.dupBarcodeMsg": "Copy {code} is already queued on this loan slip.",
