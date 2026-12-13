@@ -1,12 +1,21 @@
 import { useState } from "react";
-import { useNavigate } from "react-router";
+import { Link, useNavigate } from "react-router";
 import { useAuth } from "../../core/auth/AuthContext.jsx";
 import { useLanguage } from "../../core/i18n/LanguageContext.jsx";
 import { useToast } from "../../shared/components/ToastContext.jsx";
-import { defaultLandingRoute, validateChangePasswordForm } from "./authApi.js";
+import { classifyAuthError, defaultLandingRoute, isStaffUser, validateChangePasswordForm } from "./authApi.js";
 import "./auth.css";
 
 const EMPTY_FORM = { current_password: "", new_password: "", confirm_password: "" };
+
+function AlertIcon() {
+  return (
+    <svg className="form-alert__icon" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+      <circle cx="10" cy="10" r="8" stroke="currentColor" strokeWidth="1.6" />
+      <path d="M10 6v4.5M10 13.6h.01" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
+    </svg>
+  );
+}
 
 // Spec M1 & M2: Change password (requires current password; supports first-login temp password reset).
 export default function ChangePasswordPage() {
@@ -33,10 +42,15 @@ export default function ChangePasswordPage() {
     try {
       await changePassword(form);
       setForm(EMPTY_FORM);
-      notify({ kind: "success", title: t("auth.changePw.successTitle"), message: t("auth.changePw.successBody") });
-      navigate(defaultLandingRoute(user), { replace: true });
+      notify({
+        kind: "success",
+        title: t("auth.changePw.successTitle"),
+        message: t("auth.changePw.successBody"),
+      });
+      navigate(isStaffUser(user) ? defaultLandingRoute(user) : "/tai-khoan", { replace: true });
     } catch (error) {
-      setServerError(error.message);
+      const classified = classifyAuthError(error, "changePassword");
+      setServerError(t(classified.key, classified.params));
     } finally {
       setSubmitting(false);
     }
@@ -52,14 +66,16 @@ export default function ChangePasswordPage() {
           </div>
 
           {user?.must_change_password && (
-            <div className="form-alert" role="status">
-              {t("auth.changePw.tempNotice")}
+            <div className="form-alert form-alert--warning" role="status">
+              <AlertIcon />
+              <div className="form-alert__body">{t("auth.changePw.tempNotice")}</div>
             </div>
           )}
 
           {serverError && (
             <div className="form-alert form-alert--error" role="alert">
-              {serverError}
+              <AlertIcon />
+              <div className="form-alert__body">{serverError}</div>
             </div>
           )}
 
@@ -87,7 +103,11 @@ export default function ChangePasswordPage() {
                 onChange={(e) => setForm({ ...form, new_password: e.target.value })}
                 aria-invalid={Boolean(errors.new_password)}
               />
-              {errors.new_password && <span className="form-field__error">{t(errors.new_password)}</span>}
+              {errors.new_password ? (
+                <span className="form-field__error">{t(errors.new_password)}</span>
+              ) : (
+                <span className="form-field__hint">{t("auth.passwordRule")}</span>
+              )}
             </div>
 
             <div className="form-field">
@@ -107,6 +127,14 @@ export default function ChangePasswordPage() {
               {submitting ? t("auth.changePw.submitting") : t("auth.changePw.submit")}
             </button>
           </form>
+
+          {!user?.must_change_password && (
+            <p className="auth-card__switch">
+              <Link to={isStaffUser(user) ? "/thu-thu" : "/tai-khoan"}>
+                {isStaffUser(user) ? t("nav.backoffice") : t("auth.changePw.backAccount")}
+              </Link>
+            </p>
+          )}
         </div>
       </div>
     </section>

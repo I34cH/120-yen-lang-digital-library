@@ -3,8 +3,55 @@ import { Link, Navigate, useNavigate, useSearchParams } from "react-router";
 import { useAuth } from "../../core/auth/AuthContext.jsx";
 import { useLanguage } from "../../core/i18n/LanguageContext.jsx";
 import { useToast } from "../../shared/components/ToastContext.jsx";
-import { defaultLandingRoute, validateLoginForm } from "./authApi.js";
+import {
+  classifyAuthError,
+  defaultLandingRoute,
+  isPendingReader,
+  resolveSafeNextPath,
+  validateLoginForm,
+} from "./authApi.js";
 import "./auth.css";
+
+function EyeIcon({ visible }) {
+  return visible ? (
+    <svg viewBox="0 0 20 20" fill="none" aria-hidden="true">
+      <path
+        d="M3 3l14 14M8.4 8.5a2.5 2.5 0 0 0 3.1 3.1M5.6 5.8C3.8 7 2.5 8.7 2 10c1.2 3 4.3 5 8 5 1.4 0 2.7-.3 3.8-.9M9 5.1c.3-.1.7-.1 1-.1 3.7 0 6.8 2 8 5-.5 1.1-1.3 2.2-2.3 3"
+        stroke="currentColor"
+        strokeWidth="1.6"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
+  ) : (
+    <svg viewBox="0 0 20 20" fill="none" aria-hidden="true">
+      <path
+        d="M2 10c1.2-3 4.3-5 8-5s6.8 2 8 5c-1.2 3-4.3 5-8 5s-6.8-2-8-5Z"
+        stroke="currentColor"
+        strokeWidth="1.6"
+        strokeLinejoin="round"
+      />
+      <circle cx="10" cy="10" r="2.5" stroke="currentColor" strokeWidth="1.6" />
+    </svg>
+  );
+}
+
+function AlertIcon({ kind = "error" }) {
+  if (kind === "info") {
+    return (
+      <svg className="form-alert__icon" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+        <circle cx="10" cy="10" r="8" stroke="currentColor" strokeWidth="1.6" />
+        <path d="M10 9v5M10 6.2h.01" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
+      </svg>
+    );
+  }
+  return (
+    <svg className="form-alert__icon" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+      <circle cx="10" cy="10" r="8" stroke="currentColor" strokeWidth="1.6" />
+      <path d="M10 6v4.5M10 13.6h.01" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
+    </svg>
+  );
+}
 
 export default function LoginPage() {
   const { t } = useLanguage();
@@ -14,12 +61,17 @@ export default function LoginPage() {
   const [searchParams] = useSearchParams();
 
   const [form, setForm] = useState({ identifier: "", password: "" });
+  const [showPassword, setShowPassword] = useState(false);
   const [errors, setErrors] = useState({});
   const [serverError, setServerError] = useState("");
   const [submitting, setSubmitting] = useState(false);
 
+  const nextParam = searchParams.get("next");
+
   if (isAuthenticated) {
-    const dest = user?.must_change_password ? "/doi-mat-khau" : defaultLandingRoute(user);
+    const dest = user?.must_change_password
+      ? "/doi-mat-khau"
+      : resolveSafeNextPath(nextParam, defaultLandingRoute(user));
     return <Navigate to={dest} replace />;
   }
 
@@ -35,18 +87,28 @@ export default function LoginPage() {
     setSubmitting(true);
     try {
       const loggedUser = await login(form);
-      notify({ kind: "success", title: t("auth.login.successTitle"), message: loggedUser.full_name || loggedUser.email });
+      if (isPendingReader(loggedUser)) {
+        notify({
+          kind: "warning",
+          title: t("auth.login.pendingToastTitle"),
+          message: t("auth.login.pendingToastBody"),
+        });
+      } else {
+        notify({
+          kind: "success",
+          title: t("auth.login.successTitle"),
+          message: loggedUser.full_name || loggedUser.email,
+        });
+      }
       if (loggedUser.must_change_password) {
         navigate("/doi-mat-khau", { replace: true });
         return;
       }
-      const nextPath = searchParams.get("next");
-      const safeNext = nextPath && nextPath.startsWith("/") && !nextPath.startsWith("//") ? nextPath : defaultLandingRoute(loggedUser);
+      const safeNext = resolveSafeNextPath(nextParam, defaultLandingRoute(loggedUser));
       navigate(safeNext, { replace: true });
     } catch (error) {
-      if (error.status === 423) setServerError(t("auth.err.locked"));
-      else if (error.status === 401) setServerError(t("auth.err.invalidCredentials"));
-      else setServerError(error.message);
+      const classified = classifyAuthError(error, "login");
+      setServerError(t(classified.key, classified.params));
     } finally {
       setSubmitting(false);
     }
@@ -61,9 +123,17 @@ export default function LoginPage() {
             <p>{t("auth.login.lead")}</p>
           </div>
 
+          {nextParam && !serverError && (
+            <div className="form-alert" role="status">
+              <AlertIcon kind="info" />
+              <div className="form-alert__body">{t("auth.login.nextHint")}</div>
+            </div>
+          )}
+
           {serverError && (
             <div className="form-alert form-alert--error" role="alert">
-              {serverError}
+              <AlertIcon kind="error" />
+              <div className="form-alert__body">{serverError}</div>
             </div>
           )}
 
@@ -85,15 +155,26 @@ export default function LoginPage() {
 
             <div className="form-field">
               <label htmlFor="login-password">{t("auth.field.password")}</label>
-              <input
-                id="login-password"
-                name="password"
-                type="password"
-                autoComplete="current-password"
-                value={form.password}
-                onChange={(e) => setForm({ ...form, password: e.target.value })}
-                aria-invalid={Boolean(errors.password)}
-              />
+              <div className="form-field__password">
+                <input
+                  id="login-password"
+                  name="password"
+                  type={showPassword ? "text" : "password"}
+                  autoComplete="current-password"
+                  value={form.password}
+                  onChange={(e) => setForm({ ...form, password: e.target.value })}
+                  aria-invalid={Boolean(errors.password)}
+                />
+                <button
+                  type="button"
+                  className="form-field__toggle"
+                  onClick={() => setShowPassword((prev) => !prev)}
+                  aria-label={showPassword ? t("auth.login.hidePassword") : t("auth.login.showPassword")}
+                  aria-pressed={showPassword}
+                >
+                  <EyeIcon visible={showPassword} />
+                </button>
+              </div>
               {errors.password && <span className="form-field__error">{t(errors.password)}</span>}
             </div>
 

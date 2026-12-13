@@ -1,8 +1,15 @@
 import { useState } from "react";
+import { Link } from "react-router";
 import { useAuth } from "../../core/auth/AuthContext.jsx";
 import { useLanguage } from "../../core/i18n/LanguageContext.jsx";
+import { EmptyState } from "../../shared/components/States.jsx";
 import { useToast } from "../../shared/components/ToastContext.jsx";
-import { createPurchaseRequest, validateSuggestionForm } from "./readerApi.js";
+import {
+  classifyReaderError,
+  createPurchaseRequest,
+  getRequestStatusMeta,
+  validateSuggestionForm,
+} from "./readerApi.js";
 
 const EMPTY_SUGGEST = { title: "", author: "", reason: "" };
 
@@ -29,7 +36,11 @@ export default function ReaderRequestsTab({ items, onCreated }) {
       notify({ kind: "success", title: t("reader.requests.created") });
       onCreated();
     } catch (error) {
-      notify({ kind: "error", title: t("state.error.title"), message: error.message });
+      notify({
+        kind: "error",
+        title: t("reader.err.title"),
+        message: t(classifyReaderError(error, "action")),
+      });
     } finally {
       setSubmitting(false);
     }
@@ -63,45 +74,70 @@ export default function ReaderRequestsTab({ items, onCreated }) {
         </div>
         <div className="form-field">
           <label htmlFor="req-reason">{t("reader.requests.reason")}</label>
-          <input
+          <textarea
             id="req-reason"
+            rows={2}
             value={form.reason}
             onChange={(e) => setForm({ ...form, reason: e.target.value })}
             aria-invalid={Boolean(errors.reason)}
           />
           {errors.reason && <span className="form-field__error">{t(errors.reason)}</span>}
         </div>
-        <button type="submit" className="btn btn--primary" disabled={submitting}>
-          {submitting ? t("auth.register.submitting") : t("reader.requests.submit")}
-        </button>
+        <div className="reader-form__actions">
+          <button type="submit" className="btn btn--primary" disabled={submitting}>
+            {submitting ? t("auth.register.submitting") : t("reader.requests.submit")}
+          </button>
+        </div>
       </form>
 
-      {items.length === 0 ? (
-        <p className="detail-empty">{t("reader.requests.empty")}</p>
-      ) : (
-        <table className="cern-table">
-          <thead>
-            <tr>
-              <th>{t("reader.requests.bookTitle")}</th>
-              <th>{t("reader.requests.author")}</th>
-              <th>{t("detail.copies.status")}</th>
-              <th>{t("reader.requests.note")}</th>
-            </tr>
-          </thead>
-          <tbody>
-            {items.map((row) => (
-              <tr key={row.id}>
-                <td data-label={t("reader.requests.bookTitle")}>{row.title}</td>
-                <td data-label={t("reader.requests.author")}>{row.author}</td>
-                <td data-label={t("detail.copies.status")}>
-                  <span className="badge badge--none">{row.status}</span>
-                </td>
-                <td data-label={t("reader.requests.note")}>{row.staff_note || "—"}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      )}
+      <div className="reader-subsection">
+        <h3 className="reader-subsection__title">{t("reader.requests.listTitle")}</h3>
+        {items.length === 0 ? (
+          <EmptyState title={t("reader.requests.emptyTitle")} hint={t("reader.requests.emptyHint")} />
+        ) : (
+          <div className="reader-table-wrap">
+            <table className="data-table">
+              <thead>
+                <tr>
+                  <th>{t("reader.requests.bookTitle")}</th>
+                  <th>{t("reader.requests.author")}</th>
+                  <th className="reader-num">{t("reader.requests.supporters")}</th>
+                  <th>{t("detail.copies.status")}</th>
+                  <th>{t("reader.requests.note")}</th>
+                </tr>
+              </thead>
+              <tbody>
+                {items.map((row) => {
+                  const statusMeta = getRequestStatusMeta(row.status);
+                  const note = row.reject_reason || row.staff_note || "";
+                  return (
+                    <tr key={row.id}>
+                      <td data-label={t("reader.requests.bookTitle")}>
+                        <div className="reader-cell-title">
+                          <span>{row.requested_title || row.title}</span>
+                          {row.linked_title_id && (
+                            <Link className="reader-cell-sub" to={`/tai-lieu/${row.linked_title_id}`}>
+                              {t("reader.requests.viewTitle")}
+                            </Link>
+                          )}
+                        </div>
+                      </td>
+                      <td data-label={t("reader.requests.author")}>{row.requested_author || row.author || "—"}</td>
+                      <td data-label={t("reader.requests.supporters")} className="reader-num">
+                        {Number.isFinite(Number(row.supporter_count)) ? row.supporter_count : 1}
+                      </td>
+                      <td data-label={t("detail.copies.status")}>
+                        <span className={`badge badge--${statusMeta.tone}`}>{t(statusMeta.labelKey)}</span>
+                      </td>
+                      <td data-label={t("reader.requests.note")}>{note || "—"}</td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </div>
     </div>
   );
 }

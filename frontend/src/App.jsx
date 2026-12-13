@@ -4,7 +4,7 @@ import PublicLayout from "./shared/layouts/PublicLayout.jsx";
 import ErrorBoundary from "./shared/components/ErrorBoundary.jsx";
 import { Loading } from "./shared/components/States.jsx";
 import ProtectedRoute from "./features/auth/ProtectedRoute.jsx";
-import { STAFF_ROLES } from "./features/auth/authApi.js";
+import { READER_ROLES, STAFF_ROLES } from "./features/auth/authApi.js";
 import HomePage from "./features/site/HomePage.jsx";
 
 // Route-level code splitting: keeps public catalog initial bundle lightweight
@@ -54,10 +54,11 @@ export default function App() {
                 </ProtectedRoute>
               }
             />
+            {/* pha2-ban-doc */}
             <Route
               path="tai-khoan"
               element={
-                <ProtectedRoute>
+                <ProtectedRoute allowedRoles={READER_ROLES}>
                   <ReaderPortalPage />
                 </ProtectedRoute>
               }
