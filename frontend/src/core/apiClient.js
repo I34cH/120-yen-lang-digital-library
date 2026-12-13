@@ -25,7 +25,7 @@ export async function apiRequest(path, { method = "GET", body, signal, headers =
     });
   } catch (error) {
     if (error.name === "AbortError") throw error;
-    throw new Error("Không nhận được phản hồi API. Kiểm tra Backend/CORS và thử lại.");
+    throw new Error("Không thể kết nối tới hệ thống thư viện lúc này. Vui lòng thử lại sau ít phút.");
   }
 
   if (response.status === 204) return null;
@@ -67,7 +67,7 @@ export async function apiDownloadFile(path, { token, filename = "download", sign
     response = await fetch(url, { method: "GET", headers, signal });
   } catch (error) {
     if (error.name === "AbortError") throw error;
-    throw new Error("Không nhận được phản hồi API khi tải tệp.");
+    throw new Error("Không thể tải tệp lúc này. Vui lòng thử lại sau ít phút.");
   }
 
   if (!response.ok) {

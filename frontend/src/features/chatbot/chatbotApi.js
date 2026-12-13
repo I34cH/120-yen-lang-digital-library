@@ -18,6 +18,17 @@ export function trimChatHistory(messages) {
     .map((m) => ({ role: m.role, content: m.text.trim() }));
 }
 
+// Strips trailing error messages when retrying so the user's question bubble is never duplicated.
+export function prepareChatRetry(messages) {
+  const list = Array.isArray(messages) ? [...messages] : [];
+  while (list.length > 0 && list[list.length - 1]?.role === "error") {
+    list.pop();
+  }
+  const lastUserIndex = list.findLastIndex((m) => m?.role === "user");
+  const historyBefore = lastUserIndex >= 0 ? list.slice(0, lastUserIndex) : list;
+  return { nextMessages: list, historyBefore };
+}
+
 export function normalizeChatReply(payload) {
   const answer = String(payload?.answer || "").trim();
   if (!answer) {
