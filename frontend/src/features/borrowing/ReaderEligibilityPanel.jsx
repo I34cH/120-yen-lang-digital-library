@@ -1,6 +1,7 @@
 import { useState } from "react";
+import { useLanguage } from "../../core/i18n/LanguageContext.jsx";
 import { formatShortDate } from "../catalog/documentDetailApi.js";
-import { PAYMENT_METHODS, evaluateEligibility, formatVnd } from "./borrowingApi.js";
+import { evaluateEligibility, formatVnd } from "./borrowingApi.js";
 
 export default function ReaderEligibilityPanel({
   reader,
@@ -9,10 +10,14 @@ export default function ReaderEligibilityPanel({
   onReportLost,
   onCollectFine,
 }) {
+  const { t } = useLanguage();
   const [paymentMethod, setPaymentMethod] = useState("cash");
   const eligibility = evaluateEligibility(reader);
   const activeLoans = reader.active_loans || [];
   const unpaidFines = reader.unpaid_fines || [];
+
+  const overDebt =
+    Number.isFinite(Number(reader.max_debt)) && (Number(reader.debt_total) || 0) > Number(reader.max_debt);
 
   return (
     <div className="desk-reader">
@@ -20,147 +25,155 @@ export default function ReaderEligibilityPanel({
         <div>
           <h2 className="desk-reader__name">{reader.full_name}</h2>
           <p className="desk-reader__meta tabular">
-            Mã thẻ: <strong>{reader.card_no}</strong>
+            {t("ops.desk.cardCode")}: <strong className="bo-mono">{reader.card_no}</strong>
             {reader.reader_type && ` · ${reader.reader_type}`}
             {reader.faculty_name && ` · ${reader.faculty_name}`}
-            {reader.card_expiry && ` · Hạn thẻ: ${formatShortDate(reader.card_expiry)}`}
+            {reader.card_expiry && ` · ${t("ops.desk.cardExpiry")}: ${formatShortDate(reader.card_expiry)}`}
           </p>
         </div>
-        <span className={`badge badge--${eligibility.eligible ? "available" : "unavailable"}`}>
-          {eligibility.eligible ? "Đủ điều kiện mượn" : "Chưa đủ điều kiện"}
+        <span className={`bo-pill ${eligibility.eligible ? "bo-pill--ok" : "bo-pill--danger"}`}>
+          {eligibility.eligible ? t("ops.desk.eligible") : t("ops.desk.ineligible")}
         </span>
       </div>
 
       <dl className="desk-kpis">
         <div>
-          <dt>Đang mượn / Hạn mức</dt>
+          <dt>{t("ops.desk.kpiQuota")}</dt>
           <dd className="tabular">
-            {reader.active_loans_count ?? activeLoans.length} / {reader.max_items ?? "—"}
+            {reader.active_loans_count ?? activeLoans.length} / {reader.max_items ?? t("ops.common.emptyDash")}
           </dd>
         </div>
         <div>
-          <dt>Quá hạn</dt>
+          <dt>{t("ops.desk.kpiOverdue")}</dt>
           <dd className="tabular">{reader.overdue_count ?? 0}</dd>
         </div>
         <div>
-          <dt>Dư nợ phạt</dt>
+          <dt>{t("ops.desk.kpiDebt")}</dt>
           <dd className="tabular">{formatVnd(reader.debt_total)}</dd>
         </div>
       </dl>
 
       {!eligibility.eligible && (
-        <div className="form-alert form-alert--error" role="alert">
-          <strong>Lý do chặn mượn mới:</strong>
+        <div className="form-alert" role="alert">
+          <strong>{t("ops.desk.blockTitle")}:</strong>
           <ul className="desk-reasons">
             {eligibility.reasons.map((reason) => (
               <li key={reason}>{reason}</li>
             ))}
           </ul>
+          {overDebt && unpaidFines.length > 0 && (
+            <a href="#desk-fines-section" className="bo-btn-sm bo-btn-sm--primary desk-jump-btn">
+              {t("ops.desk.jumpToFines")}
+            </a>
+          )}
         </div>
       )}
 
       <div className="desk-section">
-        <h3>Tài liệu đang mượn ({activeLoans.length})</h3>
+        <h3>{t("ops.desk.activeLoans", { count: activeLoans.length })}</h3>
         {activeLoans.length === 0 ? (
-          <p className="detail-empty">Bạn đọc hiện không giữ bản sách nào.</p>
+          <p className="bo-muted-note">{t("ops.desk.noActiveLoans")}</p>
         ) : (
-          <table className="cern-table">
-            <thead>
-              <tr>
-                <th>Mã vạch</th>
-                <th>Nhan đề</th>
-                <th>Hạn trả</th>
-                <th>Thao tác</th>
-              </tr>
-            </thead>
-            <tbody>
-              {activeLoans.map((item) => (
-                <tr key={item.id}>
-                  <td data-label="Mã vạch" className="cern-table__mono tabular">
-                    {item.barcode}
-                  </td>
-                  <td data-label="Nhan đề" className="cern-table__break">
-                    {item.title}
-                  </td>
-                  <td data-label="Hạn trả" className="tabular">
-                    {formatShortDate(item.due_at) || "—"}
-                  </td>
-                  <td data-label="Thao tác">
-                    <div className="desk-row-actions">
-                      <button
-                        type="button"
-                        className="btn desk-sm-btn"
-                        disabled={busyAction === `renew-${item.id}`}
-                        onClick={() => onRenew(item.id)}
-                      >
-                        Gia hạn
-                      </button>
-                      <button
-                        type="button"
-                        className="btn desk-sm-btn"
-                        disabled={busyAction === `lost-${item.id}`}
-                        onClick={() => onReportLost(item.id)}
-                      >
-                        Báo mất
-                      </button>
-                    </div>
-                  </td>
+          <div className="bo-table-wrap" tabIndex={0} role="region" aria-label={t("ops.desk.activeLoans", { count: activeLoans.length })}>
+            <table className="data-table">
+              <thead>
+                <tr>
+                  <th>{t("ops.desk.colBarcode")}</th>
+                  <th>{t("ops.desk.colTitle")}</th>
+                  <th className="num">{t("ops.desk.colDueAt")}</th>
+                  <th>{t("ops.common.actions")}</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody>
+                {activeLoans.map((item) => (
+                  <tr key={item.id}>
+                    <td data-label={t("ops.desk.colBarcode")} className="bo-mono">
+                      {item.barcode}
+                    </td>
+                    <td data-label={t("ops.desk.colTitle")} className="data-table__break">
+                      {item.title}
+                    </td>
+                    <td data-label={t("ops.desk.colDueAt")} className="num">
+                      {formatShortDate(item.due_at) || t("ops.common.emptyDash")}
+                    </td>
+                    <td data-label={t("ops.common.actions")}>
+                      <div className="bo-actions-cell">
+                        <button
+                          type="button"
+                          className="bo-btn-sm"
+                          disabled={busyAction === `renew-${item.id}`}
+                          onClick={() => onRenew(item.id)}
+                        >
+                          {t("ops.desk.renewBtn")}
+                        </button>
+                        <button
+                          type="button"
+                          className="bo-btn-sm bo-btn-sm--danger"
+                          disabled={busyAction === `lost-${item.id}`}
+                          onClick={() => onReportLost(item)}
+                        >
+                          {t("ops.desk.reportLostBtn")}
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         )}
       </div>
 
       {unpaidFines.length > 0 && (
-        <div className="desk-section">
+        <div id="desk-fines-section" className="desk-section">
           <div className="desk-section__bar">
-            <h3>Phiếu phạt chưa tất toán ({unpaidFines.length})</h3>
+            <h3>{t("ops.desk.unpaidFines", { count: unpaidFines.length })}</h3>
             <label className="desk-inline-select">
-              <span>Hình thức thu</span>
+              <span>{t("ops.desk.paymentMethod")}</span>
               <select value={paymentMethod} onChange={(e) => setPaymentMethod(e.target.value)}>
-                {PAYMENT_METHODS.map((m) => (
-                  <option key={m.value} value={m.value}>
-                    {m.label}
-                  </option>
-                ))}
+                <option value="cash">{t("ops.desk.methodCash")}</option>
+                <option value="transfer">{t("ops.desk.methodTransfer")}</option>
               </select>
             </label>
           </div>
 
-          <table className="cern-table">
-            <thead>
-              <tr>
-                <th>Mã phiếu</th>
-                <th>Loại phí</th>
-                <th>Còn nợ</th>
-                <th>Thu tiền</th>
-              </tr>
-            </thead>
-            <tbody>
-              {unpaidFines.map((fine) => (
-                <tr key={fine.id}>
-                  <td data-label="Mã phiếu" className="cern-table__mono tabular">
-                    #{fine.id}
-                  </td>
-                  <td data-label="Loại phí">{fine.type}</td>
-                  <td data-label="Còn nợ" className="tabular">
-                    {formatVnd(fine.remaining_amount ?? fine.amount)}
-                  </td>
-                  <td data-label="Thu tiền">
-                    <button
-                      type="button"
-                      className="btn btn--primary desk-sm-btn"
-                      disabled={busyAction === `fine-${fine.id}`}
-                      onClick={() => onCollectFine(fine.id, fine.remaining_amount ?? fine.amount, paymentMethod)}
-                    >
-                      Thu đủ
-                    </button>
-                  </td>
+          <div className="bo-table-wrap" tabIndex={0} role="region" aria-label={t("ops.desk.unpaidFines", { count: unpaidFines.length })}>
+            <table className="data-table">
+              <thead>
+                <tr>
+                  <th>{t("ops.desk.colFineId")}</th>
+                  <th>{t("ops.desk.colFineType")}</th>
+                  <th className="num">{t("ops.desk.colRemaining")}</th>
+                  <th>{t("ops.common.actions")}</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody>
+                {unpaidFines.map((fine) => (
+                  <tr key={fine.id}>
+                    <td data-label={t("ops.desk.colFineId")} className="bo-mono">
+                      #{fine.id}
+                    </td>
+                    <td data-label={t("ops.desk.colFineType")}>{fine.type}</td>
+                    <td data-label={t("ops.desk.colRemaining")} className="num">
+                      {formatVnd(fine.remaining_amount ?? fine.amount)}
+                    </td>
+                    <td data-label={t("ops.common.actions")}>
+                      <button
+                        type="button"
+                        className="bo-btn-sm bo-btn-sm--primary"
+                        disabled={busyAction === `fine-${fine.id}`}
+                        onClick={() =>
+                          onCollectFine(fine.id, fine.remaining_amount ?? fine.amount, paymentMethod)
+                        }
+                      >
+                        {t("ops.desk.collectFull")}
+                      </button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         </div>
       )}
     </div>

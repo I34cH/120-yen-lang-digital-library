@@ -1,8 +1,12 @@
 import { useState } from "react";
 import { useSearchParams } from "react-router";
 import { useAuth } from "../../core/auth/AuthContext.jsx";
+import { useLanguage } from "../../core/i18n/LanguageContext.jsx";
+import ConfirmDialog from "../../shared/components/ConfirmDialog.jsx";
 import { ErrorState, Loading } from "../../shared/components/States.jsx";
 import { useToast } from "../../shared/components/ToastContext.jsx";
+import { useConfirmAction } from "../../shared/hooks/useConfirmAction.js";
+import { toFriendlyErrorMessage } from "../backoffice/lifecycleRules.js";
 import ReaderEligibilityPanel from "./ReaderEligibilityPanel.jsx";
 import ReturnDeskPanel from "./ReturnDeskPanel.jsx";
 import {
@@ -15,13 +19,16 @@ import {
   renewLoanItem,
   reportLostCopy,
 } from "./borrowingApi.js";
+import "../backoffice/backofficePages.css";
 import "./borrowing.css";
 
 // Single-screen Circulation Desk (spec section 9):
 // Mode L1 (Checkout + active loans/fines) & Mode L2 (Return + fine/hold assignment).
 export default function CirculationDeskPage() {
   const { token } = useAuth();
+  const { t } = useLanguage();
   const { notify } = useToast();
+  const { pending, askConfirm, closeConfirm, acceptConfirm } = useConfirmAction();
   const [searchParams, setSearchParams] = useSearchParams();
   const mode = searchParams.get("mode") === "return" ? "return" : "checkout";
 
@@ -50,7 +57,10 @@ export default function CirculationDeskPage() {
       const data = await lookupReaderByCard(clean, token);
       setReaderState({ status: "ready", reader: data });
     } catch (error) {
-      setReaderState({ status: "error", message: error.message });
+      setReaderState({
+        status: "error",
+        message: toFriendlyErrorMessage(error, t("ops.common.friendlyError")),
+      });
     }
   }
 
@@ -63,7 +73,11 @@ export default function CirculationDeskPage() {
     event.preventDefault();
     const { nextQueue, status } = addBarcodeToQueue(barcodes, barcodeInput);
     if (status === "duplicate") {
-      notify({ kind: "warning", title: "Bỏ qua mã vạch trùng", message: `Bản sao ${barcodeInput.trim()} đã có trong phiếu mượn.` });
+      notify({
+        kind: "warning",
+        title: t("ops.desk.dupBarcodeTitle"),
+        message: t("ops.desk.dupBarcodeMsg", { code: barcodeInput.trim() }),
+      });
     } else if (status === "added") {
       setBarcodes(nextQueue);
       setCheckoutError(null);
@@ -76,18 +90,26 @@ export default function CirculationDeskPage() {
     setSubmitting(true);
     setCheckoutError(null);
     try {
-      const res = await checkoutLoans({ card_no: readerState.reader.card_no, barcodes, loan_type: loanType }, token);
+      const res = await checkoutLoans(
+        { card_no: readerState.reader.card_no, barcodes, loan_type: loanType },
+        token
+      );
       notify({
         kind: "success",
-        title: `Lập phiếu mượn #${res?.loan_id || ""} thành công`,
-        message: `Đã ghi nhận ${barcodes.length} bản sao trong 1 transaction.`,
+        title: t("ops.desk.checkoutSuccess", { id: res?.loan_id || "" }),
+        message: t("ops.desk.checkoutSuccessMsg", { count: barcodes.length }),
       });
       setBarcodes([]);
       await loadReader(readerState.reader.card_no);
     } catch (error) {
       const parsed = classifyMutationError(error);
-      setCheckoutError(parsed);
-      notify({ kind: "error", title: parsed.title, message: parsed.message });
+      const displayError = {
+        isConflict: parsed.isConflict,
+        title: parsed.isConflict ? t("ops.desk.conflictTitle") : parsed.title,
+        message: toFriendlyErrorMessage(error, t("ops.common.friendlyError")),
+      };
+      setCheckoutError(displayError);
+      notify({ kind: "error", title: displayError.title, message: displayError.message });
     } finally {
       setSubmitting(false);
     }
@@ -102,7 +124,11 @@ export default function CirculationDeskPage() {
       await loadReader(readerState.reader.card_no);
     } catch (error) {
       const parsed = classifyMutationError(error);
-      notify({ kind: "error", title: parsed.title, message: parsed.message });
+      notify({
+        kind: "error",
+        title: parsed.isConflict ? t("ops.desk.conflictTitle") : parsed.title,
+        message: toFriendlyErrorMessage(error, t("ops.common.friendlyError")),
+      });
     } finally {
       setBusyAction("");
     }
@@ -115,11 +141,11 @@ export default function CirculationDeskPage() {
     <section className="desk-page">
       <div className="bo-page-head">
         <div>
-          <h1>Quầy lưu thông (L1 / L2)</h1>
-          <p>Quét mã thẻ bạn đọc để mượn, gia hạn, báo mất, thu phạt — hoặc chuyển sang tab Trả sách nhanh.</p>
+          <h1>{t("ops.desk.title")}</h1>
+          <p>{t("ops.desk.subtitle")}</p>
         </div>
 
-        <div className="desk-mode-tabs" role="tablist" aria-label="Chế độ quầy lưu thông">
+        <div className="desk-mode-tabs" role="tablist" aria-label={t("ops.desk.title")}>
           <button
             type="button"
             role="tab"
@@ -127,7 +153,7 @@ export default function CirculationDeskPage() {
             className={mode === "checkout" ? "desk-mode-btn is-active" : "desk-mode-btn"}
             onClick={() => switchMode("checkout")}
           >
-            Mượn &amp; Hồ sơ thẻ (L1)
+            {t("ops.desk.tabCheckout")}
           </button>
           <button
             type="button"
@@ -136,7 +162,7 @@ export default function CirculationDeskPage() {
             className={mode === "return" ? "desk-mode-btn is-active" : "desk-mode-btn"}
             onClick={() => switchMode("return")}
           >
-            Trả sách nhanh (L2)
+            {t("ops.desk.tabReturn")}
           </button>
         </div>
       </div>
@@ -146,28 +172,29 @@ export default function CirculationDeskPage() {
       ) : (
         <div className="desk-grid">
           <div className="desk-card">
-            <h2>1. Quét mã thẻ bạn đọc</h2>
+            <h2>{t("ops.desk.stepCard")}</h2>
             <form className="desk-inline-form" onSubmit={handleLookupSubmit}>
               <label className="visually-hidden" htmlFor="desk-card-no">
-                Mã thẻ hoặc mã sinh viên
+                {t("ops.desk.cardLabel")}
               </label>
               <input
                 id="desk-card-no"
+                name="card_no"
                 type="text"
                 className="tabular"
                 value={cardQuery}
                 onChange={(e) => setCardQuery(e.target.value)}
-                placeholder="Nhập mã thẻ hoặc mã SV (VD: CARD-2026-001)"
+                placeholder={t("ops.desk.cardPlaceholder")}
               />
               <button type="submit" className="btn btn--primary" disabled={!cardQuery.trim()}>
-                Kiểm tra thẻ
+                {t("ops.desk.checkCard")}
               </button>
             </form>
 
             {readerState.status === "loading" && <Loading rows={2} />}
             {readerState.status === "error" && (
               <ErrorState
-                title="Không tải được hồ sơ bạn đọc"
+                title={t("ops.desk.readerLoadErr")}
                 message={readerState.message}
                 onRetry={() => loadReader(cardQuery)}
               />
@@ -176,24 +203,43 @@ export default function CirculationDeskPage() {
               <ReaderEligibilityPanel
                 reader={reader}
                 busyAction={busyAction}
-                onRenew={(id) => runReaderAction(`renew-${id}`, () => renewLoanItem(id, token), "Đã gia hạn lượt mượn")}
-                onReportLost={(id) => runReaderAction(`lost-${id}`, () => reportLostCopy(id, token), "Đã ghi nhận báo mất bản sao")}
+                onRenew={(id) =>
+                  runReaderAction(`renew-${id}`, () => renewLoanItem(id, token), t("ops.desk.renewed"))
+                }
+                onReportLost={(item) =>
+                  askConfirm({
+                    title: t("ops.desk.reportLostTitle"),
+                    message: t("ops.desk.reportLostMsg", { barcode: item.barcode || `#${item.id}` }),
+                    confirmLabel: t("ops.desk.reportLostBtn"),
+                    tone: "danger",
+                    run: () =>
+                      runReaderAction(
+                        `lost-${item.id}`,
+                        () => reportLostCopy(item.id, token),
+                        t("ops.desk.reportedLost")
+                      ),
+                  })
+                }
                 onCollectFine={(id, amount, method) =>
-                  runReaderAction(`fine-${id}`, () => recordFinePayment(id, { amount, method }, token), "Đã thu tiền phạt")
+                  runReaderAction(
+                    `fine-${id}`,
+                    () => recordFinePayment(id, { amount, method }, token),
+                    t("ops.desk.fineCollected")
+                  )
                 }
               />
             )}
           </div>
 
           <div className="desk-card">
-            <h2>2. Quét mã vạch &amp; Lập phiếu mượn (L1)</h2>
-            <p className="desk-card__lead">
-              Mọi bản sao trong phiếu ghi nhận trong 1 transaction; nếu 2 quầy cùng mượn bản cuối cùng, hệ thống trả lỗi 409.
-            </p>
+            <h2>{t("ops.desk.stepCheckout")}</h2>
+            <p className="desk-card__lead">{t("ops.desk.checkoutHint")}</p>
 
             {checkoutError && (
               <div
-                className={checkoutError.isConflict ? "form-alert form-alert--conflict" : "form-alert form-alert--error"}
+                className={
+                  checkoutError.isConflict ? "form-alert form-alert--conflict" : "form-alert form-alert--error"
+                }
                 role="alert"
               >
                 <strong>{checkoutError.title}</strong>
@@ -203,42 +249,48 @@ export default function CirculationDeskPage() {
 
             <form className="desk-inline-form" onSubmit={handleAddBarcode}>
               <label className="visually-hidden" htmlFor="desk-barcode">
-                Mã vạch bản sao
+                {t("ops.desk.barcodeLabel")}
               </label>
               <input
                 id="desk-barcode"
+                name="barcode"
                 type="text"
                 className="tabular"
                 value={barcodeInput}
                 onChange={(e) => setBarcodeInput(e.target.value)}
-                placeholder="Quét mã vạch bản sao (VD: BC-000101)"
+                placeholder={t("ops.desk.barcodePlaceholder")}
               />
               <button type="submit" className="btn" disabled={!barcodeInput.trim()}>
-                Thêm vào phiếu
+                {t("ops.desk.addBarcode")}
               </button>
             </form>
 
-            <div className="form-field">
-              <label htmlFor="desk-loan-type">Hình thức phục vụ</label>
-              <select id="desk-loan-type" value={loanType} onChange={(e) => setLoanType(e.target.value)}>
-                <option value="home">Mượn về nhà (lend)</option>
-                <option value="in_library">Đọc tại chỗ trong ngày (reference)</option>
+            <div className="bo-field">
+              <label htmlFor="desk-loan-type">{t("ops.desk.loanTypeLabel")}</label>
+              <select
+                id="desk-loan-type"
+                name="loan_type"
+                value={loanType}
+                onChange={(e) => setLoanType(e.target.value)}
+              >
+                <option value="home">{t("ops.desk.loanTypeHome")}</option>
+                <option value="in_library">{t("ops.desk.loanTypeInLibrary")}</option>
               </select>
             </div>
 
             {barcodes.length === 0 ? (
-              <p className="detail-empty">Chưa quét bản sao nào vào phiếu mượn.</p>
+              <p className="bo-muted-note">{t("ops.desk.queueEmpty")}</p>
             ) : (
               <ul className="barcode-queue">
                 {barcodes.map((code) => (
                   <li key={code} className="tabular">
-                    <span className="cern-table__mono">{code}</span>
+                    <span className="bo-mono">{code}</span>
                     <button
                       type="button"
-                      className="link-btn"
+                      className="bo-btn-sm bo-btn-sm--danger"
                       onClick={() => setBarcodes(barcodes.filter((item) => item !== code))}
                     >
-                      Bỏ
+                      {t("ops.desk.remove")}
                     </button>
                   </li>
                 ))}
@@ -251,11 +303,25 @@ export default function CirculationDeskPage() {
               disabled={submitting || !reader || !eligibility.eligible || barcodes.length === 0}
               onClick={handleCheckout}
             >
-              {submitting ? "Đang ghi nhận phiếu mượn…" : `Xác nhận mượn (${barcodes.length} bản)`}
+              {submitting
+                ? t("ops.desk.submittingCheckout")
+                : t("ops.desk.confirmCheckout", { count: barcodes.length })}
             </button>
           </div>
         </div>
       )}
+
+      <ConfirmDialog
+        open={Boolean(pending)}
+        title={pending?.title || ""}
+        message={pending?.message || ""}
+        confirmLabel={pending?.confirmLabel || t("ops.common.confirm")}
+        cancelLabel={t("ops.common.cancel")}
+        tone={pending?.tone}
+        busy={Boolean(busyAction)}
+        onCancel={closeConfirm}
+        onConfirm={acceptConfirm}
+      />
     </section>
   );
 }
