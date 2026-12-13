@@ -84,13 +84,16 @@ __pycache__/
 *$py.class
 .venv/
 venv/
-env/
+/env/
 .pytest_cache/
 .coverage
 htmlcov/
 *.egg-info/
 dist/
 build/
+coverage/
+.ruff_cache/
+.mypy_cache/
 
 # =========================
 # 5. Node.js / Frontend
@@ -105,17 +108,18 @@ pnpm-debug.log*
 # =========================
 # 6. Database / Uploads / Logs / VM Local Configs
 # =========================
-pgdata/
+/pgdata/
 *.db
 *.sqlite
 *.sqlite3
 *.dump
-backups/
+/backups/
+infra/vm3-db-storage/backups/
 infra/vm1-frontend/nginx.conf
-uploads/
-storage/
+/uploads/
+/storage/
 *.log
-logs/
+/logs/
 
 # =========================
 # 7. IDE & OS
