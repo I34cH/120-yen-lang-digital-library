@@ -336,6 +336,18 @@ Thông báo hiện ở biểu tượng chuông trên web, không gửi email/SMS
 - Đổi chính sách chỉ áp dụng cho giao dịch mới, không tính lại hạn trả hay phiếu phạt đã có.
 - Nhật ký thay đổi: xem gộp `catalog_edits`, `copy_status_history`, `reader_status_history` theo người thực hiện và khoảng thời gian.
 
+### M12. Trợ lý hỏi đáp thư viện (Chatbot – điểm cộng)
+
+Nhóm quyết định đưa vào phạm vi ngày 13/12/2026 (Issue #26). Người phụ trách: Hoàng Phi Hùng.
+
+- Khách và bạn đọc hỏi bằng tiếng Việt hoặc tiếng Anh qua widget nổi ở các trang công khai: giờ mở cửa, quy định mượn trả, cách tra cứu, gợi ý tài liệu theo chủ đề.
+- Câu trả lời gợi ý tài liệu phải kèm **nguồn** là các đầu tài liệu có thật trong danh mục (`titles`: id, tên, ký hiệu xếp giá) để người dùng bấm sang trang chi tiết. Trợ lý không bịa tài liệu không có trong danh mục.
+- Gửi kèm tối đa 6 lượt hội thoại gần nhất làm ngữ cảnh. Không lưu hội thoại vào CSDL.
+- Trợ lý chỉ đọc dữ liệu công khai (metadata, tình trạng sẵn có mục 5.6). Không trả lời dữ liệu cá nhân của bạn đọc (đang mượn, nợ phí), kể cả khi đã đăng nhập.
+- API: `POST /api/v1/chat/ask` (xem `docs/api-contract.md`).
+
+**Trường hợp biên:** câu hỏi rỗng hoặc dài quá 500 ký tự → `422`, Frontend chặn trước; gửi quá nhiều trong thời gian ngắn → `429`; dịch vụ AI lỗi hoặc hết hạn mức → `503`, widget báo lỗi và gợi ý dùng trang Tra cứu; không tìm thấy tài liệu phù hợp → trả lời rõ là không có, không đưa nguồn.
+
 ---
 
 ## 5. Vòng đời trạng thái
@@ -397,6 +409,7 @@ Mỗi đối tượng chỉ có **một** cột trạng thái lưu trong CSDL. N
 | Chức năng | Khách | Bạn đọc | Thủ thư | Admin |
 |---|:-:|:-:|:-:|:-:|
 | Tra cứu, xem chi tiết, xem tình trạng sẵn có | ✓ | ✓ | ✓ | ✓ |
+| Hỏi trợ lý thư viện (M12) | ✓ | ✓ | ✓ | ✓ |
 | Tải file mức `public` | ✓ | ✓ | ✓ | ✓ |
 | Tải file mức `member` | | ✓ | ✓ | ✓ |
 | Đăng ký tài khoản | ✓ | | | |
@@ -577,6 +590,7 @@ Các quy tắc cần nhiều bảng (hạn mức, nợ, quá hạn, bước chuy
 - Chi tiết tài liệu
 - Đăng ký / đăng nhập
 - Trang của tôi: đang mượn, lịch sử, giữ chỗ, nợ phí, danh sách đọc, đề xuất, thông báo, đổi mật khẩu
+- Widget Trợ lý hỏi đáp (M12) trên các trang công khai
 
 **Thủ thư**
 - Tổng quan (S1)
@@ -617,7 +631,7 @@ Theo phân công trong form đăng ký đề tài:
 | Lê Thái Hùng Anh | CSDL; Backend; nghiệp vụ dữ liệu |
 | Nguyễn Văn Bách | Frontend |
 
-Việc cụ thể theo từng module (M1–M11) do nhóm tự chia và ghi trên GitHub Issues, mỗi Issue có người làm và người kiểm tra. Lưu ý từ thông báo môn học: mỗi thành viên phải tự làm một phần chạy được **có truy vấn SQL và kiểm thử** để trả lời phần CSDL khi bảo vệ cá nhân.
+Việc cụ thể theo từng module (M1–M12) do nhóm tự chia và ghi trên GitHub Issues, mỗi Issue có người làm và người kiểm tra. Lưu ý từ thông báo môn học: mỗi thành viên phải tự làm một phần chạy được **có truy vấn SQL và kiểm thử** để trả lời phần CSDL khi bảo vệ cá nhân.
 
 ---
 
@@ -625,7 +639,6 @@ Việc cụ thể theo từng module (M1–M11) do nhóm tự chia và ghi trên
 
 | Không làm | Lý do |
 |---|---|
-| Chatbot / AI gợi ý | Chỉ là điểm cộng, tốn công |
 | Thanh toán online / QR | Thủ thư ghi nhận thu tiền tại quầy là đủ cho nghiệp vụ |
 | Gửi email / SMS | Thông báo trong ứng dụng |
 | Trình đọc sách online, DRM | Chỉ tải file qua Backend có kiểm tra quyền |
