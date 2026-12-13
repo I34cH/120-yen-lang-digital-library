@@ -27,7 +27,7 @@ function emptyFormFor(entityKey) {
 }
 
 // M3d: Reference Lists CRUD (categories, publishers, authors, faculties, shelves).
-// Enforces no hard-delete when usage_count > 0; points librarians to Admin duplicate merge (M4c).
+// List renders first; Create/Edit form opens on demand via the header Add button or row Edit button.
 export default function ReferenceDataPage() {
   const { token } = useAuth();
   const { t } = useLanguage();
@@ -40,6 +40,7 @@ export default function ReferenceDataPage() {
   const [state, setState] = useState({ status: "loading" });
   const [attempt, setAttempt] = useState(0);
 
+  const [formOpen, setFormOpen] = useState(false);
   const [editingItem, setEditingItem] = useState(null);
   const [formValues, setFormValues] = useState(() => emptyFormFor("categories"));
   const [formErrors, setFormErrors] = useState({});
@@ -69,9 +70,21 @@ export default function ReferenceDataPage() {
   function switchEntity(nextKey) {
     setEntityKey(nextKey);
     setQuery("");
+    setFormOpen(false);
     setEditingItem(null);
     setFormValues(emptyFormFor(nextKey));
     setFormErrors({});
+  }
+
+  function toggleCreateForm() {
+    if (formOpen && !editingItem) {
+      setFormOpen(false);
+      return;
+    }
+    setEditingItem(null);
+    setFormValues(emptyFormFor(entityKey));
+    setFormErrors({});
+    setFormOpen(true);
   }
 
   function startEdit(item) {
@@ -82,9 +95,11 @@ export default function ReferenceDataPage() {
     setEditingItem(item);
     setFormValues(values);
     setFormErrors({});
+    setFormOpen(true);
   }
 
-  function cancelEdit() {
+  function closeForm() {
+    setFormOpen(false);
     setEditingItem(null);
     setFormValues(emptyFormFor(entityKey));
     setFormErrors({});
@@ -106,8 +121,7 @@ export default function ReferenceDataPage() {
         await createReferenceItem(entityKey, formValues, token);
         notify({ kind: "success", title: t("ops.ref.created") });
       }
-      setEditingItem(null);
-      setFormValues(emptyFormFor(entityKey));
+      closeForm();
       setAttempt((n) => n + 1);
     } catch (error) {
       notify({
@@ -125,7 +139,7 @@ export default function ReferenceDataPage() {
     try {
       await deleteReferenceItem(entityKey, item.id, token);
       notify({ kind: "success", title: t("ops.ref.deleted") });
-      if (editingItem?.id === item.id) cancelEdit();
+      if (editingItem?.id === item.id) closeForm();
       setAttempt((n) => n + 1);
     } catch (error) {
       notify({
@@ -147,6 +161,9 @@ export default function ReferenceDataPage() {
           <h1>{t("ops.ref.title")}</h1>
           <p>{t("ops.ref.subtitle")}</p>
         </div>
+        <button type="button" className="btn btn--primary" onClick={toggleCreateForm}>
+          {formOpen && !editingItem ? t("ops.common.close") : t("ops.ref.newBtn")}
+        </button>
       </div>
 
       <div className="bo-subtabs" role="tablist" aria-label={t("ops.ref.title")}>
@@ -164,44 +181,44 @@ export default function ReferenceDataPage() {
         ))}
       </div>
 
-      <form className="bo-form-panel" onSubmit={handleSubmit} noValidate>
-        <div className="bo-form-panel__head">
-          <h2>
-            {editingItem
-              ? t("ops.ref.editHeading", { id: editingItem.id })
-              : t("ops.ref.addHeading", { entity: entityLabel })}
-          </h2>
-          {editingItem && (
-            <button type="button" className="bo-btn-sm" onClick={cancelEdit}>
-              {t("ops.common.cancel")}
+      {formOpen && (
+        <form className="bo-form-panel" onSubmit={handleSubmit} noValidate>
+          <div className="bo-form-panel__head">
+            <h2>
+              {editingItem
+                ? t("ops.ref.editHeading", { id: editingItem.id })
+                : t("ops.ref.addHeading", { entity: entityLabel })}
+            </h2>
+            <button type="button" className="bo-btn-sm" onClick={closeForm}>
+              {t("ops.common.close")}
             </button>
-          )}
-        </div>
-        <div className="bo-form-grid">
-          {config.fields.map((field) => (
-            <label key={field.name} className="bo-field">
-              <span>{t(`ops.ref.field.${field.name}`)}</span>
-              <input
-                name={field.name}
-                type="text"
-                className={field.mono ? "bo-mono" : ""}
-                value={formValues[field.name] || ""}
-                onChange={(e) => setFormValues((cur) => ({ ...cur, [field.name]: e.target.value }))}
-              />
-              {formErrors[field.name] && <small className="bo-field__err">{t("ops.ref.requiredErr")}</small>}
-            </label>
-          ))}
-        </div>
-        <div className="bo-form-actions">
-          <button type="submit" className="btn btn--primary" disabled={submitting}>
-            {submitting
-              ? t("ops.common.saving")
-              : editingItem
-                ? t("ops.common.save")
-                : t("ops.common.create")}
-          </button>
-        </div>
-      </form>
+          </div>
+          <div className="bo-form-grid">
+            {config.fields.map((field) => (
+              <label key={field.name} className="bo-field">
+                <span>{t(`ops.ref.field.${field.name}`)}</span>
+                <input
+                  name={field.name}
+                  type="text"
+                  className={field.mono ? "bo-mono" : ""}
+                  value={formValues[field.name] || ""}
+                  onChange={(e) => setFormValues((cur) => ({ ...cur, [field.name]: e.target.value }))}
+                />
+                {formErrors[field.name] && <small className="bo-field__err">{t("ops.ref.requiredErr")}</small>}
+              </label>
+            ))}
+          </div>
+          <div className="bo-form-actions">
+            <button type="submit" className="btn btn--primary" disabled={submitting}>
+              {submitting
+                ? t("ops.common.saving")
+                : editingItem
+                  ? t("ops.common.save")
+                  : t("ops.common.create")}
+            </button>
+          </div>
+        </form>
+      )}
 
       <search>
         <div className="bo-filter-bar">

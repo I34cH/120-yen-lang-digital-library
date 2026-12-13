@@ -38,6 +38,13 @@ const COPY_STATUS_TONE = {
   withdrawn: "",
 };
 
+const FILE_KIND_KEY = {
+  full_text: "ops.catalog.kindFullText",
+  cover: "ops.catalog.kindCover",
+  toc: "ops.catalog.kindToc",
+  abstract: "ops.catalog.kindAbstract",
+};
+
 // Structured 3-tab drawer for a selected title (spec Section 9):
 // 1) Bản sao (lifecycle 5.1, no manual on_loan/on_hold), 2) File số (<= 20 MB), 3) Lịch sử sửa (catalog_edits + undo).
 export default function CatalogTitleDrawer({ title, onClose, onUpdated }) {
@@ -47,6 +54,8 @@ export default function CatalogTitleDrawer({ title, onClose, onUpdated }) {
   const { pending, askConfirm, closeConfirm, acceptConfirm } = useConfirmAction();
 
   const [activeTab, setActiveTab] = useState("copies");
+  const [showAddCopies, setShowAddCopies] = useState(false);
+  const [showUploadFile, setShowUploadFile] = useState(false);
   const [copiesForm, setCopiesForm] = useState(() => ({
     count: 1,
     shelf_code: "",
@@ -284,71 +293,83 @@ export default function CatalogTitleDrawer({ title, onClose, onUpdated }) {
 
       {activeTab === "copies" && (
         <div className="bo-section">
-          <form onSubmit={handleAddCopies}>
-            <h3>{t("ops.catalog.addCopiesHeading")}</h3>
-            <div className="bo-form-grid">
-              <label className="bo-field bo-field--compact">
-                <span>{t("ops.catalog.copyCount")}</span>
-                <input
-                  type="number"
-                  min="1"
-                  max="100"
-                  className="tabular"
-                  value={copiesForm.count}
-                  onChange={(e) => setCopiesForm((f) => ({ ...f, count: e.target.value }))}
-                />
-              </label>
-              <label className="bo-field">
-                <span>{t("ops.catalog.copyShelf")}</span>
-                <input
-                  type="text"
-                  className="bo-mono"
-                  placeholder="B2-04"
-                  value={copiesForm.shelf_code}
-                  onChange={(e) => setCopiesForm((f) => ({ ...f, shelf_code: e.target.value }))}
-                />
-              </label>
-              <label className="bo-field">
-                <span>{t("ops.catalog.copyCircType")}</span>
-                <select
-                  value={copiesForm.circulation_type}
-                  onChange={(e) => setCopiesForm((f) => ({ ...f, circulation_type: e.target.value }))}
-                >
-                  <option value="lend">{t("ops.catalog.circLend")}</option>
-                  <option value="reference">{t("ops.catalog.circReference")}</option>
-                </select>
-              </label>
-              <label className="bo-field">
-                <span>{t("ops.catalog.copySource")}</span>
-                <select
-                  value={copiesForm.source}
-                  onChange={(e) => setCopiesForm((f) => ({ ...f, source: e.target.value }))}
-                >
-                  <option value="purchase">{t("ops.catalog.sourcePurchase")}</option>
-                  <option value="gift">{t("ops.catalog.sourceGift")}</option>
-                  <option value="compensation">{t("ops.catalog.sourceComp")}</option>
-                </select>
-              </label>
-              <label className="bo-field">
-                <span>{t("ops.catalog.copyPrice")}</span>
-                <input
-                  type="number"
-                  min="0"
-                  className="tabular"
-                  value={copiesForm.price}
-                  onChange={(e) => setCopiesForm((f) => ({ ...f, price: e.target.value }))}
-                />
-              </label>
-            </div>
-            <div className="bo-form-actions bo-subblock">
-              <button type="submit" className="btn btn--primary" disabled={busyKey === "copies"}>
-                {t("ops.catalog.copySubmit")}
-              </button>
-            </div>
-          </form>
-
-          <div className="bo-subblock">
+          <div className="bo-form-panel__head">
             <h3>{t("ops.catalog.copyListHeading", { count: copies.length })}</h3>
+            <button
+              type="button"
+              className="bo-btn-sm bo-btn-sm--primary"
+              onClick={() => setShowAddCopies((v) => !v)}
+            >
+              {showAddCopies ? t("ops.common.close") : t("ops.catalog.addCopiesBtn")}
+            </button>
+          </div>
+
+          {showAddCopies && (
+            <form className="bo-fieldset" onSubmit={handleAddCopies}>
+              <legend>{t("ops.catalog.addCopiesHeading")}</legend>
+              <div className="bo-form-grid">
+                <label className="bo-field bo-field--compact">
+                  <span>{t("ops.catalog.copyCount")}</span>
+                  <input
+                    type="number"
+                    min="1"
+                    max="100"
+                    className="tabular"
+                    value={copiesForm.count}
+                    onChange={(e) => setCopiesForm((f) => ({ ...f, count: e.target.value }))}
+                  />
+                </label>
+                <label className="bo-field">
+                  <span>{t("ops.catalog.copyShelf")}</span>
+                  <input
+                    type="text"
+                    className="bo-mono"
+                    placeholder="B2-04"
+                    value={copiesForm.shelf_code}
+                    onChange={(e) => setCopiesForm((f) => ({ ...f, shelf_code: e.target.value }))}
+                  />
+                </label>
+                <label className="bo-field">
+                  <span>{t("ops.catalog.copyCircType")}</span>
+                  <select
+                    value={copiesForm.circulation_type}
+                    onChange={(e) => setCopiesForm((f) => ({ ...f, circulation_type: e.target.value }))}
+                  >
+                    <option value="lend">{t("ops.catalog.circLend")}</option>
+                    <option value="reference">{t("ops.catalog.circReference")}</option>
+                  </select>
+                </label>
+                <label className="bo-field">
+                  <span>{t("ops.catalog.copySource")}</span>
+                  <select
+                    value={copiesForm.source}
+                    onChange={(e) => setCopiesForm((f) => ({ ...f, source: e.target.value }))}
+                  >
+                    <option value="purchase">{t("ops.catalog.sourcePurchase")}</option>
+                    <option value="gift">{t("ops.catalog.sourceGift")}</option>
+                    <option value="compensation">{t("ops.catalog.sourceComp")}</option>
+                  </select>
+                </label>
+                <label className="bo-field">
+                  <span>{t("ops.catalog.copyPrice")}</span>
+                  <input
+                    type="number"
+                    min="0"
+                    className="tabular"
+                    value={copiesForm.price}
+                    onChange={(e) => setCopiesForm((f) => ({ ...f, price: e.target.value }))}
+                  />
+                </label>
+              </div>
+              <div className="bo-form-actions">
+                <button type="submit" className="btn btn--primary" disabled={busyKey === "copies"}>
+                  {t("ops.catalog.copySubmit")}
+                </button>
+              </div>
+            </form>
+          )}
+
+          <div>
             {loadingDetail ? (
               <Loading rows={2} />
             ) : copies.length === 0 ? (
@@ -439,45 +460,57 @@ export default function CatalogTitleDrawer({ title, onClose, onUpdated }) {
 
       {activeTab === "files" && (
         <div className="bo-section">
-          <form onSubmit={handleUploadFile}>
-            <h3>{t("ops.catalog.uploadHeading")}</h3>
-            <div className="bo-form-grid">
-              <label className="bo-field">
-                <span>{t("ops.catalog.fileKind")}</span>
-                <select value={fileForm.kind} onChange={(e) => handleFileKindChange(e.target.value)}>
-                  <option value="full_text">{t("ops.catalog.kindFullText")}</option>
-                  <option value="cover">{t("ops.catalog.kindCover")}</option>
-                  <option value="toc">{t("ops.catalog.kindToc")}</option>
-                  <option value="abstract">{t("ops.catalog.kindAbstract")}</option>
-                </select>
-              </label>
-              <label className="bo-field">
-                <span>{t("ops.catalog.fileAccess")}</span>
-                <select
-                  value={fileForm.access_level}
-                  onChange={(e) => setFileForm((f) => ({ ...f, access_level: e.target.value }))}
-                >
-                  <option value="member">{t("ops.catalog.accessMember")}</option>
-                  <option value="public">{t("ops.catalog.accessPublic")}</option>
-                </select>
-              </label>
-              <label className="bo-field bo-field--wide">
-                <span>{t("ops.catalog.filePick")}</span>
-                <input
-                  type="file"
-                  onChange={(e) => setFileForm((f) => ({ ...f, file: e.target.files?.[0] || null }))}
-                />
-              </label>
-            </div>
-            <div className="bo-form-actions bo-subblock">
-              <button type="submit" className="btn btn--primary" disabled={busyKey === "file"}>
-                {t("ops.catalog.fileUploadBtn")}
-              </button>
-            </div>
-          </form>
-
-          <div className="bo-subblock">
+          <div className="bo-form-panel__head">
             <h3>{t("ops.catalog.fileListHeading", { count: files.length })}</h3>
+            <button
+              type="button"
+              className="bo-btn-sm bo-btn-sm--primary"
+              onClick={() => setShowUploadFile((v) => !v)}
+            >
+              {showUploadFile ? t("ops.common.close") : t("ops.catalog.uploadFileBtn")}
+            </button>
+          </div>
+
+          {showUploadFile && (
+            <form className="bo-fieldset" onSubmit={handleUploadFile}>
+              <legend>{t("ops.catalog.uploadHeading")}</legend>
+              <div className="bo-form-grid">
+                <label className="bo-field">
+                  <span>{t("ops.catalog.fileKind")}</span>
+                  <select value={fileForm.kind} onChange={(e) => handleFileKindChange(e.target.value)}>
+                    <option value="full_text">{t("ops.catalog.kindFullText")}</option>
+                    <option value="cover">{t("ops.catalog.kindCover")}</option>
+                    <option value="toc">{t("ops.catalog.kindToc")}</option>
+                    <option value="abstract">{t("ops.catalog.kindAbstract")}</option>
+                  </select>
+                </label>
+                <label className="bo-field">
+                  <span>{t("ops.catalog.fileAccess")}</span>
+                  <select
+                    value={fileForm.access_level}
+                    onChange={(e) => setFileForm((f) => ({ ...f, access_level: e.target.value }))}
+                  >
+                    <option value="member">{t("ops.catalog.accessMember")}</option>
+                    <option value="public">{t("ops.catalog.accessPublic")}</option>
+                  </select>
+                </label>
+                <label className="bo-field bo-field--wide">
+                  <span>{t("ops.catalog.filePick")}</span>
+                  <input
+                    type="file"
+                    onChange={(e) => setFileForm((f) => ({ ...f, file: e.target.files?.[0] || null }))}
+                  />
+                </label>
+              </div>
+              <div className="bo-form-actions">
+                <button type="submit" className="btn btn--primary" disabled={busyKey === "file"}>
+                  {t("ops.catalog.fileUploadBtn")}
+                </button>
+              </div>
+            </form>
+          )}
+
+          <div>
             {loadingDetail ? (
               <Loading rows={2} />
             ) : files.length === 0 ? (
@@ -502,10 +535,14 @@ export default function CatalogTitleDrawer({ title, onClose, onUpdated }) {
                             {formatFileSize(file.file_size || file.size)}
                           </div>
                         </td>
-                        <td data-label={t("ops.catalog.fileKind")}>{file.kind}</td>
+                        <td data-label={t("ops.catalog.fileKind")}>
+                          {FILE_KIND_KEY[file.kind] ? t(FILE_KIND_KEY[file.kind]) : file.kind}
+                        </td>
                         <td data-label={t("ops.catalog.fileAccess")}>
                           <span className={`bo-pill ${file.access_level === "public" ? "bo-pill--ok" : "bo-pill--info"}`}>
-                            {file.access_level}
+                            {file.access_level === "public"
+                              ? t("ops.catalog.accessPublic")
+                              : t("ops.catalog.accessMember")}
                           </span>
                         </td>
                         <td data-label={t("ops.common.actions")}>

@@ -138,10 +138,10 @@ export default function ExcelImportPage() {
                 <option value="all">
                   {t("ops.common.all")} ({rows.length})
                 </option>
-                <option value="imported">imported</option>
-                <option value="warning">warning</option>
-                <option value="skipped">skipped</option>
-                <option value="rejected">rejected</option>
+                <option value="imported">{t("ops.import.kpiImported")}</option>
+                <option value="warning">{t("ops.import.kpiWarning")}</option>
+                <option value="skipped">{t("ops.import.kpiSkipped")}</option>
+                <option value="rejected">{t("ops.import.kpiRejected")}</option>
               </select>
             </label>
             {problemCount > 0 && (
@@ -178,7 +178,13 @@ export default function ExcelImportPage() {
                               : "bo-pill--danger"
                         }`}
                       >
-                        {row.status}
+                        {row.status === "imported"
+                          ? t("ops.import.kpiImported")
+                          : row.status === "warning"
+                            ? t("ops.import.kpiWarning")
+                            : row.status === "skipped"
+                              ? t("ops.import.kpiSkipped")
+                              : t("ops.import.kpiRejected")}
                       </span>
                     </td>
                     <td data-label={t("ops.import.colReason")} className="data-table__break">

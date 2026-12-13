@@ -1,6 +1,6 @@
 /* Modern Academic Backoffice Shell:
-   Compact topbar with VI/EN & theme switches, structured 248px left sidebar with mobile collapse,
-   and fluid operational workspace container. */
+   Desktop: compact topbar + structured 248px left sidebar.
+   Mobile (<= 900px): single-row header (logo + hamburger) with off-canvas drawer closed by default. */
 
 .bo-shell {
   min-height: 100vh;
@@ -18,10 +18,9 @@
   top: 0;
   z-index: 90;
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 10px 18px;
+  gap: 12px 18px;
   min-height: 60px;
   padding: 8px 20px;
   background: var(--header-bg);
@@ -37,14 +36,20 @@
 .bo-topbar__left,
 .bo-topbar__right {
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
   gap: 10px;
 }
 
+.bo-topbar__left {
+  min-width: 0;
+}
+
 .bo-topbar__brand {
+  display: inline-flex;
+  align-items: center;
   color: var(--header-fg);
   text-decoration: none;
+  white-space: nowrap;
 }
 
 .bo-topbar__env {
@@ -57,6 +62,7 @@
   font-weight: 700;
   letter-spacing: 0.05em;
   text-transform: uppercase;
+  white-space: nowrap;
 }
 
 .bo-topbar__link {
@@ -64,6 +70,7 @@
   font-size: 0.85rem;
   font-weight: 500;
   text-decoration: none;
+  white-space: nowrap;
 }
 
 .bo-topbar__link:hover {
@@ -76,6 +83,7 @@
   align-items: center;
   gap: 8px;
   font-size: 0.85rem;
+  white-space: nowrap;
 }
 
 .bo-topbar__role {
@@ -85,6 +93,7 @@
   color: var(--accent);
   font-size: 0.72rem;
   font-weight: 700;
+  white-space: nowrap;
 }
 
 .bo-topbar__logout {
@@ -96,11 +105,37 @@
   color: var(--header-fg);
   font: 600 0.8125rem var(--font);
   cursor: pointer;
+  white-space: nowrap;
   transition: background-color var(--duration-fast) ease;
 }
 
 .bo-topbar__logout:hover {
   background: var(--header-ctrl-hover);
+}
+
+.bo-topbar__hamburger {
+  display: none;
+  align-items: center;
+  justify-content: center;
+  width: 42px;
+  height: 42px;
+  padding: 0;
+  border: 1px solid var(--header-ctrl-border);
+  border-radius: var(--radius);
+  background: var(--header-ctrl-bg);
+  color: var(--header-fg);
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.bo-topbar__hamburger:hover {
+  background: var(--header-ctrl-hover);
+}
+
+.bo-drawer-backdrop,
+.bo-drawer-head,
+.bo-drawer-utils {
+  display: none;
 }
 
 .backoffice {
@@ -118,21 +153,6 @@
   display: flex;
   flex-direction: column;
   gap: 12px;
-}
-
-.bo-sidebar__toggle {
-  display: none;
-  align-items: center;
-  justify-content: space-between;
-  width: 100%;
-  min-height: 40px;
-  padding: 8px 12px;
-  border: 1px solid var(--line-strong);
-  border-radius: var(--radius);
-  background: var(--paper);
-  color: var(--ink);
-  font: 600 0.875rem var(--font);
-  cursor: pointer;
 }
 
 .bo-sidebar__nav {
@@ -249,69 +269,134 @@
 }
 
 @media (max-width: 900px) {
+  .bo-topbar {
+    min-height: 54px;
+    padding: 6px 12px;
+    flex-wrap: nowrap;
+  }
+
+  .bo-topbar__right,
+  .bo-topbar__env {
+    display: none;
+  }
+
+  .bo-topbar__hamburger {
+    display: inline-flex;
+  }
+
+  .bo-drawer-backdrop {
+    display: block;
+    position: fixed;
+    inset: 0;
+    z-index: 110;
+    background: rgb(15 27 45 / 0.48);
+  }
+
   .backoffice {
-    flex-direction: column;
+    display: block;
   }
 
   .bo-sidebar {
-    width: 100%;
-    border-right: 0;
-    border-bottom: 1px solid var(--line);
-    padding: 0.65rem 0.9rem;
-    gap: 10px;
+    position: fixed;
+    inset: 0 auto 0 0;
+    z-index: 120;
+    width: min(300px, 86vw);
+    max-width: 100%;
+    height: 100dvh;
+    overflow-y: auto;
+    padding: 14px 14px 24px;
+    border-right: 1px solid var(--line-strong);
+    box-shadow: var(--shadow-lg);
+    transform: translateX(-105%);
+    visibility: hidden;
+    transition:
+      transform var(--duration-base) var(--ease),
+      visibility var(--duration-base) var(--ease);
   }
 
-  .bo-sidebar__toggle {
+  .bo-sidebar.is-open {
+    transform: translateX(0);
+    visibility: visible;
+  }
+
+  .bo-drawer-head {
     display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding-bottom: 10px;
+    border-bottom: 1px solid var(--line);
+  }
+
+  .bo-drawer-head__title {
+    font-family: var(--font-display);
+    font-size: 1.05rem;
+    font-weight: 600;
+    color: var(--ink);
+  }
+
+  .bo-drawer-head__close {
+    width: 36px;
+    height: 36px;
+    border: 1px solid var(--line-strong);
+    border-radius: var(--radius);
+    background: var(--paper);
+    color: var(--ink);
+    font: 600 20px/1 var(--font);
+    cursor: pointer;
+  }
+
+  .bo-drawer-utils {
+    display: grid;
+    gap: 10px;
+    padding: 10px 0 12px;
+    border-bottom: 1px solid var(--line);
+  }
+
+  .bo-drawer-user {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    font-size: 0.875rem;
+    color: var(--ink);
+  }
+
+  .bo-drawer-switches {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .bo-drawer-links {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  .bo-drawer-link {
+    font-size: 0.85rem;
+    font-weight: 600;
+    color: var(--link);
+    text-decoration: none;
+  }
+
+  .bo-drawer-link:hover {
+    text-decoration: underline;
   }
 
   .bo-sidebar__nav {
-    display: none;
-    gap: 12px;
+    gap: 14px;
     padding-top: 4px;
   }
 
-  .bo-sidebar__nav.is-open {
-    display: flex;
-  }
-
-  .bo-menu {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 6px;
-  }
-
   .bo-menu a {
-    padding: 7px 11px;
-    border: 1px solid var(--line);
-    background: var(--paper);
-  }
-
-  .bo-menu a.active {
-    border-color: var(--accent-line);
-    box-shadow: inset 0 -2px 0 var(--accent);
+    min-height: 40px;
+    padding: 8px 11px;
   }
 
   .bo-content {
     min-width: 0;
-    padding: 0.95rem;
-  }
-}
-
-@media (max-width: 640px) {
-  .bo-topbar {
-    min-height: auto;
-    gap: 8px 10px;
-    padding: 8px 12px;
-  }
-
-  .bo-topbar__right {
-    width: 100%;
-    justify-content: space-between;
-    gap: 6px;
-  }
-
-  .bo-topbar__user {
-    font-size: 0.8rem;
+    padding: 1rem 0.95rem 1.5rem;
   }
 }

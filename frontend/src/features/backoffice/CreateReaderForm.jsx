@@ -96,7 +96,7 @@ export default function CreateReaderForm({ onCreated }) {
           >
             <option value="student">{t("ops.readers.typeStudent")}</option>
             <option value="lecturer">{t("ops.readers.typeLecturer")}</option>
-            <option value="postgrad">{t("ops.readers.typePostgrad")}</option>
+            <option value="staff">{t("ops.readers.typePostgrad")}</option>
           </select>
         </label>
         <label className="bo-field">

@@ -3,6 +3,13 @@ import { useLanguage } from "../../core/i18n/LanguageContext.jsx";
 import { formatShortDate } from "../catalog/documentDetailApi.js";
 import { evaluateEligibility, formatVnd } from "./borrowingApi.js";
 
+const FINE_TYPE_KEY = {
+  late: "ops.fines.typeLate",
+  damaged: "ops.fines.typeDamaged",
+  lost: "ops.fines.typeLost",
+  card_fee: "ops.fines.typeCardFee",
+};
+
 export default function ReaderEligibilityPanel({
   reader,
   busyAction,
@@ -153,7 +160,9 @@ export default function ReaderEligibilityPanel({
                     <td data-label={t("ops.desk.colFineId")} className="bo-mono">
                       #{fine.id}
                     </td>
-                    <td data-label={t("ops.desk.colFineType")}>{fine.type}</td>
+                    <td data-label={t("ops.desk.colFineType")}>
+                      {FINE_TYPE_KEY[fine.type] ? t(FINE_TYPE_KEY[fine.type]) : fine.type}
+                    </td>
                     <td data-label={t("ops.desk.colRemaining")} className="num">
                       {formatVnd(fine.remaining_amount ?? fine.amount)}
                     </td>

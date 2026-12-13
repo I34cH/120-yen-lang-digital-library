@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Link, NavLink, Outlet, useNavigate } from "react-router";
 import { useAuth } from "../../core/auth/AuthContext.jsx";
 import { useLanguage } from "../../core/i18n/LanguageContext.jsx";
@@ -47,8 +47,16 @@ const ADMIN_GROUP = {
   ],
 };
 
-// Modern academic Backoffice shell: bilingual VI/EN staff workspace,
-// compact topbar, structured left sidebar with mobile collapse, fluid workspace container.
+// Strips trailing parenthetical role suffix if display name already includes the role label.
+function cleanDisplayName(rawName) {
+  return String(rawName || "")
+    .replace(/\s*\((?:thủ thư|librarian|admin|quản trị(?: viên)?)\)\s*$/i, "")
+    .trim();
+}
+
+// Modern academic Backoffice shell:
+// Desktop: compact topbar + fixed 248px left sidebar.
+// Mobile (<= 900px): single-row header (logo + hamburger) with slide-out drawer holding nav and controls.
 export default function BackofficeLayout() {
   const { user, logout } = useAuth();
   const { t } = useLanguage();
@@ -58,7 +66,20 @@ export default function BackofficeLayout() {
   useSearchShortcut();
   const groups = isAdmin ? [...STAFF_GROUPS, ADMIN_GROUP] : STAFF_GROUPS;
 
+  const displayName = cleanDisplayName(user?.full_name) || user?.email || "";
+  const roleLabel = isAdmin ? t("bo.roleAdmin") : t("bo.roleLibrarian");
+
+  useEffect(() => {
+    if (!menuOpen) return undefined;
+    function onKeyDown(event) {
+      if (event.key === "Escape") setMenuOpen(false);
+    }
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [menuOpen]);
+
   function handleLogout() {
+    setMenuOpen(false);
     logout();
     navigate("/dang-nhap", { replace: true });
   }
@@ -81,32 +102,83 @@ export default function BackofficeLayout() {
           <ThemeSwitch />
           {user && (
             <span className="bo-topbar__user">
-              <strong>{user.full_name || user.email}</strong>
-              <span className="bo-topbar__role">{isAdmin ? t("bo.roleAdmin") : t("bo.roleLibrarian")}</span>
+              <strong>{displayName}</strong>
+              <span className="bo-topbar__role">{roleLabel}</span>
             </span>
           )}
           <button type="button" className="bo-topbar__logout" onClick={handleLogout}>
             {t("bo.logout")}
           </button>
         </div>
+
+        <button
+          type="button"
+          className="bo-topbar__hamburger"
+          aria-expanded={menuOpen}
+          aria-controls="bo-mobile-drawer"
+          aria-label={t("bo.menuToggle")}
+          onClick={() => setMenuOpen((v) => !v)}
+        >
+          {menuOpen ? (
+            <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
+              <path d="M6 6l12 12M18 6L6 18" />
+            </svg>
+          ) : (
+            <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
+              <path d="M4 7h16M4 12h16M4 17h16" />
+            </svg>
+          )}
+        </button>
       </header>
 
-      <div className="backoffice">
-        <aside className="bo-sidebar" aria-label={t("bo.menuAria")}>
-          <button
-            type="button"
-            className="bo-sidebar__toggle"
-            aria-expanded={menuOpen}
-            aria-controls="bo-sidebar-nav"
-            onClick={() => setMenuOpen((v) => !v)}
-          >
-            <span>{t("bo.menuToggle")}</span>
-            <span className="bo-sidebar__chevron" aria-hidden="true">
-              {menuOpen ? "▴" : "▾"}
-            </span>
-          </button>
+      {menuOpen && (
+        <div
+          className="bo-drawer-backdrop"
+          aria-hidden="true"
+          onClick={() => setMenuOpen(false)}
+        />
+      )}
 
-          <nav id="bo-sidebar-nav" className={`bo-sidebar__nav${menuOpen ? " is-open" : ""}`}>
+      <div className="backoffice">
+        <aside
+          id="bo-mobile-drawer"
+          className={`bo-sidebar${menuOpen ? " is-open" : ""}`}
+          aria-label={t("bo.menuAria")}
+        >
+          <div className="bo-drawer-head">
+            <span className="bo-drawer-head__title">{t("bo.menuToggle")}</span>
+            <button
+              type="button"
+              className="bo-drawer-head__close"
+              aria-label={t("ops.common.close")}
+              onClick={() => setMenuOpen(false)}
+            >
+              ×
+            </button>
+          </div>
+
+          <div className="bo-drawer-utils">
+            {user && (
+              <div className="bo-drawer-user">
+                <strong>{displayName}</strong>
+                <span className="bo-topbar__role">{roleLabel}</span>
+              </div>
+            )}
+            <div className="bo-drawer-switches">
+              <LanguageSwitch />
+              <ThemeSwitch />
+            </div>
+            <div className="bo-drawer-links">
+              <Link to="/tra-cuu" className="bo-drawer-link" onClick={() => setMenuOpen(false)}>
+                {t("bo.backToCatalog")}
+              </Link>
+              <button type="button" className="bo-topbar__logout" onClick={handleLogout}>
+                {t("bo.logout")}
+              </button>
+            </div>
+          </div>
+
+          <nav className="bo-sidebar__nav">
             {groups.map((group) => (
               <div key={group.headingKey} className="bo-menu-group">
                 <p className="bo-menu-group__heading">{t(group.headingKey)}</p>
