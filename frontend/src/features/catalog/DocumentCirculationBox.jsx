@@ -1,16 +1,43 @@
+import { useState } from "react";
 import { Link } from "react-router";
-import { buildApiUrl } from "../../core/apiClient.js";
+import { apiDownloadFile, buildApiUrl } from "../../core/apiClient.js";
+import { useAuth } from "../../core/auth/AuthContext.jsx";
+import { useToast } from "../../shared/components/ToastContext.jsx";
 import AvailabilityBadge from "./AvailabilityBadge.jsx";
 import { describeAvailability } from "./availability.js";
-import { filterDownloadableFiles, formatFileSize, formatShortDate } from "./documentDetailApi.js";
+import {
+  canDownloadFile,
+  filterDownloadableFiles,
+  formatFileSize,
+  formatShortDate,
+  resolveFileDownloadPath,
+} from "./documentDetailApi.js";
 
-// CERN right-hand sticky DocumentCirculation segment:
-// background: var(--surface) (#ebedf1), border-top: 2px solid var(--cern-orange) (#f2711c)
+// Sticky right-hand Circulation & Digital Files summary panel.
 export default function DocumentCirculationBox({ doc, lang, t, onOpenTab }) {
+  const { isAuthenticated, token } = useAuth();
+  const { notify } = useToast();
+  const [downloadingId, setDownloadingId] = useState(null);
+
   const availability = doc.availability || {};
   const kind = describeAvailability(availability);
   const files = filterDownloadableFiles(doc.files);
   const expectedDate = formatShortDate(availability.earliest_due_at);
+
+  async function handleMemberDownload(file, downloadPath) {
+    setDownloadingId(file.id);
+    try {
+      await apiDownloadFile(downloadPath, { token, filename: file.original_name });
+    } catch (error) {
+      notify({
+        kind: "error",
+        title: t("detail.files.downloadError"),
+        message: error.message,
+      });
+    } finally {
+      setDownloadingId(null);
+    }
+  }
 
   return (
     <aside className="circulation-box" aria-label={t("detail.circulation.title")}>
@@ -22,23 +49,38 @@ export default function DocumentCirculationBox({ doc, lang, t, onOpenTab }) {
               const sizeText = formatFileSize(file.file_size, lang);
               const kindLabel = t(`fileKind.${file.kind}`);
               const isPublic = file.access_level === "public";
+              const downloadPath = resolveFileDownloadPath(file);
+              const allowed = canDownloadFile(file, isAuthenticated);
+
               return (
                 <li key={file.id} className="circulation-files__item">
                   <div className="circulation-files__meta">
                     <span className="circulation-files__kind">{kindLabel}</span>
                     {sizeText && <span className="circulation-files__size tabular">{sizeText}</span>}
                   </div>
-                  {isPublic && file.download_url ? (
+
+                  {isPublic && downloadPath ? (
                     <a
                       className="btn circulation-files__btn"
-                      href={buildApiUrl(file.download_url)}
+                      href={buildApiUrl(downloadPath)}
                       target="_blank"
                       rel="noopener noreferrer"
                     >
                       {t("detail.files.download")}
                     </a>
+                  ) : allowed ? (
+                    <button
+                      type="button"
+                      className="btn circulation-files__btn"
+                      disabled={downloadingId === file.id}
+                      onClick={() => handleMemberDownload(file, downloadPath)}
+                    >
+                      {downloadingId === file.id ? t("detail.files.downloading") : t("detail.files.download")}
+                    </button>
                   ) : (
-                    <span className="circulation-files__locked">{t("detail.files.memberRequired")}</span>
+                    <Link className="circulation-files__signin" to="/dang-nhap">
+                      {t("detail.files.signInToDownload")}
+                    </Link>
                   )}
                 </li>
               );

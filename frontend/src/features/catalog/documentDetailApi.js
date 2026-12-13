@@ -49,3 +49,19 @@ export function groupCopiesByShelf(copies) {
 export function filterDownloadableFiles(files) {
   return (files || []).filter((file) => file && file.kind !== "cover");
 }
+
+// Resolves Backend download path per docs/api-contract.md (prefers explicit download_url, else /api/v1/files/{id}/download).
+export function resolveFileDownloadPath(file) {
+  if (!file) return "";
+  const explicit = String(file.download_url || "").trim();
+  if (explicit) return explicit;
+  const id = String(file.id ?? "").trim();
+  if (!id) return "";
+  return `/api/v1/files/${encodeURIComponent(id)}/download`;
+}
+
+// Spec M3c & section 6: Guests download public files; authenticated readers/staff download public and member files.
+export function canDownloadFile(file, isAuthenticated = false) {
+  if (!resolveFileDownloadPath(file)) return false;
+  return file.access_level === "public" || Boolean(isAuthenticated);
+}

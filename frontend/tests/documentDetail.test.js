@@ -2,11 +2,13 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {
   buildDocumentDetailPath,
+  canDownloadFile,
   filterDownloadableFiles,
   formatFileSize,
   formatShortDate,
   groupCopiesByShelf,
   readDetailTab,
+  resolveFileDownloadPath,
 } from "../src/features/catalog/documentDetailApi.js";
 
 test("buildDocumentDetailPath builds a clean API path and rejects blank IDs", () => {
@@ -62,4 +64,26 @@ test("filterDownloadableFiles hides cover files while keeping full_text, toc and
     files.map((f) => f.kind),
     ["toc", "full_text"]
   );
+});
+
+test("resolveFileDownloadPath prefers explicit download_url and falls back to /api/v1/files/{id}/download", () => {
+  assert.equal(
+    resolveFileDownloadPath({ id: "abc", download_url: "/api/v1/documents/12/files/55/download" }),
+    "/api/v1/documents/12/files/55/download"
+  );
+  assert.equal(resolveFileDownloadPath({ id: "uuid-123" }), "/api/v1/files/uuid-123/download");
+  assert.equal(resolveFileDownloadPath({ id: "" }), "");
+  assert.equal(resolveFileDownloadPath(null), "");
+});
+
+test("canDownloadFile enforces spec M3c public vs member access rules", () => {
+  const pubFile = { id: 1, access_level: "public", download_url: "/api/v1/files/1/download" };
+  const memberFile = { id: 2, access_level: "member", download_url: "/api/v1/files/2/download" };
+  const brokenFile = { id: "", access_level: "public" };
+
+  assert.equal(canDownloadFile(pubFile, false), true);
+  assert.equal(canDownloadFile(pubFile, true), true);
+  assert.equal(canDownloadFile(memberFile, false), false);
+  assert.equal(canDownloadFile(memberFile, true), true);
+  assert.equal(canDownloadFile(brokenFile, true), false);
 });
