@@ -17,12 +17,12 @@ Base URL local: `http://localhost:8000`
 | Auth | `POST` | `/api/v1/auth/login` | Đăng nhập | Planned |
 | Catalog | `GET` | `/api/v1/documents` | Tìm kiếm / lọc danh sách tài liệu | Planned |
 | Documents | `GET` | `/api/v1/documents/{id}` | Xem chi tiết tài liệu | Planned |
-| Documents | `POST` | `/api/v1/documents/{title_id}/files` | Upload file số | Implemented; cần DB/Storage/JWT |
-| Documents | `GET` | `/api/v1/files/{file_id}/download` | Tải file qua Backend | Implemented; cần DB/Storage |
+| Documents | `POST` | `/api/v1/catalog/titles/{title_id}/files` | Upload file số (route chuẩn; giữ alias cũ `/api/v1/documents/{title_id}/files`) | Ready |
+| Documents | `GET` | `/api/v1/documents/{title_id}/files/{file_id}/download` | Tải file qua Backend (route chuẩn; giữ alias cũ `/api/v1/files/{file_id}/download`) | Ready |
 
-## Upload file số (M3c, Issue #1 trên fork)
+## Upload file số (M3c, Issue #1 trên fork & đồng bộ Issue #24)
 
-`POST /api/v1/documents/{title_id}/files`, `multipart/form-data`, quyền Thủ thư/Admin.
+`POST /api/v1/catalog/titles/{title_id}/files` *(giữ alias cũ `POST /api/v1/documents/{title_id}/files` đánh dấu `deprecated` để tương thích bản demo Issue #22)*, `multipart/form-data`, quyền Thủ thư/Admin.
 
 | Trường | Kiểu | Quy tắc |
 | --- | --- | --- |
@@ -55,7 +55,7 @@ Bearer JWT HS256, bắt buộc `sub` (chuỗi ID user), `exp`, `iat`, `iss`, `au
 
 ### Download
 
-`GET /api/v1/files/{file_id}/download`: khách được tải `public`; `member` cần tài khoản hoạt động đã xác thực. File xoá mềm/không tồn tại trả `404`. Storage lỗi trả `503`. Ghi `title_views.action = download` sau khi lấy được object, trước khi trả response; đây là lượt download được phục vụ, không xác nhận client đã nhận đủ byte.
+`GET /api/v1/documents/{title_id}/files/{file_id}/download` *(giữ alias cũ `GET /api/v1/files/{file_id}/download` đánh dấu `deprecated`)*: khách được tải `public`; `member` cần tài khoản hoạt động đã xác thực. Kiểm tra `title_id` khớp với đầu tài liệu của file (khác đầu tài liệu trả `404`). File xoá mềm/không tồn tại trả `404`. Storage lỗi trả `503`. Ghi `title_views.action = download` sau khi lấy được object, trước khi trả response; đây là lượt download được phục vụ, không xác nhận client đã nhận đủ byte.
 
 Response binary có `Content-Disposition: attachment`, tên UTF-8, `X-Content-Type-Options: nosniff`, `Cache-Control: private, no-store`; không chuyển hướng sang storage và không phát presigned URL.
 

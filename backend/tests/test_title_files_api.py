@@ -86,7 +86,7 @@ def api(pg_db, monkeypatch):
 
 
 def upload(client, title, user, data=None, name="file.pdf", mime="application/pdf", kind="full_text", **fields):
-    return client.post(f"/api/v1/documents/{title}/files",
+    return client.post(f"/api/v1/catalog/titles/{title}/files",
                        headers={"Authorization": "Bearer " + token(user)} if user else {},
                        data={"kind": kind, **fields},
                        files={"file": (name, data if data is not None else pdf_bytes(), mime)})
@@ -101,12 +101,21 @@ def test_upload_download_permissions_and_audit(api):
     assert "storage_key" not in meta
     assert len(storage.objects) == 1
     UUID(next(iter(storage.objects)))
-    path = f"/api/v1/files/{meta['id']}/download"
+    path = f"/api/v1/documents/{titles[0]}/files/{meta['id']}/download"
     assert client.get(path).status_code == 401
     download = client.get(path, headers={"Authorization": "Bearer " + token(users["reader"])})
     assert download.status_code == 200 and download.content == pdf_bytes()
     assert download.headers["x-content-type-options"] == "nosniff"
-    assert db.execute(text("SELECT count(*) FROM title_views WHERE action='download'")).scalar_one() == 1
+    # Canonical download route must reject mismatched title_id while legacy alias still works.
+    assert client.get(
+        f"/api/v1/documents/{titles[1]}/files/{meta['id']}/download",
+        headers={"Authorization": "Bearer " + token(users["reader"])},
+    ).status_code == 404
+    assert client.get(
+        f"/api/v1/files/{meta['id']}/download",
+        headers={"Authorization": "Bearer " + token(users["reader"])},
+    ).status_code == 200
+    assert db.execute(text("SELECT count(*) FROM title_views WHERE action='download'")).scalar_one() == 2
     assert upload(client, titles[0], None).status_code == 401
     # Claimed role=admin in the signed reader token never grants staff access.
     assert upload(client, titles[0], users["reader"]).status_code == 403
@@ -142,8 +151,8 @@ def test_duplicate_and_atomic_cover_replacement(api):
     assert db.execute(text("SELECT count(*) FROM title_files WHERE deleted_at IS NULL")).scalar_one() == 1
     assert db.execute(text("SELECT count(*) FROM title_files WHERE deleted_at IS NOT NULL")).scalar_one() == 1
     assert len(storage.objects) == 2  # old object retained for deferred cleanup/backup
-    assert client.get(f"/api/v1/files/{first.json()['id']}/download").status_code == 404
-    assert client.get(f"/api/v1/files/{second.json()['id']}/download").status_code == 200
+    assert client.get(f"/api/v1/documents/{titles[0]}/files/{first.json()['id']}/download").status_code == 404
+    assert client.get(f"/api/v1/documents/{titles[0]}/files/{second.json()['id']}/download").status_code == 200
 
 
 def test_storage_failure_creates_no_metadata(api):
