@@ -315,7 +315,7 @@ export default {
   "auth.register.hasAccount": "Already have an account?",
   "auth.register.link": "Register",
   "auth.field.identifier": "Email or student / staff ID",
-  "auth.placeholder.identifier": "e.g. 23001522 or name@hus.edu.vn",
+  "auth.placeholder.identifier": "e.g. 23001522 or email@school.edu",
   "auth.field.studentCode": "Student / staff ID",
   "auth.field.fullName": "Full name",
   "auth.field.email": "Email",
