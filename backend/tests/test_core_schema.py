@@ -14,6 +14,7 @@ MIGRATIONS = (
     "002_title_files.sql",
     "003_sample_catalog.sql",
     "004_core_library_schema.sql",
+    "005_pending_reader_nullable_card.sql",
 )
 
 EXPECTED_TABLES = {
@@ -258,13 +259,47 @@ def test_core_schema_tables_views_constraints_and_rollback(core_pg_db: Session) 
     assert db.execute(text("SELECT status FROM fines WHERE id = :fid"), {"fid": fine_id}).scalar_one() == "paid"
     assert db.execute(text("SELECT debt_total FROM v_reader_debt WHERE reader_id = :rid"), {"rid": reader_id}).scalar_one() == 0
 
-    # 6. Rollback reversibility check in isolated schema
+    # 6. Verify migration 005 constraints (pending allows null card/type/faculty, active rejects nulls) & rollback
+    pending_uid = db.execute(
+        text(
+            "INSERT INTO users (role_id, email, full_name) "
+            "SELECT id, 'pending@test.local', 'Pending Reader' FROM roles WHERE name='reader' RETURNING id"
+        )
+    ).scalar_one()
+    db.execute(
+        text("INSERT INTO readers (user_id, student_code, status) VALUES (:uid, '23009999', 'pending')"),
+        {"uid": pending_uid},
+    )
     db.commit()
+
+    with pytest.raises(IntegrityError):
+        db.execute(text("UPDATE readers SET status = 'active' WHERE user_id = :uid"), {"uid": pending_uid})
+        db.commit()
+    db.rollback()
+
+    # Case-insensitive email uniqueness (users_email_lower_idx)
+    with pytest.raises(IntegrityError):
+        db.execute(
+            text(
+                "INSERT INTO users (role_id, email, full_name) "
+                "SELECT id, 'PENDING@test.local', 'Dup Email' FROM roles WHERE name='reader'"
+            )
+        )
+        db.commit()
+    db.rollback()
+
+    # Remove pending null-card row before testing 005 -> 004 rollback reversibility
+    db.execute(text("DELETE FROM readers WHERE user_id = :uid"), {"uid": pending_uid})
+    db.execute(text("DELETE FROM users WHERE id = :uid"), {"uid": pending_uid})
+    db.commit()
+
     engine = db.get_bind()
     with engine.connect().execution_options(isolation_level="AUTOCOMMIT") as conn:
+        _exec_sql_file(conn, Path("database/migrations/005_pending_reader_nullable_card_rollback.sql"))
         _exec_sql_file(conn, Path("database/migrations/004_core_library_schema_rollback.sql"))
-    assert db.execute(text("SELECT count(*) FROM schema_migrations WHERE version = '004'")).scalar_one() == 0
+    assert db.execute(text("SELECT count(*) FROM schema_migrations WHERE version IN ('004', '005')")).scalar_one() == 0
     db.commit()
     with engine.connect().execution_options(isolation_level="AUTOCOMMIT") as conn:
         _exec_sql_file(conn, Path("database/migrations/004_core_library_schema.sql"))
-    assert db.execute(text("SELECT count(*) FROM schema_migrations WHERE version = '004'")).scalar_one() == 1
+        _exec_sql_file(conn, Path("database/migrations/005_pending_reader_nullable_card.sql"))
+    assert db.execute(text("SELECT count(*) FROM schema_migrations WHERE version IN ('004', '005')")).scalar_one() == 2
