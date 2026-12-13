@@ -1,12 +1,28 @@
 import { useSearchParams } from "react-router";
+import { useLanguage } from "../../core/i18n/LanguageContext.jsx";
 import S2LoanSummaryTab from "./S2LoanSummaryTab.jsx";
 import S3OverdueDebtTab from "./S3OverdueDebtTab.jsx";
-import { readReportState, toReportSearchParams } from "./reportsApi.js";
+import {
+  S4TopTitlesTab,
+  S5InventoryStatusTab,
+  S6DormantTitlesTab,
+  S7HighDemandTab,
+} from "./CirculationReportsTabs.jsx";
+import {
+  B1TopKeywordsTab,
+  B2ZeroResultsTab,
+  B3CategoryInterestTab,
+  B4PeakHoursTab,
+  B5ReaderBehaviorTab,
+  B6ReaderSegmentsTab,
+} from "./BehaviorReportsTabs.jsx";
+import Q1DataQualityTab from "./Q1DataQualityTab.jsx";
+import { REPORT_GROUPS, readReportState, toReportSearchParams } from "./reportsApi.js";
 import "./reports.css";
 
-// Mandatory Course Reports screen (/thu-thu/bao-cao):
-// URL-synced tabs for S2 (Loans by month x type x faculty) & S3 (Overdue items + reader debt).
+// Reports Hub (/thu-thu/bao-cao): covers Spec Section 7 in full (S2–S7, B1–B6, Q1).
 export default function ReportsPage() {
+  const { t } = useLanguage();
   const [searchParams, setSearchParams] = useSearchParams();
   const state = readReportState(searchParams);
 
@@ -15,43 +31,74 @@ export default function ReportsPage() {
     setSearchParams(toReportSearchParams(next), { replace: true });
   }
 
+  function renderActiveTab() {
+    switch (state.report) {
+      case "s2":
+        return <S2LoanSummaryTab state={state} onUpdate={update} />;
+      case "s3":
+        return <S3OverdueDebtTab state={state} onUpdate={update} />;
+      case "s4":
+        return <S4TopTitlesTab />;
+      case "s5":
+        return <S5InventoryStatusTab />;
+      case "s6":
+        return <S6DormantTitlesTab />;
+      case "s7":
+        return <S7HighDemandTab />;
+      case "b1":
+        return <B1TopKeywordsTab />;
+      case "b2":
+        return <B2ZeroResultsTab />;
+      case "b3":
+        return <B3CategoryInterestTab />;
+      case "b4":
+        return <B4PeakHoursTab />;
+      case "b5":
+        return <B5ReaderBehaviorTab />;
+      case "b6":
+        return <B6ReaderSegmentsTab />;
+      case "q1":
+        return <Q1DataQualityTab />;
+      default:
+        return <S2LoanSummaryTab state={state} onUpdate={update} />;
+    }
+  }
+
   return (
     <section className="reports-page">
-      <div className="bo-page-head">
+      <div className="reports-head">
         <div>
-          <h1>Báo cáo thống kê từ CSDL (S2 · S3)</h1>
-          <p>Dữ liệu tổng hợp trực tiếp từ truy vấn SQL nhiều bảng và view nợ bạn đọc (v_reader_debt).</p>
+          <h1>{t("reports.title")}</h1>
+          <p>{t("reports.lead")}</p>
         </div>
       </div>
 
-      <div className="detail-tabs__nav" role="tablist" aria-label="Danh sách báo cáo thống kê">
-        <button
-          type="button"
-          role="tab"
-          aria-selected={state.report === "s2"}
-          className={state.report === "s2" ? "detail-tabs__btn is-active" : "detail-tabs__btn"}
-          onClick={() => update({ report: "s2", page: 1 })}
-        >
-          S2 · Lượt mượn theo tháng × loại × khoa
-        </button>
-        <button
-          type="button"
-          role="tab"
-          aria-selected={state.report === "s3"}
-          className={state.report === "s3" ? "detail-tabs__btn is-active" : "detail-tabs__btn"}
-          onClick={() => update({ report: "s3", page: 1 })}
-        >
-          S3 · Quá hạn kèm tổng nợ bạn đọc
-        </button>
-      </div>
+      <nav className="reports-nav" role="tablist" aria-label={t("reports.groupsNav")}>
+        {REPORT_GROUPS.map((group) => (
+          <div key={group.key} className="reports-group">
+            <span className="reports-group__label">{t(`reports.group.${group.key}`)}</span>
+            <div className="reports-group__tabs">
+              {group.tabs.map((tab) => {
+                const active = state.report === tab;
+                return (
+                  <button
+                    key={tab}
+                    type="button"
+                    role="tab"
+                    aria-selected={active}
+                    className={active ? "report-tab-btn is-active" : "report-tab-btn"}
+                    onClick={() => update({ report: tab, page: 1 })}
+                  >
+                    {t(`reports.tab.${tab}`)}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        ))}
+      </nav>
 
-      <div className="detail-tabs__panel">
-        {state.report === "s2" ? (
-          <S2LoanSummaryTab state={state} onUpdate={update} />
-        ) : (
-          <S3OverdueDebtTab state={state} onUpdate={update} />
-        )}
-      </div>
+      <div role="tabpanel">{renderActiveTab()}</div>
     </section>
   );
 }
