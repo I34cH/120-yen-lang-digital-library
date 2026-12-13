@@ -282,6 +282,61 @@ Quyền: Khách, Bạn đọc, Thủ thư, Admin (không cần đăng nhập). D
 - **Bạn đọc (`/api/v1/reader/*`, Bearer token):** `GET /loans`, `POST /loan-items/{id}/renew`, `GET /reservations`, `DELETE /reservations/{id}`, `GET /fines`, `GET /bookmarks`, `DELETE /bookmarks/{title_id}`, `GET /purchase-requests`, `POST /purchase-requests`, `GET /notifications`, `POST /notifications/{id}/read`.
 - **Chuẩn hoá & Nhập Excel (L3 — Thủ thư/Admin):** `GET /api/v1/catalog/quality-queue`, `PATCH /api/v1/catalog/batch-update`, `POST /api/v1/catalog/titles/{id}/flags`, `POST /api/v1/catalog/imports` (`multipart/form-data`, field `file`, `<= 5 MB`).
 
+#### Bổ sung M1 & M9 – Trang của tôi, Lịch sử mượn, Giữ chỗ & Danh sách đọc
+
+> Trạng thái: đề xuất từ Frontend (Issue #27), Backend chưa làm.
+
+- **Bổ sung trường hồ sơ thẻ ở `POST /api/v1/auth/login` và `GET /api/v1/auth/me` (M1, M2):**
+  - `user` bổ sung các trường tuỳ chọn ánh xạ từ `users` và `readers`: `student_code`, `card_no`, `card_expiry` (`YYYY-MM-DD | null`), `is_expired` (boolean tính từ `card_expiry < CURRENT_DATE`), `must_change_password` (boolean).
+  - Khi `POST /api/v1/auth/login` bị khoá tạm do nhập sai quá 5 lần liên tiếp (M1), trả `423 Locked` với `detail` (chuỗi hoặc `{ "code": "account_locked", "locked_until": "<ISO>", "message": "..." }`).
+- **`GET /api/v1/reader/loan-history` (M9 — Lịch sử mượn đã trả / mất, có phân trang)**
+  - Quyền: `reader` (Bearer token; Backend lọc theo `reader_id` lấy từ token).
+  - Query: `status` (`returned | lost`, tuỳ chọn; mặc định lấy cả `returned` và `lost`), `page` (số nguyên `>= 1`, mặc định `1`), `page_size` (số nguyên `1..50`, mặc định `10`).
+  - Response `200 OK`:
+    ```json
+    {
+      "items": [
+        {
+          "id": 205,
+          "loan_id": 88,
+          "title_id": 12,
+          "title": "Giáo trình Cơ sở dữ liệu",
+          "call_number": "S-TV.014",
+          "barcode": "BC-000102",
+          "loan_type": "home",
+          "borrowed_at": "2026-10-01T08:30:00Z",
+          "due_at": "2026-10-15T17:00:00Z",
+          "returned_at": "2026-10-14T10:15:00Z",
+          "status": "returned",
+          "return_condition": "normal",
+          "renewal_count": 0
+        }
+      ],
+      "total": 24,
+      "page": 1,
+      "page_size": 10
+    }
+    ```
+  - Lỗi: `401` (chưa đăng nhập / token hết hạn), `403` (không phải vai trò `reader`), `422` (tham số `status`/`page`/`page_size` không hợp lệ).
+- **`POST /api/v1/reader/reservations` (M6, M9 — Đặt giữ chỗ từ trang Chi tiết tài liệu)**
+  - Quyền: `reader` có thẻ `readers.status = 'active'` và chưa hết hạn (`card_expiry >= CURRENT_DATE`).
+  - Request: `{ "title_id": 12 }`.
+  - Response `201 Created`: `{ "id": 41, "title_id": 12, "title": "...", "status": "waiting", "requested_at": "...", "queue_position": 2 }`.
+  - Lỗi: `401` (chưa đăng nhập), `403` (không phải `reader`, hoặc thẻ đang `pending` / `locked` / `closed` / hết hạn), `404` (không tìm thấy đầu tài liệu `titles.id`), `409` (đầu tài liệu còn bản `lend` đang `available` trên kệ theo M6.1; hoặc đã có giữ chỗ `waiting`/`ready` cho đầu tài liệu này; hoặc đang mượn một bản của chính đầu tài liệu này), `422` (đã đạt giới hạn `reader_types.max_reservations` hoặc thiếu `title_id`).
+- **`POST /api/v1/reader/bookmarks` (M9 — Lưu tài liệu vào danh sách đọc `bookmarks`)**
+  - Quyền: `reader` (Bearer token).
+  - Request: `{ "title_id": 12 }`.
+  - Response `201 Created`: `{ "reader_id": 5, "title_id": 12, "created_at": "..." }`.
+  - Lỗi: `401` (chưa đăng nhập), `403` (không phải `reader`), `404` (không tìm thấy `titles.id`), `409` (tài liệu đã có trong danh sách đọc).
+- **`POST /api/v1/reader/notifications/read-all` (M8, M9 — Đánh dấu tất cả thông báo đã đọc)**
+  - Quyền: `reader` (Bearer token).
+  - Response `200 OK`: `{ "updated": 5 }`.
+  - Lỗi: `401`, `403`.
+- **Mở rộng response `GET /api/v1/reader/fines` (M7, M9 — Nợ phí và lịch sử nộp)**
+  - Quyền: `reader` (Bearer token).
+  - Response `200 OK`: `{ "total_debt": 25000, "items": [{ "id": 7, "loan_item_id": 205, "title": "...", "type": "late | damaged | lost | card_fee", "amount": 25000, "paid_amount": 0, "remaining_amount": 25000, "status": "unpaid | partial | paid | waived | refunded", "waive_reason": null, "created_at": "..." }], "payments": [{ "id": 3, "fine_id": 7, "kind": "payment | refund", "amount": 25000, "method": "cash | transfer", "receipt_no": "BL-2026-0003", "paid_at": "..." }] }`.
+  - Lỗi: `401`, `403`.
+
 ---
 
 ### Các phân hệ Backoffice còn lại (S1, M2, M3, M6, M7 & Admin M11/M4c)
