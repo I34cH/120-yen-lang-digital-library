@@ -1,0 +1,98 @@
+from datetime import datetime
+from typing import Literal
+from uuid import UUID
+
+from pydantic import BaseModel
+
+DocType = Literal[
+    "book",
+    "dissertation",
+    "thesis",
+    "graduation_thesis",
+    "proceedings",
+    "research_report",
+]
+SortOption = Literal["relevance", "year", "loans"]
+ContributorRole = Literal["author", "supervisor", "editor"]
+
+
+class ContributorOut(BaseModel):
+    name: str
+    role: ContributorRole
+
+
+class CategoryOut(BaseModel):
+    id: int
+    name: str
+
+
+class AvailabilityOut(BaseModel):
+    total: int = 0
+    lend_total: int = 0
+    lend_available: int = 0
+    out_of_service: int = 0
+    earliest_due_at: datetime | None = None
+    waiting_count: int = 0
+    shelves: list[str] = []
+
+
+class DocumentListItem(BaseModel):
+    id: int
+    doc_type: DocType | None = None
+    call_number: str
+    title: str
+    pub_year: int | None = None
+    cover_url: str | None = None
+    contributors: list[ContributorOut] = []
+    availability: AvailabilityOut
+
+
+class DocumentListResponse(BaseModel):
+    items: list[DocumentListItem]
+    total: int
+    page: int
+    page_size: int
+
+
+class CopyHoldingOut(BaseModel):
+    id: int
+    barcode: str
+    shelf: str
+    circulation_type: Literal["lend", "reference"]
+    status: Literal["available", "on_loan", "on_hold", "in_repair", "lost"]
+    due_at: datetime | None = None
+
+
+class DocumentFileOut(BaseModel):
+    id: UUID
+    kind: Literal["cover", "full_text", "toc", "abstract"]
+    original_name: str
+    mime_type: str
+    file_size: int
+    access_level: Literal["public", "member"]
+    download_url: str
+
+
+class DocumentDetailResponse(BaseModel):
+    id: int
+    doc_type: DocType | None = None
+    call_number: str
+    title: str
+    pub_year: int | None = None
+    pub_year_raw: str | None = None
+    publisher: str | None = None
+    isbn: str | None = None
+    language: str | None = None
+    summary: str | None = None
+    abstract: str | None = None
+    degree_level: str | None = None
+    education_system: str | None = None
+    program_type: str | None = None
+    cohort: str | None = None
+    survey_org: str | None = None
+    cover_url: str | None = None
+    categories: list[CategoryOut] = []
+    contributors: list[ContributorOut] = []
+    availability: AvailabilityOut
+    copies: list[CopyHoldingOut] = []
+    files: list[DocumentFileOut] = []
