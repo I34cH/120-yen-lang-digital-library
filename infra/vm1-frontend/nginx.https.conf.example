@@ -1,0 +1,82 @@
+# Mẫu cấu hình HTTPS cho VM 1 trên Cloud (Mục IX.2: Tên miền + SSL/HTTPS).
+# Cách dùng:
+#   1. Copy thành infra/vm1-frontend/nginx.conf
+#   2. Thay <DOMAIN> bằng tên miền/subdomain thật và <VM2_IP> bằng IP mạng nội bộ của VM 2
+#   3. Bỏ comment cổng 443:443 và volume chứng chỉ SSL trong infra/vm1-frontend/compose.yaml
+
+server {
+    listen 80;
+    server_name <DOMAIN>;
+
+    server_tokens off;
+
+    # Giữ đường dẫn ACME challenge để Certbot / Let's Encrypt gia hạn chứng chỉ tự động.
+    location /.well-known/acme-challenge/ {
+        root /var/www/certbot;
+    }
+
+    location / {
+        return 301 https://$host$request_uri;
+    }
+}
+
+server {
+    listen 443 ssl;
+    http2 on;
+    server_name <DOMAIN>;
+
+    server_tokens off;
+    autoindex off;
+
+    ssl_certificate /etc/letsencrypt/live/<DOMAIN>/fullchain.pem;
+    ssl_certificate_key /etc/letsencrypt/live/<DOMAIN>/privkey.pem;
+    ssl_protocols TLSv1.2 TLSv1.3;
+    ssl_prefer_server_ciphers off;
+    ssl_session_cache shared:SSL:10m;
+    ssl_session_timeout 1d;
+
+    gzip on;
+    gzip_vary on;
+    gzip_min_length 1024;
+    gzip_types text/plain text/css application/javascript application/json image/svg+xml;
+
+    root /usr/share/nginx/html;
+    index index.html;
+
+    # OWASP Top 10 2025 / Pentest checklist + HSTS + upgrade-insecure-requests (chống Mixed Content)
+    add_header Strict-Transport-Security "max-age=31536000; includeSubDomains" always;
+    add_header X-Frame-Options "DENY" always;
+    add_header X-Content-Type-Options "nosniff" always;
+    add_header Referrer-Policy "strict-origin-when-cross-origin" always;
+    add_header Permissions-Policy "camera=(), microphone=(), geolocation=()" always;
+    add_header Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'; upgrade-insecure-requests;" always;
+
+    location ~ /\. {
+        deny all;
+        return 404;
+    }
+
+    location /assets/ {
+        expires 1y;
+        try_files $uri =404;
+    }
+
+    location = /index.html {
+        expires -1;
+    }
+
+    location / {
+        try_files $uri $uri/ /index.html;
+    }
+
+    location /api/ {
+        client_max_body_size 21m;
+        proxy_pass http://<VM2_IP>:8000/;
+        proxy_read_timeout 120s;
+        proxy_send_timeout 120s;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto https;
+    }
+}
