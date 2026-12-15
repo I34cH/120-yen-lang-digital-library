@@ -41,7 +41,10 @@ test("M3 catalog validators enforce call number, year range, batch copies and 20
   assert.ok(validateCopiesBatchForm({ count: 0, shelf_code: "", price: -10 }).count);
 
   assert.equal(validateDigitalFile({ name: "toan-van.pdf", size: 1024 }, "full_text"), "");
-  assert.equal(validateDigitalFile({ name: "bia.webp", size: 1024 }, "cover"), "");
+  assert.equal(validateDigitalFile({ name: "bia.png", size: 1024 }, "cover"), "");
+  assert.equal(validateDigitalFile({ name: "bia.jpg", size: 1024 }, "cover"), "");
+  assert.match(validateDigitalFile({ name: "bia.webp", size: 1024 }, "cover"), /\.jpg/i);
+  assert.match(validateDigitalFile({ name: "empty.pdf", size: 0 }, "full_text"), /trống/i);
   assert.match(validateDigitalFile({ name: "toan-van.docx", size: 1024 }, "full_text"), /\.pdf/i);
   assert.match(validateDigitalFile({ name: "bia.pdf", size: 1024 }, "cover"), /\.jpg/i);
   assert.match(validateDigitalFile({ name: "huge.pdf", size: MAX_DIGITAL_FILE_BYTES + 1 }, "full_text"), /20 MB/i);

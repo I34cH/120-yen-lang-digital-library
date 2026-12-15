@@ -74,7 +74,7 @@ export default function DocumentDetailTabs({ doc, activeTab, onSelectTab, lang, 
     ...(isThesis
       ? [
           { label: t("detail.meta.degreeLevel"), value: doc.degree_level },
-          { label: t("detail.meta.programType"), value: doc.program_type },
+          { label: t("detail.meta.programType"), value: doc.education_system || doc.program_type },
           { label: t("detail.meta.cohort"), value: doc.cohort, tabular: true },
           { label: t("detail.meta.surveyOrg"), value: doc.survey_org },
         ]
@@ -188,7 +188,7 @@ export default function DocumentDetailTabs({ doc, activeTab, onSelectTab, lang, 
               <tbody>
                 {files.map((file) => {
                   const isPublic = file.access_level === "public";
-                  const downloadPath = resolveFileDownloadPath(file);
+                  const downloadPath = resolveFileDownloadPath(file, doc.id);
                   const allowed = canDownloadFile(file, isAuthenticated);
 
                   return (
@@ -198,7 +198,7 @@ export default function DocumentDetailTabs({ doc, activeTab, onSelectTab, lang, 
                         {file.original_name}
                       </td>
                       <td data-label={t("detail.files.size")} className="tabular">
-                        {formatFileSize(file.file_size, lang) || "—"}
+                        {formatFileSize(file.file_size ?? file.size, lang) || "—"}
                       </td>
                       <td data-label={t("detail.files.access")}>
                         <span className={`badge badge--${isPublic ? "available" : "reference"}`}>

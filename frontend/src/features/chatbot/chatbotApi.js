@@ -46,6 +46,15 @@ export function normalizeChatReply(payload) {
   return { answer, sources };
 }
 
+// Spec M12 edge cases: distinguish 422 (invalid input), 429 (rate limit), 503 (AI unavailable), and network errors.
+export function classifyChatError(error) {
+  const status = Number(error?.status);
+  if (status === 422) return "chat.err.invalid";
+  if (status === 429) return "chat.err.rateLimit";
+  if (status === 503) return "chat.err.unavailable";
+  return "chat.err.network";
+}
+
 export async function sendChatMessage({ question, history = [], lang = "vi" }, token, options) {
   const data = await apiRequest("/api/v1/chat/ask", {
     method: "POST",

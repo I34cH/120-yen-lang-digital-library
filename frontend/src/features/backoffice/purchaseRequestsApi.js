@@ -4,7 +4,8 @@ import { isMergeablePurchaseStatus } from "./lifecycleRules.js";
 // Spec M10 & ERD purchase_requests.status values.
 export const PURCHASE_STATUS_LIST = ["new", "approved", "rejected", "ordered", "received"];
 
-export const PURCHASE_SOURCE_TYPES = ["librarian", "b2_zero_search", "s7_high_demand"];
+// Matches database/migrations/004_core_library_schema.sql CHECK (source_type IN ('reader', 'report_b2', 'report_s7')).
+export const PURCHASE_SOURCE_TYPES = ["report_b2", "report_s7", "reader"];
 
 export function buildPurchaseRequestsPath({ status = "", q = "" } = {}) {
   const params = new URLSearchParams();
@@ -60,7 +61,7 @@ export function createStaffPurchaseRequest(payload, token) {
     method: "POST",
     token,
     body: {
-      source_type: payload.source_type || "librarian",
+      source_type: payload.source_type || "report_b2",
       requested_title: payload.requested_title.trim(),
       requested_author: payload.requested_author.trim(),
       reason: payload.reason.trim(),

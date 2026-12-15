@@ -6,6 +6,7 @@ import {
   defaultLandingRoute,
   getReaderCardState,
   hasRole,
+  isJwtExpired,
   isPendingReader,
   isReaderCardExpired,
   isReaderUser,
@@ -64,6 +65,26 @@ test("validateRegisterForm validates student code, email format and password mat
   assert.equal(bad.email, "auth.err.emailInvalid");
   assert.equal(bad.password, "auth.err.passwordMin");
   assert.equal(bad.confirm_password, "auth.err.passwordMismatch");
+
+  // PR #34 bcrypt 72-byte UTF-8 limit & whitespace-only rejection
+  const longUtf8 = "ă".repeat(40); // 80 bytes UTF-8
+  const tooLong = validateRegisterForm({
+    student_code: "23001522",
+    full_name: "Hoàng Phi Hùng",
+    email: "23001522@hus.edu.vn",
+    password: longUtf8,
+    confirm_password: longUtf8,
+  });
+  assert.equal(tooLong.password, "auth.err.passwordMaxBytes");
+
+  const blankPw = validateRegisterForm({
+    student_code: "23001522",
+    full_name: "Hoàng Phi Hùng",
+    email: "23001522@hus.edu.vn",
+    password: "        ",
+    confirm_password: "        ",
+  });
+  assert.equal(blankPw.password, "auth.err.passwordMin");
 });
 
 test("validateChangePasswordForm enforces non-empty current, length >= 8, distinctness and match", () => {
@@ -119,6 +140,8 @@ test("reader card state computes expiry dynamically and preserves pending/locked
 test("resolveSafeNextPath and buildLoginRedirectPath guard against open redirects and loops", () => {
   assert.equal(resolveSafeNextPath("/tai-lieu/12?tab=files", "/tra-cuu"), "/tai-lieu/12?tab=files");
   assert.equal(resolveSafeNextPath("//evil.example/steal", "/tra-cuu"), "/tra-cuu");
+  assert.equal(resolveSafeNextPath("/\\evil.example/steal", "/tra-cuu"), "/tra-cuu");
+  assert.equal(resolveSafeNextPath("/tai-lieu/12\r\nSet-Cookie:a=1", "/tra-cuu"), "/tra-cuu");
   assert.equal(resolveSafeNextPath("https://evil.example", "/tra-cuu"), "/tra-cuu");
   assert.equal(resolveSafeNextPath("/dang-nhap?next=/x", "/tra-cuu"), "/tra-cuu");
   assert.equal(resolveSafeNextPath("/dang-ky", "/tra-cuu"), "/tra-cuu");
@@ -127,9 +150,27 @@ test("resolveSafeNextPath and buildLoginRedirectPath guard against open redirect
 
 test("classifyAuthError maps M1 lockout (423), invalid credentials, duplicates and network failures", () => {
   assert.equal(classifyAuthError({ status: 423 }, "login").key, "auth.err.locked");
+  const withTime = classifyAuthError(
+    { status: 423, detail: { code: "account_locked", locked_until: "2026-12-15T09:15:00Z" } },
+    "login"
+  );
+  assert.equal(withTime.key, "auth.err.lockedUntil");
+  assert.match(withTime.params.time, /^\d{2}:\d{2}$/);
   assert.equal(classifyAuthError({ status: 401 }, "login").key, "auth.err.invalidCredentials");
   assert.equal(classifyAuthError({ status: 403 }, "login").key, "auth.err.accountDisabled");
   assert.equal(classifyAuthError({ status: 409 }, "register").key, "auth.err.duplicateAccount");
   assert.equal(classifyAuthError({ status: 400 }, "changePassword").key, "auth.err.wrongCurrentPassword");
+  assert.equal(classifyAuthError({ status: 401 }, "changePassword").key, "auth.err.generic");
   assert.equal(classifyAuthError(new Error("fetch failed"), "login").key, "auth.err.network");
+});
+
+test("isJwtExpired detects expired JWT exp claims without throwing on invalid tokens", () => {
+  const makeJwt = (exp) => {
+    const payload = Buffer.from(JSON.stringify({ sub: "1", exp })).toString("base64url");
+    return `eyJhbGciOiJIUzI1NiJ9.${payload}.sig`;
+  };
+  const nowMs = Date.parse("2026-12-15T08:00:00Z");
+  assert.equal(isJwtExpired(makeJwt(Math.floor(nowMs / 1000) - 60), nowMs), true);
+  assert.equal(isJwtExpired(makeJwt(Math.floor(nowMs / 1000) + 3600), nowMs), false);
+  assert.equal(isJwtExpired("not-a-jwt", nowMs), false);
 });

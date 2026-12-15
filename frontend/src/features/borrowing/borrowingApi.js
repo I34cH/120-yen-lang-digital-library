@@ -1,16 +1,5 @@
 import { apiRequest } from "../../core/apiClient.js";
 
-export const RETURN_CONDITIONS = [
-  { value: "normal", label: "Bình thường" },
-  { value: "light_damage", label: "Hỏng nhẹ (30% giá sách)" },
-  { value: "heavy_damage", label: "Hỏng nặng (100% giá sách)" },
-];
-
-export const PAYMENT_METHODS = [
-  { value: "cash", label: "Tiền mặt" },
-  { value: "transfer", label: "Chuyển khoản" },
-];
-
 // Spec M5 edge case: scanning the same copy barcode twice in one loan slip ignores the second scan.
 export function addBarcodeToQueue(queue, rawBarcode) {
   const code = String(rawBarcode || "").trim();

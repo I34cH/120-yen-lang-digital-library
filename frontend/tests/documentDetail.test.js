@@ -69,12 +69,18 @@ test("filterDownloadableFiles hides cover files while keeping full_text, toc and
   );
 });
 
-test("resolveFileDownloadPath prefers explicit download_url and falls back to /api/v1/files/{id}/download", () => {
+test("resolveFileDownloadPath prefers safe explicit download_url, then canonical title path, and blocks unsafe URLs", () => {
   assert.equal(
     resolveFileDownloadPath({ id: "abc", download_url: "/api/v1/documents/12/files/55/download" }),
     "/api/v1/documents/12/files/55/download"
   );
+  assert.equal(
+    resolveFileDownloadPath({ id: "uuid-123" }, 12),
+    "/api/v1/documents/12/files/uuid-123/download"
+  );
   assert.equal(resolveFileDownloadPath({ id: "uuid-123" }), "/api/v1/files/uuid-123/download");
+  assert.equal(resolveFileDownloadPath({ id: "1", download_url: "javascript:alert(1)" }), "");
+  assert.equal(resolveFileDownloadPath({ id: "1", download_url: "//evil.example/a.pdf" }), "");
   assert.equal(resolveFileDownloadPath({ id: "" }), "");
   assert.equal(resolveFileDownloadPath(null), "");
 });
