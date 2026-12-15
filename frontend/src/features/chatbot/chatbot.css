@@ -204,10 +204,17 @@
 }
 
 .chat-welcome p {
-  margin: 0 0 0.8rem;
+  margin: 0 0 0.55rem;
   font-size: 0.875rem;
   line-height: 1.55;
   color: var(--text-soft);
+}
+
+.chat-welcome .chat-welcome__scope {
+  margin: 0 0 0.8rem;
+  font-size: 0.78rem;
+  line-height: 1.45;
+  color: var(--text-muted);
 }
 
 .chat-prompts {

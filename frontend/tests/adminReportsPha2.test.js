@@ -211,10 +211,15 @@ test("Report analytics helpers compute B1 deltas, S5 inventory mix, B4 heatmap, 
   const wedCell = row14.cells.find((c) => c.dow === 3);
   assert.equal(wedCell.level, 4);
 
-  const csv = buildCsvString(["Tên", "Ghi chú"], [['Sách "CSDL", tập 1', "Dòng 1\nDòng 2"]]);
+  const csv = buildCsvString(["Tên", "Ghi chú"], [
+    ['Sách "CSDL", tập 1', "Dòng 1\nDòng 2"],
+    ["=CMD|' /C calc'!A0", "+SUM(A1:A2)"],
+  ]);
   assert.ok(csv.startsWith("\uFEFF"));
   assert.match(csv, /"Sách ""CSDL"", tập 1"/);
   assert.match(csv, /"Dòng 1\nDòng 2"/);
+  assert.match(csv, /'=CMD/);
+  assert.match(csv, /'\+SUM\(A1:A2\)/);
 
   assert.deepEqual(
     buildPurchaseRequestPayload({

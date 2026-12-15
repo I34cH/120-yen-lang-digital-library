@@ -23,6 +23,11 @@ export default function ProtectedRoute({ allowedRoles, children }) {
     return <Navigate to={buildLoginRedirectPath(location.pathname, location.search)} replace />;
   }
 
+  // Spec M1/M2: Accounts with a temporary password must complete password change before accessing other routes.
+  if (user?.must_change_password && location.pathname !== "/doi-mat-khau") {
+    return <Navigate to="/doi-mat-khau" replace />;
+  }
+
   if (allowedRoles && !hasRole(user, allowedRoles)) {
     return (
       <div className="wrap auth-guard">

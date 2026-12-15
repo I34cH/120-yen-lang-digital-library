@@ -174,3 +174,11 @@ test("Spec M2 approve/lock validators and friendly error sanitizer strip technic
   );
   assert.equal(toFriendlyErrorMessage(new Error("HTTP 409: Trùng ký hiệu kho"), fallback), "HTTP 409: Trùng ký hiệu kho");
 });
+
+test("CSV error export neutralizes spreadsheet formula injection prefixes", async () => {
+  const { buildImportErrorsCsv } = await import("../src/features/backoffice/curationApi.js");
+  const { PURCHASE_SOURCE_TYPES } = await import("../src/features/backoffice/purchaseRequestsApi.js");
+  const csv = buildImportErrorsCsv([{ row_no: 2, sheet_name: "LV", status: "rejected", reason: "=HYPERLINK(\"http://evil\")" }]);
+  assert.match(csv, /'=HYPERLINK/);
+  assert.deepEqual(PURCHASE_SOURCE_TYPES, ["report_b2", "report_s7", "reader"]);
+});

@@ -2,6 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState } 
 import {
   changePasswordRequest,
   fetchCurrentUser,
+  isJwtExpired,
   isPendingReader,
   isStaffUser,
   loginRequest,
@@ -14,7 +15,12 @@ const AuthContext = createContext(null);
 
 function readStoredToken() {
   try {
-    return window.sessionStorage.getItem(STORAGE_KEY) || "";
+    const stored = window.sessionStorage.getItem(STORAGE_KEY) || "";
+    if (stored && isJwtExpired(stored)) {
+      window.sessionStorage.removeItem(STORAGE_KEY);
+      return "";
+    }
+    return stored;
   } catch {
     return "";
   }

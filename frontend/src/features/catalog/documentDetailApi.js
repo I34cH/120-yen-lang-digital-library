@@ -51,13 +51,28 @@ export function filterDownloadableFiles(files) {
   return (files || []).filter((file) => file && file.kind !== "cover");
 }
 
-// Resolves Backend download path per docs/api-contract.md (prefers explicit download_url, else /api/v1/files/{id}/download).
-export function resolveFileDownloadPath(file) {
+// Accepts only relative API paths starting with "/" (blocks external URLs, protocol-relative "//", backslash, or javascript:).
+export function isSafeRelativeDownloadPath(path) {
+  const clean = String(path || "").trim();
+  if (!clean.startsWith("/") || clean.startsWith("//")) return false;
+  if (clean.includes("\\") || /[\u0000-\u001F\u007F]/.test(clean)) return false;
+  return true;
+}
+
+// Resolves Backend download path per docs/api-contract.md (prefers safe explicit download_url,
+// then canonical /api/v1/documents/{title_id}/files/{file_id}/download, else legacy /api/v1/files/{id}/download).
+export function resolveFileDownloadPath(file, titleId = null) {
   if (!file) return "";
   const explicit = String(file.download_url || "").trim();
-  if (explicit) return explicit;
+  if (explicit) {
+    return isSafeRelativeDownloadPath(explicit) ? explicit : "";
+  }
   const id = String(file.id ?? "").trim();
   if (!id) return "";
+  const resolvedTitleId = String(titleId ?? file.title_id ?? "").trim();
+  if (resolvedTitleId) {
+    return `/api/v1/documents/${encodeURIComponent(resolvedTitleId)}/files/${encodeURIComponent(id)}/download`;
+  }
   return `/api/v1/files/${encodeURIComponent(id)}/download`;
 }
 

@@ -1,4 +1,5 @@
 import { apiRequest } from "../../core/apiClient.js";
+import { escapeCsvCell } from "../../shared/utils/csv.js";
 import { DOC_TYPES } from "../catalog/docTypes.js";
 
 export const REPORT_TABS = [
@@ -271,14 +272,6 @@ export function buildPeakHoursMatrix(items, metric = "all") {
   }));
 
   return { hours, rows, maxVal, peak };
-}
-
-function escapeCsvCell(value) {
-  const text = value === null || value === undefined ? "" : String(value);
-  if (/[",\r\n]/.test(text)) {
-    return `"${text.replace(/"/g, '""')}"`;
-  }
-  return text;
 }
 
 // Builds RFC-4180 CSV with UTF-8 BOM so Vietnamese diacritics open cleanly in Excel.

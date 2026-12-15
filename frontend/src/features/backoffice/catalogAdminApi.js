@@ -3,22 +3,6 @@ import { isAcademicThesisDocType } from "./lifecycleRules.js";
 
 export const MAX_DIGITAL_FILE_BYTES = 20 * 1024 * 1024;
 
-export const DOC_TYPE_LABELS_VI = {
-  book: "Sách",
-  dissertation: "Luận án",
-  thesis: "Luận văn",
-  graduation_thesis: "Khoá luận",
-  proceedings: "Kỷ yếu",
-  research_report: "Báo cáo khoa học",
-};
-
-export const FILE_KIND_OPTIONS = [
-  { value: "full_text", label: "Toàn văn (PDF)" },
-  { value: "cover", label: "Ảnh bìa (JPG/PNG/WebP)" },
-  { value: "toc", label: "Mục lục (PDF)" },
-  { value: "abstract", label: "Tóm tắt (PDF)" },
-];
-
 export function validateTitleForm({ call_number, title, doc_type, pub_year }) {
   const errors = {};
   if (!String(call_number || "").trim()) errors.call_number = "Nhập ký hiệu kho duy nhất (VD: LV.01).";
@@ -45,12 +29,16 @@ export function validateCopiesBatchForm({ count, shelf_code, price }) {
 
 export function validateDigitalFile(file, kind) {
   if (!file) return "Vui lòng chọn tệp số hoá để tải lên.";
-  if (Number(file.size) > MAX_DIGITAL_FILE_BYTES) {
+  const size = Number(file.size);
+  if (!Number.isFinite(size) || size <= 0) {
+    return "Tệp trống không hợp lệ. Vui lòng chọn tệp có nội dung.";
+  }
+  if (size > MAX_DIGITAL_FILE_BYTES) {
     return "Dung lượng tệp vượt quá giới hạn 20 MB.";
   }
   const name = String(file.name || "").toLowerCase();
   if (kind === "cover") {
-    if (!/\.(jpg|jpeg|png|webp)$/.test(name)) return "Ảnh bìa chỉ hỗ trợ .jpg, .png hoặc .webp.";
+    if (!/\.(jpg|jpeg|png)$/.test(name)) return "Ảnh bìa chỉ hỗ trợ định dạng .jpg hoặc .png.";
   } else if (!name.endsWith(".pdf")) {
     return "Tài liệu toàn văn / mục lục / tóm tắt chỉ hỗ trợ định dạng .pdf.";
   }

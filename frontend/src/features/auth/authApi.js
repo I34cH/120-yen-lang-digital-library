@@ -2,7 +2,36 @@ import { apiRequest } from "../../core/apiClient.js";
 
 export const STAFF_ROLES = ["librarian", "admin"];
 export const READER_ROLES = ["reader"];
+export const MAX_PASSWORD_BYTES = 72;
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const CONTROL_CHAR_RE = /[\u0000-\u001F\u007F]/;
+
+export function getUtf8ByteLength(text) {
+  const str = String(text || "");
+  if (typeof TextEncoder !== "undefined") {
+    return new TextEncoder().encode(str).length;
+  }
+  return new Blob([str]).size;
+}
+
+// Client-side UX check for JWT exp claim so expired tokens are dropped before firing dead requests.
+export function isJwtExpired(token, nowMs = Date.now()) {
+  const raw = String(token || "").trim();
+  const parts = raw.split(".");
+  if (parts.length !== 3) return false;
+  try {
+    const base64 = parts[1].replace(/-/g, "+").replace(/_/g, "/");
+    const padded = base64.padEnd(base64.length + ((4 - (base64.length % 4)) % 4), "=");
+    const json =
+      typeof atob === "function"
+        ? atob(padded)
+        : Buffer.from(padded, "base64").toString("utf8");
+    const payload = JSON.parse(json);
+    return typeof payload?.exp === "number" && payload.exp * 1000 <= nowMs;
+  } catch {
+    return false;
+  }
+}
 
 export function hasRole(user, allowedRoles) {
   if (!user || !user.role) return false;
@@ -46,10 +75,11 @@ export function defaultLandingRoute(user) {
   return isStaffUser(user) ? "/thu-thu" : "/tra-cuu";
 }
 
-// Guards post-login redirects against open redirects and auth-page loops.
+// Guards post-login redirects against open redirects, backslash normalization, control chars, and auth-page loops.
 export function resolveSafeNextPath(nextPath, fallback = "/tra-cuu") {
   const clean = String(nextPath || "").trim();
   if (!clean.startsWith("/") || clean.startsWith("//")) return fallback;
+  if (clean.includes("\\") || CONTROL_CHAR_RE.test(clean)) return fallback;
   if (clean.startsWith("/dang-nhap") || clean.startsWith("/dang-ky")) return fallback;
   return clean;
 }
@@ -65,7 +95,20 @@ export function classifyAuthError(error, action = "login") {
   if (!status) return { key: "auth.err.network" };
 
   if (action === "login") {
-    if (status === 423) return { key: "auth.err.locked" };
+    if (status === 423) {
+      const lockedUntil = error?.detail?.locked_until;
+      if (lockedUntil) {
+        const dt = new Date(lockedUntil);
+        if (!Number.isNaN(dt.getTime())) {
+          const pad = (n) => String(n).padStart(2, "0");
+          return {
+            key: "auth.err.lockedUntil",
+            params: { time: `${pad(dt.getHours())}:${pad(dt.getMinutes())}` },
+          };
+        }
+      }
+      return { key: "auth.err.locked" };
+    }
     if (status === 401) return { key: "auth.err.invalidCredentials" };
     if (status === 403) return { key: "auth.err.accountDisabled" };
   }
@@ -75,7 +118,7 @@ export function classifyAuthError(error, action = "login") {
   }
 
   if (action === "changePassword") {
-    if (status === 400 || status === 401) return { key: "auth.err.wrongCurrentPassword" };
+    if (status === 400) return { key: "auth.err.wrongCurrentPassword" };
   }
 
   return { key: "auth.err.generic" };
@@ -97,7 +140,8 @@ export function validateRegisterForm({ student_code, full_name, email, password,
   else if (!EMAIL_RE.test(cleanEmail)) errors.email = "auth.err.emailInvalid";
 
   const pw = String(password || "");
-  if (pw.length < 8) errors.password = "auth.err.passwordMin";
+  if (pw.length < 8 || !pw.trim()) errors.password = "auth.err.passwordMin";
+  else if (getUtf8ByteLength(pw) > MAX_PASSWORD_BYTES) errors.password = "auth.err.passwordMaxBytes";
   if (pw !== String(confirm_password || "")) errors.confirm_password = "auth.err.passwordMismatch";
   return errors;
 }
@@ -107,7 +151,8 @@ export function validateChangePasswordForm({ current_password, new_password, con
   const cur = String(current_password || "");
   const next = String(new_password || "");
   if (!cur) errors.current_password = "auth.err.currentPasswordRequired";
-  if (next.length < 8) errors.new_password = "auth.err.passwordMin";
+  if (next.length < 8 || !next.trim()) errors.new_password = "auth.err.passwordMin";
+  else if (getUtf8ByteLength(next) > MAX_PASSWORD_BYTES) errors.new_password = "auth.err.passwordMaxBytes";
   else if (next === cur) errors.new_password = "auth.err.passwordSameAsOld";
   if (next !== String(confirm_password || "")) errors.confirm_password = "auth.err.passwordMismatch";
   return errors;

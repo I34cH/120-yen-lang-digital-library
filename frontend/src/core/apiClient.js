@@ -5,6 +5,18 @@ const DEFAULT_BASE_URL = (
   import.meta.env?.VITE_API_BASE_URL || "http://127.0.0.1:8000"
 ).replace(/\/+$/, "");
 
+function extractDetailMessage(detail, fallback = "Yêu cầu không thành công.") {
+  if (Array.isArray(detail)) {
+    const joined = detail.map((item) => item?.msg).filter(Boolean).join("; ");
+    return joined || fallback;
+  }
+  if (typeof detail === "string" && detail.trim()) return detail;
+  if (detail && typeof detail === "object" && typeof detail.message === "string" && detail.message.trim()) {
+    return detail.message;
+  }
+  return fallback;
+}
+
 export function buildApiUrl(path, baseUrl = DEFAULT_BASE_URL) {
   const normalizedBase = baseUrl.replace(/\/+$/, "");
   const normalizedPath = path.startsWith("/") ? path : `/${path}`;
@@ -48,13 +60,13 @@ export async function apiRequest(path, { method = "GET", body, signal, headers =
       window.dispatchEvent(new CustomEvent("auth:unauthorized"));
     }
     const detail = data?.detail;
-    const message = Array.isArray(detail)
-      ? detail.map((item) => item.msg).join("; ")
-      : typeof detail === "string"
-        ? detail
-        : "Yêu cầu không thành công.";
+    const message = extractDetailMessage(detail, "Yêu cầu không thành công.");
     const error = new Error(response.status >= 500 ? SERVER_ERROR_MESSAGE : message);
     error.status = response.status;
+    if (detail !== undefined) error.detail = detail;
+    if (detail && typeof detail === "object" && !Array.isArray(detail) && typeof detail.code === "string") {
+      error.code = detail.code;
+    }
     throw error;
   }
 
@@ -80,14 +92,20 @@ export async function apiDownloadFile(path, { token, filename = "download", sign
       window.dispatchEvent(new CustomEvent("auth:unauthorized"));
     }
     let detailMessage = "Không thể tải tệp.";
+    let detail;
     try {
       const data = await response.json();
-      if (typeof data?.detail === "string") detailMessage = data.detail;
+      detail = data?.detail;
+      detailMessage = extractDetailMessage(detail, detailMessage);
     } catch {
       // Non-JSON error body
     }
     const error = new Error(response.status >= 500 ? SERVER_ERROR_MESSAGE : detailMessage);
     error.status = response.status;
+    if (detail !== undefined) error.detail = detail;
+    if (detail && typeof detail === "object" && !Array.isArray(detail) && typeof detail.code === "string") {
+      error.code = detail.code;
+    }
     throw error;
   }
 

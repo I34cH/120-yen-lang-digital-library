@@ -498,6 +498,7 @@ export default function CatalogTitleDrawer({ title, onClose, onUpdated }) {
                   <span>{t("ops.catalog.filePick")}</span>
                   <input
                     type="file"
+                    accept={fileForm.kind === "cover" ? ".jpg,.jpeg,.png,image/jpeg,image/png" : ".pdf,application/pdf"}
                     onChange={(e) => setFileForm((f) => ({ ...f, file: e.target.files?.[0] || null }))}
                   />
                 </label>
@@ -551,7 +552,7 @@ export default function CatalogTitleDrawer({ title, onClose, onUpdated }) {
                               type="button"
                               className="bo-btn-sm"
                               onClick={() =>
-                                apiDownloadFile(resolveFileDownloadPath(file), {
+                                apiDownloadFile(resolveFileDownloadPath(file, title.id), {
                                   token,
                                   filename: file.original_name,
                                 }).catch((err) =>
