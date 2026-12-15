@@ -5,8 +5,14 @@ import { useLanguage } from "../../core/i18n/LanguageContext.jsx";
 import { DOC_TYPES } from "../catalog/docTypes.js";
 import "./site.css";
 
-const TEXT_SERVICES = ["hold", "renew", "suggest"];
 const STEPS = ["1", "2", "3"];
+
+const SEARCH_SCOPES = [
+  { value: "", key: "home.scope.all", icon: "all" },
+  { value: "book", key: "home.scope.book", icon: "book" },
+  { value: "thesis", key: "home.scope.thesis", icon: "thesis" },
+  { value: "research_report", key: "home.scope.research_report", icon: "report" },
+];
 
 const QUICK_LINKS = [
   { key: "home.quick.newest", to: "/tra-cuu?sort=year", icon: "clock" },
@@ -14,6 +20,71 @@ const QUICK_LINKS = [
   { key: "home.quick.available", to: "/tra-cuu?available_only=true", icon: "check" },
   { key: "home.hero.browse", to: "/tra-cuu", icon: "book" },
 ];
+
+function ScopeIcon({ name }) {
+  if (name === "book") {
+    return (
+      <svg viewBox="0 0 20 20" fill="none" aria-hidden="true">
+        <path
+          d="M4 4.5h4.8c1.1 0 2 .9 2 2v9a1.8 1.8 0 0 0-1.8-1.5H4V4.5Zm12 0h-4.8c-1.1 0-2 .9-2 2v9a1.8 1.8 0 0 1 1.8-1.5H16V4.5Z"
+          stroke="currentColor"
+          strokeWidth="1.6"
+          strokeLinejoin="round"
+        />
+      </svg>
+    );
+  }
+  if (name === "thesis") {
+    return (
+      <svg viewBox="0 0 20 20" fill="none" aria-hidden="true">
+        <path d="M2.8 8.2 10 4.5l7.2 3.7L10 11.9 2.8 8.2Z" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round" />
+        <path d="M5.8 9.9v3.6c0 1 1.9 2 4.2 2s4.2-1 4.2-2V9.9" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
+      </svg>
+    );
+  }
+  if (name === "report") {
+    return (
+      <svg viewBox="0 0 20 20" fill="none" aria-hidden="true">
+        <rect x="4" y="3.5" width="12" height="13" rx="1.6" stroke="currentColor" strokeWidth="1.6" />
+        <path d="M7.2 13V10M10 13V7.5M12.8 13V9" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
+      </svg>
+    );
+  }
+  return (
+    <svg viewBox="0 0 20 20" fill="none" aria-hidden="true">
+      <rect x="3.5" y="3.5" width="5.5" height="5.5" rx="1" stroke="currentColor" strokeWidth="1.6" />
+      <rect x="11" y="3.5" width="5.5" height="5.5" rx="1" stroke="currentColor" strokeWidth="1.6" />
+      <rect x="3.5" y="11" width="5.5" height="5.5" rx="1" stroke="currentColor" strokeWidth="1.6" />
+      <rect x="11" y="11" width="5.5" height="5.5" rx="1" stroke="currentColor" strokeWidth="1.6" />
+    </svg>
+  );
+}
+
+function StripIcon({ name }) {
+  if (name === "formats") {
+    return (
+      <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+        <path d="M4.5 8.5 12 4.5l7.5 4-7.5 4-7.5-4Z" stroke="currentColor" strokeWidth="1.7" strokeLinejoin="round" />
+        <path d="M4.5 12.5 12 16.5l7.5-4" stroke="var(--accent-warm)" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" />
+        <path d="M4.5 16.2 12 20.2l7.5-4" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" />
+      </svg>
+    );
+  }
+  if (name === "hours") {
+    return (
+      <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+        <circle cx="12" cy="12" r="8.25" stroke="currentColor" strokeWidth="1.7" />
+        <path d="M12 7.5V12l3.2 2" stroke="var(--accent-warm)" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+      </svg>
+    );
+  }
+  return (
+    <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+      <path d="M5 19.5V5.5a1.5 1.5 0 0 1 1.5-1.5h2A1.5 1.5 0 0 1 10 5.5v14M10 19.5V7.5a1.5 1.5 0 0 1 1.5-1.5h2A1.5 1.5 0 0 1 15 7.5v12M15 19.5V9.5a1.5 1.5 0 0 1 1.5-1.5h1.8a1.5 1.5 0 0 1 1.5 1.5v10" stroke="currentColor" strokeWidth="1.7" strokeLinejoin="round" />
+      <path d="M3.5 19.5h17" stroke="var(--accent-warm)" strokeWidth="1.8" strokeLinecap="round" />
+    </svg>
+  );
+}
 
 function QuickIcon({ name }) {
   if (name === "clock") {
@@ -157,11 +228,16 @@ export default function HomePage() {
   const { isAuthenticated } = useAuth();
   const navigate = useNavigate();
   const isNarrow = useIsNarrow(640);
+  const [scope, setScope] = useState("");
 
   function handleSearch(event) {
     event.preventDefault();
     const keyword = new FormData(event.currentTarget).get("q").trim();
-    navigate(keyword ? `/tra-cuu?q=${encodeURIComponent(keyword)}` : "/tra-cuu");
+    const params = new URLSearchParams();
+    if (keyword) params.set("q", keyword);
+    if (scope) params.set("doc_type", scope);
+    const qs = params.toString();
+    navigate(qs ? `/tra-cuu?${qs}` : "/tra-cuu");
   }
 
   return (
@@ -186,8 +262,27 @@ export default function HomePage() {
             <h1 className="hero__title">{t("home.hero.title")}</h1>
             <p className="hero__lead">{t("home.hero.lead")}</p>
 
-            <search>
+            <search className="hero-search-box">
+              <div className="hero-scopes" role="tablist" aria-label={t("home.scope.label")}>
+                {SEARCH_SCOPES.map((item) => {
+                  const active = scope === item.value;
+                  return (
+                    <button
+                      key={item.value || "all"}
+                      type="button"
+                      role="tab"
+                      aria-selected={active}
+                      className={active ? "hero-scopes__tab is-active" : "hero-scopes__tab"}
+                      onClick={() => setScope(item.value)}
+                    >
+                      <ScopeIcon name={item.icon} />
+                      <span>{t(item.key)}</span>
+                    </button>
+                  );
+                })}
+              </div>
               <form className="search-bar search-bar--hero" action="/tra-cuu" method="GET" onSubmit={handleSearch}>
+                {scope && <input type="hidden" name="doc_type" value={scope} />}
                 <label className="visually-hidden" htmlFor="home-q">
                   {t("home.search.label")}
                 </label>
@@ -220,7 +315,40 @@ export default function HomePage() {
         </div>
       </section>
 
-      {/* 2. Browse by Material Type (editorial directory with custom domain icons) */}
+      {/* 2. Oodi-inspired Visual Utility & Real Collection Strip */}
+      <section className="home-strip" aria-label={t("about.title")}>
+        <div className="wrap home-strip__grid">
+          <div className="home-strip__item">
+            <span className="home-strip__icon" aria-hidden="true">
+              <StripIcon name="archive" />
+            </span>
+            <div className="home-strip__copy">
+              <strong className="home-strip__val tabular">{t("home.strip.titlesVal")}</strong>
+              <span className="home-strip__label">{t("home.strip.titlesLabel")}</span>
+            </div>
+          </div>
+          <div className="home-strip__item">
+            <span className="home-strip__icon" aria-hidden="true">
+              <StripIcon name="formats" />
+            </span>
+            <div className="home-strip__copy">
+              <strong className="home-strip__val tabular">{t("home.strip.typesVal")}</strong>
+              <span className="home-strip__label">{t("home.strip.typesLabel")}</span>
+            </div>
+          </div>
+          <div className="home-strip__item">
+            <span className="home-strip__icon" aria-hidden="true">
+              <StripIcon name="hours" />
+            </span>
+            <div className="home-strip__copy">
+              <strong className="home-strip__val">{t("home.strip.hoursVal")}</strong>
+              <span className="home-strip__label">{t("home.strip.hoursLabel")}</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* 3. Browse by Material Type */}
       <section className="section" id="collections">
         <div className="wrap">
           <div className="section__head">
@@ -251,120 +379,68 @@ export default function HomePage() {
         </div>
       </section>
 
-      {/* 3. Circulation & Digital Services (Warm Parchment Band) */}
+      {/* 4. Asymmetric Editorial Band: 3-Step Workflow + Faculty Archive Spotlight */}
       <section className="section section--mist">
-        <div className="wrap">
-          <div className="section__head">
-            <h2 className="section-title">{t("home.services.title")}</h2>
-          </div>
-
-          <div className="service-features">
-            <article className="service-feature">
-              <div className="service-feature__media">
-                <img
-                  src="/media/study.webp"
-                  srcSet="/media/study-640.webp 640w, /media/study.webp 1200w"
-                  sizes="(max-width: 960px) 100vw, 560px"
-                  width="1200"
-                  height="800"
-                  alt={t("media.study.alt")}
-                  loading="lazy"
-                />
-              </div>
-              <div className="service-feature__body">
-                <h3>{t("home.services.borrow.title")}</h3>
-                <p>{t("home.services.borrow.body")}</p>
-                <Link className="inline-link" to="/dich-vu#borrow">
-                  <span>{t("home.services.more")}</span>
-                  <ArrowRightIcon />
-                </Link>
-              </div>
-            </article>
-
-            <article className="service-feature">
-              <div className="service-feature__media">
-                <img
-                  src="/media/collection.webp"
-                  srcSet="/media/collection-640.webp 640w, /media/collection.webp 1200w"
-                  sizes="(max-width: 960px) 100vw, 560px"
-                  width="1200"
-                  height="800"
-                  alt={t("media.collection.alt")}
-                  loading="lazy"
-                />
-              </div>
-              <div className="service-feature__body">
-                <h3>{t("home.services.digital.title")}</h3>
-                <p>{t("home.services.digital.body")}</p>
-                <Link className="inline-link" to="/dich-vu#digital">
-                  <span>{t("home.services.more")}</span>
-                  <ArrowRightIcon />
-                </Link>
-              </div>
-            </article>
-          </div>
-
-          <ul className="services-notes">
-            {TEXT_SERVICES.map((name) => (
-              <li key={name}>
-                <h3>{t(`home.services.${name}.title`)}</h3>
-                <p>{t(`home.services.${name}.body`)}</p>
-              </li>
-            ))}
-          </ul>
-        </div>
-      </section>
-
-      {/* 4. Three-Step Circulation Workflow & Faculty Archive Split */}
-      <section className="section">
-        <div className="wrap">
-          <div className="section__head">
-            <h2 className="section-title">{t("home.steps.title")}</h2>
-          </div>
-
-          <ol className="steps-grid">
-            {STEPS.map((step) => (
-              <li key={step} className="steps-grid__item">
-                <span className="steps-grid__no tabular" aria-hidden="true">
-                  0{step}
-                </span>
-                <h3>{t(`home.steps.${step}.title`)}</h3>
-                <p>{t(`home.steps.${step}.body`)}</p>
-                {step === "1" && !isAuthenticated && (
-                  <Link className="inline-link" to="/dang-ky">
-                    <span>{t("home.steps.registerLink")}</span>
-                    <ArrowRightIcon />
-                  </Link>
-                )}
-              </li>
-            ))}
-          </ol>
-
-          <div className="about-feature">
-            <div className="about-feature__body">
-              <h3 className="about-feature__title">{t("home.about.title")}</h3>
-              <p>{t("home.about.body")}</p>
-              <div className="about-feature__actions">
-                <Link className="btn btn--primary" to="/tra-cuu">
-                  {t("home.cta.search")}
-                </Link>
-                <Link className="btn" to="/gioi-thieu">
-                  {t("home.about.link")}
-                </Link>
-              </div>
+        <div className="wrap home-editorial">
+          <div className="home-editorial__steps">
+            <div className="section__head">
+              <h2 className="section-title">{t("home.steps.title")}</h2>
             </div>
-            <div className="about-feature__media">
+
+            <ol className="steps-ruled">
+              {STEPS.map((step) => (
+                <li key={step} className="steps-ruled__item">
+                  <span className="steps-ruled__no tabular" aria-hidden="true">
+                    0{step}
+                  </span>
+                  <div>
+                    <h3>{t(`home.steps.${step}.title`)}</h3>
+                    <p>{t(`home.steps.${step}.body`)}</p>
+                  </div>
+                </li>
+              ))}
+            </ol>
+
+            <div className="home-editorial__actions">
+              {!isAuthenticated && (
+                <Link className="btn btn--primary" to="/dang-ky">
+                  {t("home.steps.registerLink")}
+                </Link>
+              )}
+              <Link className="inline-link" to="/dich-vu">
+                <span>{t("home.services.allLink")}</span>
+                <ArrowRightIcon />
+              </Link>
+            </div>
+          </div>
+
+          <aside className="home-editorial__aside">
+            <div className="home-editorial__media">
               <img
                 src="/media/about.webp"
                 srcSet="/media/about-640.webp 640w, /media/about.webp 1200w"
-                sizes="(max-width: 960px) 100vw, 560px"
+                sizes="(max-width: 960px) 100vw, 520px"
                 width="1200"
                 height="800"
                 alt={t("media.about.alt")}
                 loading="lazy"
               />
             </div>
-          </div>
+            <div className="home-editorial__note">
+              <h3>{t("home.about.title")}</h3>
+              <p>{t("home.about.body")}</p>
+              <div className="home-editorial__links">
+                <Link className="inline-link" to="/gioi-thieu">
+                  <span>{t("home.about.link")}</span>
+                  <ArrowRightIcon />
+                </Link>
+                <Link className="inline-link" to="/dich-vu#digital">
+                  <span>{t("home.services.digital.title")}</span>
+                  <ArrowRightIcon />
+                </Link>
+              </div>
+            </div>
+          </aside>
         </div>
       </section>
     </>

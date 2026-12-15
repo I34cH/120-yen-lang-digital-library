@@ -185,7 +185,7 @@ export default function PublicLayout() {
               </ul>
             </div>
 
-            <div className="site-footer__col--wide">
+            <div className="site-footer__col--wide site-footer__col--collections">
               <p className="site-footer__heading">{t("footer.collectionsCol")}</p>
               <ul className="site-footer__links site-footer__links--two-col">
                 {DOC_TYPES.map((type) => (

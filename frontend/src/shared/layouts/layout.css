@@ -12,13 +12,14 @@
 .site-header {
   --logo-badge-bg: var(--accent-btn);
   --logo-page-fg: #ffffff;
-  --logo-ribbon: #e2aa52;
+  --logo-ribbon: #000000;
 
   position: fixed;
   inset: 0 0 auto 0;
   z-index: 100;
   height: var(--header-h);
   background: var(--header-bg);
+  border-top: 3px solid var(--accent-btn);
   border-bottom: 1px solid var(--header-border-bottom);
   box-shadow: var(--header-shadow);
   color: var(--header-fg);
@@ -80,7 +81,7 @@
 .logo--footer {
   --logo-badge-bg: var(--accent-btn);
   --logo-page-fg: #ffffff;
-  --logo-ribbon: #e2aa52;
+  --logo-ribbon: #f6c667;
   color: var(--footer-fg);
 }
 
@@ -359,19 +360,20 @@
 
 .site-footer__grid {
   display: grid;
-  grid-template-columns: minmax(0, 0.85fr) minmax(0, 0.95fr) minmax(0, 1.5fr) minmax(0, 1.15fr);
-  gap: 24px 32px;
+  grid-template-columns: minmax(0, 0.8fr) minmax(0, 1fr) minmax(0, 1.45fr) minmax(0, 1.15fr);
+  gap: 24px 36px;
   align-items: start;
 }
 
 .site-footer__heading {
-  margin-bottom: 10px;
+  margin-bottom: 12px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--footer-border);
   color: var(--footer-heading);
-  font-family: var(--font);
-  font-size: 0.8125rem;
-  font-weight: 700;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
+  font-family: var(--font-display);
+  font-size: 0.9375rem;
+  font-weight: 600;
+  letter-spacing: -0.01em;
 }
 
 .site-footer__tagline {
@@ -389,9 +391,19 @@
   list-style: none;
 }
 
+.site-footer__col--collections {
+  width: fit-content;
+  max-width: 100%;
+}
+
+.site-footer__col--collections .site-footer__heading {
+  text-align: center;
+}
+
 .site-footer__links--two-col {
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  column-gap: 18px;
+  grid-template-columns: repeat(2, max-content);
+  column-gap: 28px;
+  row-gap: 2px;
 }
 
 .site-footer__links a,
@@ -589,6 +601,19 @@
 
   .site-footer__col--wide {
     grid-column: 1 / -1;
+  }
+
+  .site-footer__col--collections {
+    width: auto;
+  }
+
+  .site-footer__col--collections .site-footer__heading {
+    text-align: left;
+  }
+
+  .site-footer__links--two-col {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 16px;
   }
 
   .site-footer__bar {
