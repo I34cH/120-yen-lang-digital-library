@@ -12,7 +12,6 @@ import {
   toFriendlyErrorMessage,
 } from "./lifecycleRules.js";
 import {
-  PURCHASE_SOURCE_TYPES,
   PURCHASE_STATUS_LIST,
   createStaffPurchaseRequest,
   fetchPurchaseRequests,
@@ -22,6 +21,12 @@ import {
   validatePurchaseStatusAction,
   validateStaffPurchaseForm,
 } from "./purchaseRequestsApi.js";
+import {
+  PurchaseCreatePanel,
+  PurchaseMergeBar,
+  PurchaseReceivePanel,
+  PurchaseRejectPanel,
+} from "./purchase/PurchaseRequestPanels.jsx";
 import "./backofficePages.css";
 
 const EMPTY_CREATE = {
@@ -197,146 +202,50 @@ export default function PurchaseRequestsPage() {
       </div>
 
       {showCreate && (
-        <form className="bo-form-panel" onSubmit={handleCreate} noValidate>
-          <div className="bo-form-panel__head">
-            <h2>{t("ops.purchase.createHeading")}</h2>
-            <button type="button" className="bo-btn-sm" onClick={() => setShowCreate(false)}>
-              {t("ops.common.close")}
-            </button>
-          </div>
-          <div className="bo-form-grid">
-            <label className="bo-field">
-              <span>{t("ops.purchase.fieldSource")}</span>
-              <select
-                value={createForm.source_type}
-                onChange={(e) => setCreateForm((f) => ({ ...f, source_type: e.target.value }))}
-              >
-                {PURCHASE_SOURCE_TYPES.map((src) => (
-                  <option key={src} value={src}>
-                    {t(`ops.purchase.source.${src}`)}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <label className="bo-field bo-field--wide">
-              <span>{t("ops.purchase.fieldTitle")}</span>
-              <input
-                type="text"
-                value={createForm.requested_title}
-                onChange={(e) => setCreateForm((f) => ({ ...f, requested_title: e.target.value }))}
-              />
-              {createErrors.requested_title && <small className="bo-field__err">{t("ops.ref.requiredErr")}</small>}
-            </label>
-            <label className="bo-field">
-              <span>{t("ops.purchase.fieldAuthor")}</span>
-              <input
-                type="text"
-                value={createForm.requested_author}
-                onChange={(e) => setCreateForm((f) => ({ ...f, requested_author: e.target.value }))}
-              />
-              {createErrors.requested_author && <small className="bo-field__err">{t("ops.ref.requiredErr")}</small>}
-            </label>
-            <label className="bo-field bo-field--wide">
-              <span>{t("ops.purchase.fieldReason")}</span>
-              <input
-                type="text"
-                value={createForm.reason}
-                onChange={(e) => setCreateForm((f) => ({ ...f, reason: e.target.value }))}
-              />
-              {createErrors.reason && <small className="bo-field__err">{t("ops.ref.requiredErr")}</small>}
-            </label>
-          </div>
-          <div className="bo-form-actions">
-            <button type="submit" className="btn btn--primary" disabled={busyKey === "create"}>
-              {busyKey === "create" ? t("ops.common.saving") : t("ops.purchase.createSubmit")}
-            </button>
-          </div>
-        </form>
+        <PurchaseCreatePanel
+          createForm={createForm}
+          setCreateForm={setCreateForm}
+          createErrors={createErrors}
+          busyKey={busyKey}
+          onSubmit={handleCreate}
+          onClose={() => setShowCreate(false)}
+          t={t}
+        />
       )}
 
       {rejectTarget && (
-        <form
-          className="bo-form-panel"
-          onSubmit={(e) => {
-            e.preventDefault();
-            runStatusChange(rejectTarget, "rejected", { reject_reason: rejectReason });
-          }}
-        >
-          <div className="bo-form-panel__head">
-            <h2>{t("ops.purchase.rejectHeading", { id: rejectTarget.id, title: rejectTarget.requested_title })}</h2>
-            <button type="button" className="bo-btn-sm" onClick={() => setRejectTarget(null)}>
-              {t("ops.common.close")}
-            </button>
-          </div>
-          <label className="bo-field">
-            <span>{t("ops.purchase.rejectReasonLabel")}</span>
-            <input
-              type="text"
-              value={rejectReason}
-              onChange={(e) => setRejectReason(e.target.value)}
-              required
-            />
-          </label>
-          <div className="bo-form-actions">
-            <button type="submit" className="btn btn--primary" disabled={Boolean(busyKey)}>
-              {t("ops.purchase.actionReject")}
-            </button>
-          </div>
-        </form>
+        <PurchaseRejectPanel
+          target={rejectTarget}
+          reason={rejectReason}
+          setReason={setRejectReason}
+          busyKey={busyKey}
+          onSubmit={() => runStatusChange(rejectTarget, "rejected", { reject_reason: rejectReason })}
+          onClose={() => setRejectTarget(null)}
+          t={t}
+        />
       )}
 
       {receiveTarget && (
-        <form
-          className="bo-form-panel"
-          onSubmit={(e) => {
-            e.preventDefault();
-            runStatusChange(receiveTarget, "received", { linked_title_id: linkedTitleId });
-          }}
-        >
-          <div className="bo-form-panel__head">
-            <h2>{t("ops.purchase.receiveHeading", { id: receiveTarget.id, title: receiveTarget.requested_title })}</h2>
-            <button type="button" className="bo-btn-sm" onClick={() => setReceiveTarget(null)}>
-              {t("ops.common.close")}
-            </button>
-          </div>
-          <label className="bo-field bo-field--compact">
-            <span>{t("ops.purchase.linkedTitleLabel")}</span>
-            <input
-              type="number"
-              min="1"
-              className="tabular"
-              value={linkedTitleId}
-              onChange={(e) => setLinkedTitleId(e.target.value)}
-              required
-            />
-          </label>
-          <div className="bo-form-actions">
-            <button type="submit" className="btn btn--primary" disabled={Boolean(busyKey)}>
-              {t("ops.purchase.actionReceive")}
-            </button>
-          </div>
-        </form>
+        <PurchaseReceivePanel
+          target={receiveTarget}
+          linkedTitleId={linkedTitleId}
+          setLinkedTitleId={setLinkedTitleId}
+          busyKey={busyKey}
+          onSubmit={() => runStatusChange(receiveTarget, "received", { linked_title_id: linkedTitleId })}
+          onClose={() => setReceiveTarget(null)}
+          t={t}
+        />
       )}
 
       {selectedItems.length >= 2 && (
-        <form className="bo-banner" onSubmit={handleMerge}>
-          <strong>{t("ops.purchase.mergeBar", { count: selectedItems.length })}</strong>
-          <div className="bo-banner__controls">
-            <label className="desk-inline-select">
-              <span>{t("ops.purchase.mergePrimary")}</span>
-              <select value={primaryId} onChange={(e) => setPrimaryId(e.target.value)}>
-                {selectedItems.map((item) => (
-                  <option key={item.id} value={String(item.id)}>
-                    #{item.id} — {item.requested_title}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <button type="submit" className="bo-btn-sm bo-btn-sm--primary" disabled={busyKey === "merge"}>
-              {t("ops.purchase.mergeBtn")}
-            </button>
-          </div>
-        </form>
+        <PurchaseMergeBar
+          selectedItems={selectedItems}
+          primaryId={primaryId}
+          setPrimaryId={setPrimaryId}
+          busyKey={busyKey}
+          onMerge={handleMerge}
+          t={t}
+        />
       )}
 
       <search>

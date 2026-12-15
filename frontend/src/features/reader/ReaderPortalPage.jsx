@@ -3,32 +3,24 @@ import { Link, useSearchParams } from "react-router";
 import { useAuth } from "../../core/auth/AuthContext.jsx";
 import { useLanguage } from "../../core/i18n/LanguageContext.jsx";
 import ConfirmDialog from "../../shared/components/ConfirmDialog.jsx";
-import { EmptyState, ErrorState, Loading } from "../../shared/components/States.jsx";
+import { ErrorState, Loading } from "../../shared/components/States.jsx";
 import { useToast } from "../../shared/components/ToastContext.jsx";
 import { useConfirmAction } from "../../shared/hooks/useConfirmAction.js";
 import { getReaderCardState } from "../auth/authApi.js";
-import { formatVnd } from "../borrowing/borrowingApi.js";
 import { formatShortDate } from "../catalog/documentDetailApi.js";
 import ReaderHistoryTab from "./ReaderHistoryTab.jsx";
 import ReaderRequestsTab from "./ReaderRequestsTab.jsx";
+import ReaderLoansTab from "./tabs/ReaderLoansTab.jsx";
+import ReaderHoldsTab from "./tabs/ReaderHoldsTab.jsx";
+import ReaderFinesTab from "./tabs/ReaderFinesTab.jsx";
+import ReaderBookmarksTab from "./tabs/ReaderBookmarksTab.jsx";
+import ReaderNotificationsTab from "./tabs/ReaderNotificationsTab.jsx";
 import {
   READER_TABS,
-  cancelOwnReservation,
   classifyReaderError,
-  evaluateRenewEligibility,
   fetchReaderTabData,
-  formatDayMonth,
-  getFineStatusMeta,
-  getFineTypeKey,
-  getHoldStatusMeta,
-  getNotificationTypeKey,
-  isLoanOverdue,
-  markAllNotificationsRead,
-  markNotificationRead,
   readHistoryState,
   readReaderTab,
-  removeBookmark,
-  renewOwnLoan,
 } from "./readerApi.js";
 import "../auth/auth.css";
 import "./reader.css";
@@ -280,178 +272,7 @@ export default function ReaderPortalPage() {
         )}
 
         {state.status === "ready" && activeTab === "loans" && (
-          items.length === 0 ? (
-            <EmptyState title={t("reader.loans.activeEmptyTitle")} hint={t("reader.loans.activeEmptyHint")}>
-              <Link className="btn btn--primary" to="/tra-cuu">
-                {t("reader.loans.browseCatalog")}
-              </Link>
-            </EmptyState>
-          ) : (
-            <>
-              <div className="reader-table-wrap reader-desktop-table">
-                <table className="data-table">
-                  <thead>
-                    <tr>
-                      <th>{t("reader.col.title")}</th>
-                      <th>{t("detail.copies.barcode")}</th>
-                      <th>{t("detail.copies.circulation")}</th>
-                      <th>{t("reader.loans.borrowedAt")}</th>
-                      <th>{t("detail.copies.dueAt")}</th>
-                      <th>{t("detail.copies.status")}</th>
-                      <th>{t("reader.col.action")}</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {items.map((row) => {
-                      const overdue = isLoanOverdue(row);
-                      const renewState = evaluateRenewEligibility(row, user);
-                      const isInLibrary = row.loan_type === "in_library";
-                      return (
-                        <tr key={row.id}>
-                          <td data-label={t("reader.col.title")}>
-                            <div className="reader-cell-title">
-                              {row.title_id ? (
-                                <Link to={`/tai-lieu/${row.title_id}`}>{row.title}</Link>
-                              ) : (
-                                <span>{row.title}</span>
-                              )}
-                              {Number.isFinite(Number(row.renewal_count)) && Number(row.renewal_count) > 0 && (
-                                <span className="reader-cell-sub tabular">
-                                  {t("reader.loans.renewals")}: {row.renewal_count}
-                                  {Number.isFinite(Number(row.max_renewals)) ? `/${row.max_renewals}` : ""}
-                                </span>
-                              )}
-                            </div>
-                          </td>
-                          <td data-label={t("detail.copies.barcode")} className="data-table__mono tabular reader-nowrap">
-                            {row.barcode || "—"}
-                          </td>
-                          <td data-label={t("detail.copies.circulation")} className="reader-nowrap">
-                            {t(isInLibrary ? "reader.loans.typeInLibrary" : "reader.loans.typeHome")}
-                          </td>
-                          <td data-label={t("reader.loans.borrowedAt")} className="tabular reader-nowrap">
-                            {formatShortDate(row.borrowed_at) || "—"}
-                          </td>
-                          <td data-label={t("detail.copies.dueAt")} className="tabular reader-nowrap">
-                            {formatShortDate(row.due_at) || "—"}
-                          </td>
-                          <td data-label={t("detail.copies.status")}>
-                            <span className={`badge badge--${overdue ? "unavailable" : "out"}`}>
-                              {t(overdue ? "reader.loans.statusOverdue" : "reader.loans.statusBorrowed")}
-                            </span>
-                          </td>
-                          <td data-label={t("reader.col.action")}>
-                            {renewState.allowed ? (
-                              <button
-                                type="button"
-                                className="btn reader-sm-btn"
-                                disabled={busyKey === `renew-${row.id}`}
-                                onClick={() =>
-                                  runAction(
-                                    `renew-${row.id}`,
-                                    () => renewOwnLoan(row.id, token),
-                                    t("reader.loans.renewed"),
-                                    "renew"
-                                  )
-                                }
-                              >
-                                {t("reader.loans.renew")}
-                              </button>
-                            ) : renewState.reasonKey ? (
-                              <span className="reader-action-hint">{t(renewState.reasonKey)}</span>
-                            ) : (
-                              "—"
-                            )}
-                          </td>
-                        </tr>
-                      );
-                    })}
-                  </tbody>
-                </table>
-              </div>
-
-              <ul className="reader-mobile-cards" aria-label={t("reader.tab.activeLoans")}>
-                {items.map((row) => {
-                  const overdue = isLoanOverdue(row);
-                  const renewState = evaluateRenewEligibility(row, user);
-                  const isInLibrary = row.loan_type === "in_library";
-                  const borrowedShort = formatDayMonth(row.borrowed_at);
-                  const dueShort = formatDayMonth(row.due_at);
-                  const dateSpan = [
-                    borrowedShort ? t("reader.card.borrowedShort", { date: borrowedShort }) : "",
-                    dueShort ? t("reader.card.dueShort", { date: dueShort }) : "",
-                  ]
-                    .filter(Boolean)
-                    .join(" → ");
-
-                  return (
-                    <li key={row.id} className="reader-card">
-                      <div className="reader-card__top">
-                        <div className="reader-card__heading">
-                          {row.title_id ? (
-                            <Link className="reader-card__title" to={`/tai-lieu/${row.title_id}`}>
-                              {row.title}
-                            </Link>
-                          ) : (
-                            <span className="reader-card__title">{row.title}</span>
-                          )}
-                          {row.call_number && <span className="reader-card__call tabular">{row.call_number}</span>}
-                        </div>
-                        <span className={`badge badge--${overdue ? "unavailable" : "out"}`}>
-                          {t(overdue ? "reader.loans.statusOverdue" : "reader.loans.statusBorrowed")}
-                        </span>
-                      </div>
-
-                      <p className="reader-card__meta">
-                        {row.barcode && <span className="reader-card__barcode">{row.barcode}</span>}
-                        {row.barcode && dateSpan && <span className="reader-card__sep" aria-hidden="true">·</span>}
-                        {dateSpan && <span>{dateSpan}</span>}
-                        {isInLibrary && (
-                          <>
-                            <span className="reader-card__sep" aria-hidden="true">·</span>
-                            <span>{t("reader.loans.typeInLibrary")}</span>
-                          </>
-                        )}
-                        {Number.isFinite(Number(row.renewal_count)) && Number(row.renewal_count) > 0 && (
-                          <>
-                            <span className="reader-card__sep" aria-hidden="true">·</span>
-                            <span>
-                              {t("reader.loans.renewals")}: {row.renewal_count}
-                              {Number.isFinite(Number(row.max_renewals)) ? `/${row.max_renewals}` : ""}
-                            </span>
-                          </>
-                        )}
-                      </p>
-
-                      {(renewState.allowed || renewState.reasonKey) && (
-                        <div className="reader-card__foot">
-                          {renewState.allowed ? (
-                            <button
-                              type="button"
-                              className="btn reader-sm-btn"
-                              disabled={busyKey === `renew-${row.id}`}
-                              onClick={() =>
-                                runAction(
-                                  `renew-${row.id}`,
-                                  () => renewOwnLoan(row.id, token),
-                                  t("reader.loans.renewed"),
-                                  "renew"
-                                )
-                              }
-                            >
-                              {t("reader.loans.renew")}
-                            </button>
-                          ) : (
-                            <span className="reader-action-hint">{t(renewState.reasonKey)}</span>
-                          )}
-                        </div>
-                      )}
-                    </li>
-                  );
-                })}
-              </ul>
-            </>
-          )
+          <ReaderLoansTab items={items} user={user} token={token} busyKey={busyKey} runAction={runAction} t={t} />
         )}
 
         {state.status === "ready" && activeTab === "history" && (
@@ -465,244 +286,22 @@ export default function ReaderPortalPage() {
         )}
 
         {state.status === "ready" && activeTab === "holds" && (
-          items.length === 0 ? (
-            <EmptyState title={t("reader.holds.emptyTitle")} hint={t("reader.holds.emptyHint")}>
-              <Link className="btn btn--primary" to="/tra-cuu">
-                {t("reader.loans.browseCatalog")}
-              </Link>
-            </EmptyState>
-          ) : (
-            <div className="reader-table-wrap">
-              <table className="data-table">
-                <thead>
-                  <tr>
-                    <th>{t("reader.col.title")}</th>
-                    <th>{t("reader.holds.requestedAt")}</th>
-                    <th>{t("detail.copies.status")}</th>
-                    <th>{t("reader.holds.pickupUntil")}</th>
-                    <th>{t("reader.col.action")}</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {items.map((row) => {
-                    const statusMeta = getHoldStatusMeta(row.status);
-                    const canCancel = row.status === "waiting" || row.status === "ready";
-                    return (
-                      <tr key={row.id}>
-                        <td data-label={t("reader.col.title")}>
-                          <div className="reader-cell-title">
-                            {row.title_id ? (
-                              <Link to={`/tai-lieu/${row.title_id}`}>{row.title}</Link>
-                            ) : (
-                              <span>{row.title}</span>
-                            )}
-                          </div>
-                        </td>
-                        <td data-label={t("reader.holds.requestedAt")} className="tabular">
-                          {formatShortDate(row.requested_at) || "—"}
-                        </td>
-                        <td data-label={t("detail.copies.status")}>
-                          <span className={`badge badge--${statusMeta.tone}`}>{t(statusMeta.labelKey)}</span>
-                        </td>
-                        <td data-label={t("reader.holds.pickupUntil")} className="tabular">
-                          {formatShortDate(row.expires_at) || "—"}
-                        </td>
-                        <td data-label={t("reader.col.action")}>
-                          {canCancel ? (
-                            <button
-                              type="button"
-                              className="btn reader-sm-btn"
-                              disabled={busyKey === `hold-${row.id}`}
-                              onClick={() =>
-                                askConfirm({
-                                  title: t("reader.holds.confirmTitle"),
-                                  message: t("reader.holds.confirmBody", { title: row.title || "" }),
-                                  confirmLabel: t("reader.holds.confirmAction"),
-                                  cancelLabel: t("reader.holds.cancelAction"),
-                                  tone: "danger",
-                                  run: () =>
-                                    runAction(
-                                      `hold-${row.id}`,
-                                      () => cancelOwnReservation(row.id, token),
-                                      t("reader.holds.cancelled")
-                                    ),
-                                })
-                              }
-                            >
-                              {t("reader.holds.cancel")}
-                            </button>
-                          ) : (
-                            "—"
-                          )}
-                        </td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-            </div>
-          )
+          <ReaderHoldsTab
+            items={items}
+            token={token}
+            busyKey={busyKey}
+            askConfirm={askConfirm}
+            runAction={runAction}
+            t={t}
+          />
         )}
 
         {state.status === "ready" && activeTab === "fines" && (
-          <div className="reader-stack">
-            <div className={`reader-debt-bar${totalDebt > 0 ? " reader-debt-bar--owed" : ""}`}>
-              <div>
-                <div className="reader-debt-bar__label">{t("reader.fines.totalDebt")}</div>
-                <div className="reader-debt-bar__amount">{formatVnd(totalDebt)}</div>
-              </div>
-              <p className="reader-debt-bar__note">{t("reader.fines.deskNote")}</p>
-            </div>
-
-            {items.length === 0 ? (
-              <EmptyState title={t("reader.fines.emptyTitle")} hint={t("reader.fines.emptyHint")} />
-            ) : (
-              <div className="reader-table-wrap">
-                <table className="data-table">
-                  <thead>
-                    <tr>
-                      <th>{t("reader.fines.type")}</th>
-                      <th>{t("reader.fines.createdAt")}</th>
-                      <th className="reader-num">{t("reader.fines.amount")}</th>
-                      <th className="reader-num">{t("reader.fines.paid")}</th>
-                      <th className="reader-num">{t("reader.fines.remaining")}</th>
-                      <th>{t("detail.copies.status")}</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {items.map((row) => {
-                      const statusMeta = getFineStatusMeta(row.status);
-                      const amount = Number(row.amount || 0);
-                      const paid = Number.isFinite(Number(row.paid_amount))
-                        ? Number(row.paid_amount)
-                        : row.status === "paid"
-                          ? amount
-                          : 0;
-                      const remaining = Number.isFinite(Number(row.remaining_amount))
-                        ? Number(row.remaining_amount)
-                        : row.status === "waived" || row.status === "refunded"
-                          ? 0
-                          : Math.max(0, amount - paid);
-                      return (
-                        <tr key={row.id}>
-                          <td data-label={t("reader.fines.type")}>
-                            <div className="reader-cell-title">
-                              <span>{t(getFineTypeKey(row.type))}</span>
-                              {row.title && <span className="reader-cell-sub">{row.title}</span>}
-                              {row.waive_reason && <span className="reader-cell-sub">{row.waive_reason}</span>}
-                            </div>
-                          </td>
-                          <td data-label={t("reader.fines.createdAt")} className="tabular">
-                            {formatShortDate(row.created_at) || "—"}
-                          </td>
-                          <td data-label={t("reader.fines.amount")} className="reader-num">
-                            {formatVnd(amount)}
-                          </td>
-                          <td data-label={t("reader.fines.paid")} className="reader-num">
-                            {formatVnd(paid)}
-                          </td>
-                          <td data-label={t("reader.fines.remaining")} className="reader-num">
-                            {formatVnd(remaining)}
-                          </td>
-                          <td data-label={t("detail.copies.status")}>
-                            <span className={`badge badge--${statusMeta.tone}`}>{t(statusMeta.labelKey)}</span>
-                          </td>
-                        </tr>
-                      );
-                    })}
-                  </tbody>
-                </table>
-              </div>
-            )}
-
-            {payments.length > 0 && (
-              <div className="reader-subsection">
-                <h2 className="reader-subsection__title">{t("reader.fines.paymentsTitle")}</h2>
-                <div className="reader-table-wrap">
-                  <table className="data-table">
-                    <thead>
-                      <tr>
-                        <th>{t("reader.fines.paidAt")}</th>
-                        <th>{t("reader.fines.receiptNo")}</th>
-                        <th>{t("reader.fines.method")}</th>
-                        <th>{t("detail.copies.status")}</th>
-                        <th className="reader-num">{t("reader.fines.amount")}</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {payments.map((pay) => (
-                        <tr key={pay.id}>
-                          <td data-label={t("reader.fines.paidAt")} className="tabular">
-                            {formatShortDate(pay.paid_at) || "—"}
-                          </td>
-                          <td data-label={t("reader.fines.receiptNo")} className="data-table__mono tabular">
-                            {pay.receipt_no || "—"}
-                          </td>
-                          <td data-label={t("reader.fines.method")}>
-                            {t(pay.method === "transfer" ? "reader.fines.methodTransfer" : "reader.fines.methodCash")}
-                          </td>
-                          <td data-label={t("detail.copies.status")}>
-                            <span className={`badge badge--${pay.kind === "refund" ? "reference" : "available"}`}>
-                              {t(pay.kind === "refund" ? "reader.fines.kindRefund" : "reader.fines.kindPayment")}
-                            </span>
-                          </td>
-                          <td data-label={t("reader.fines.amount")} className="reader-num">
-                            {formatVnd(pay.amount)}
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-              </div>
-            )}
-          </div>
+          <ReaderFinesTab items={items} totalDebt={totalDebt} payments={payments} t={t} />
         )}
 
         {state.status === "ready" && activeTab === "bookmarks" && (
-          items.length === 0 ? (
-            <EmptyState title={t("reader.bookmarks.emptyTitle")} hint={t("reader.bookmarks.emptyHint")}>
-              <Link className="btn btn--primary" to="/tra-cuu">
-                {t("reader.loans.browseCatalog")}
-              </Link>
-            </EmptyState>
-          ) : (
-            <ul className="reader-list">
-              {items.map((row) => {
-                const titleId = row.title_id || row.id;
-                const savedDate = formatShortDate(row.created_at);
-                return (
-                  <li key={titleId} className="reader-list__item">
-                    <div className="reader-list__content">
-                      <div className="reader-list__top">
-                        <Link className="reader-list__title" to={`/tai-lieu/${titleId}`}>
-                          {row.title}
-                        </Link>
-                        {row.call_number && <span className="reader-cell-sub data-table__mono tabular">{row.call_number}</span>}
-                      </div>
-                      {savedDate && (
-                        <span className="reader-list__date">{t("reader.bookmarks.savedAt", { date: savedDate })}</span>
-                      )}
-                    </div>
-                    <button
-                      type="button"
-                      className="btn reader-sm-btn"
-                      disabled={busyKey === `bm-${titleId}`}
-                      onClick={() =>
-                        runAction(
-                          `bm-${titleId}`,
-                          () => removeBookmark(titleId, token),
-                          t("reader.bookmarks.removed")
-                        )
-                      }
-                    >
-                      {t("reader.bookmarks.remove")}
-                    </button>
-                  </li>
-                );
-              })}
-            </ul>
-          )
+          <ReaderBookmarksTab items={items} token={token} busyKey={busyKey} runAction={runAction} t={t} />
         )}
 
         {state.status === "ready" && activeTab === "requests" && (
@@ -710,74 +309,14 @@ export default function ReaderPortalPage() {
         )}
 
         {state.status === "ready" && activeTab === "notifications" && (
-          items.length === 0 ? (
-            <EmptyState title={t("reader.notifications.emptyTitle")} hint={t("reader.notifications.emptyHint")} />
-          ) : (
-            <div className="reader-stack">
-              {unreadCount > 0 && (
-                <div className="reader-toolbar">
-                  <span className="reader-toolbar__summary tabular">
-                    {t("reader.notifications.unreadCount", { count: unreadCount })}
-                  </span>
-                  <button
-                    type="button"
-                    className="btn reader-sm-btn"
-                    disabled={busyKey === "noti-all"}
-                    onClick={() =>
-                      runAction(
-                        "noti-all",
-                        () => markAllNotificationsRead(token),
-                        t("reader.notifications.markedAll")
-                      )
-                    }
-                  >
-                    {t("reader.notifications.markAllRead")}
-                  </button>
-                </div>
-              )}
-              <ul className="reader-list">
-                {items.map((row) => {
-                  const typeKey = getNotificationTypeKey(row.type);
-                  const createdDate = formatShortDate(row.created_at);
-                  return (
-                    <li
-                      key={row.id}
-                      className={row.is_read ? "reader-list__item" : "reader-list__item is-unread"}
-                    >
-                      <div className="reader-list__content">
-                        <div className="reader-list__top">
-                          {typeKey && (
-                            <span className={`badge badge--${row.is_read ? "none" : "reference"}`}>
-                              {t(typeKey)}
-                            </span>
-                          )}
-                          {row.title && <strong className="reader-list__title">{row.title}</strong>}
-                          {createdDate && <span className="reader-list__date">{createdDate}</span>}
-                        </div>
-                        {row.message && <p className="reader-list__text">{row.message}</p>}
-                      </div>
-                      {!row.is_read && (
-                        <button
-                          type="button"
-                          className="btn reader-sm-btn"
-                          disabled={busyKey === `noti-${row.id}`}
-                          onClick={() =>
-                            runAction(
-                              `noti-${row.id}`,
-                              () => markNotificationRead(row.id, token),
-                              t("reader.notifications.marked")
-                            )
-                          }
-                        >
-                          {t("reader.notifications.markRead")}
-                        </button>
-                      )}
-                    </li>
-                  );
-                })}
-              </ul>
-            </div>
-          )
+          <ReaderNotificationsTab
+            items={items}
+            unreadCount={unreadCount}
+            token={token}
+            busyKey={busyKey}
+            runAction={runAction}
+            t={t}
+          />
         )}
       </div>
 
