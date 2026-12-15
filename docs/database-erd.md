@@ -13,6 +13,7 @@
   - `002_title_files.sql`: Bảng tối thiểu `roles`, `users`, `titles`, `title_files`, `title_views` cho M3c.
   - `003_sample_catalog.sql`: Bổ sung `users.account_key` và metadata trích xuất mẫu cho `titles`.
   - `004_core_library_schema.sql`: Mở rộng `users`, `titles`, `title_views`; tạo đủ 25 bảng còn lại, 3 Views, Partial Unique Indexes, Performance Indexes (`unaccent`, `pg_trgm`) và Triggers/Functions vòng đời.
+  - `005_pending_reader_nullable_card.sql`: Cho phép `readers.reader_type_id`, `faculty_id`, `card_no` là `NULL` chỉ khi `status = 'pending'` (khớp luồng tự đăng ký M1 và duyệt gán thẻ tại quầy M2), đồng thời thêm unique index không phân biệt hoa/thường `users (lower(email)) WHERE email IS NOT NULL`.
 - **Quy tắc toàn vẹn xoá:** Mọi khóa ngoại nghiệp vụ dùng `ON DELETE RESTRICT`. Không xoá cứng bản ghi đã phát sinh giao dịch; dùng đóng thẻ (`readers.status = 'closed'`), thanh lý (`book_copies.status = 'withdrawn'`), hoặc xoá mềm (`title_files.deleted_at`).
 
 ---
@@ -443,6 +444,8 @@ erDiagram
 | `notifications` | `UNIQUE (reader_id, type, ref_id, ((created_at AT TIME ZONE 'Asia/Ho_Chi_Minh')::date))` | Chạy lại job hằng ngày không sinh thông báo trùng |
 | `fines` | `CHECK (type = 'card_fee' OR loan_item_id IS NOT NULL)` và `CHECK (status <> 'waived' OR length(trim(waive_reason)) > 0)` | Đảm bảo miễn phạt phải có lý do; phí làm thẻ không cần `loan_item_id` |
 | `titles` | `CHECK (doc_type IN ('dissertation','thesis','graduation_thesis','research_report') OR (degree_level IS NULL AND education_system IS NULL AND cohort IS NULL AND survey_org IS NULL AND report_kind IS NULL))` | Ngăn điền nhầm thuộc tính luận văn/BCKH cho sách thường |
+| `readers` | `CHECK (status = 'pending' OR (reader_type_id IS NOT NULL AND faculty_id IS NOT NULL AND card_no IS NOT NULL AND length(trim(card_no)) > 0))` | Cho phép hồ sơ tự đăng ký `pending` chưa có thẻ/khoa/loại bạn đọc; bắt buộc đầy đủ khi duyệt |
+| `users` | `UNIQUE (lower(email)) WHERE email IS NOT NULL` | Chống trùng email không phân biệt chữ hoa/thường |
 
 ### 3.3. 4 Index hiệu năng & 3 Views
 - **Performance Indexes:**

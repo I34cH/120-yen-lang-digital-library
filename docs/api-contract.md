@@ -14,7 +14,10 @@ Base URL local: `http://localhost:8000`
 | Module | Method | Endpoint | Mô tả | Trạng thái |
 | --- | :-: | --- | --- | :-: |
 | System | `GET` | `/health` | Kiểm tra server sống | Ready |
-| Auth | `POST` | `/api/v1/auth/login` | Đăng nhập | Planned |
+| Auth | `POST` | `/api/v1/auth/register` | Tự đăng ký tài khoản bạn đọc (`pending`) | Ready |
+| Auth | `POST` | `/api/v1/auth/login` | Đăng nhập (email hoặc mã SV, trả JWT + hồ sơ thẻ) | Ready |
+| Auth | `GET` | `/api/v1/auth/me` | Lấy hồ sơ tài khoản hiện tại theo Bearer token | Ready |
+| Auth | `POST` | `/api/v1/auth/change-password` | Đổi mật khẩu (yêu cầu mật khẩu hiện tại) | Ready |
 | Catalog | `GET` | `/api/v1/documents` | Tìm kiếm / lọc danh sách tài liệu | Planned |
 | Documents | `GET` | `/api/v1/documents/{id}` | Xem chi tiết tài liệu | Planned |
 | Documents | `POST` | `/api/v1/catalog/titles/{title_id}/files` | Upload file số (route chuẩn; giữ alias cũ `/api/v1/documents/{title_id}/files`) | Ready |
@@ -241,21 +244,25 @@ Quyền: Khách, Bạn đọc, Thủ thư, Admin (không cần đăng nhập). D
 
 ---
 
-### `POST /api/v1/auth/login`, `POST /api/v1/auth/register`, `GET /api/v1/auth/me` (M1)
+### `POST /api/v1/auth/login`, `POST /api/v1/auth/register`, `GET /api/v1/auth/me`, `POST /api/v1/auth/change-password` (M1)
 
-> **Trạng thái: đề xuất từ Frontend (nhánh `feat/fe-auth-backoffice`), chờ Backend duyệt.** Dùng JWT Bearer token (`Authorization: Bearer <access_token>`).
+> **Trạng thái: Ready (Issue #31 — Đợt 1).** Dùng JWT Bearer token (`Authorization: Bearer <access_token>`, HS256 dùng chung claims `sub/iat/exp/iss/aud` với M3c; mật khẩu băm `bcrypt`).
 
 - **`POST /api/v1/auth/login`**
   - Request: `{ "identifier": "email-hoac-ma-sv", "password": "..." }`
-  - Response `200 OK`: `{ "access_token": "<jwt>", "token_type": "bearer", "user": { "id": 1, "email": "...", "full_name": "...", "role": "reader | librarian | admin", "reader_status": "pending | active | locked | closed | null" } }`
-  - Lỗi: `401` (sai tài khoản/mật khẩu), `423` (khoá tạm 15 phút sau 5 lần sai liên tiếp), `422` (thiếu trường).
-- **`POST /api/v1/auth/register`** *(chỉ tạo tài khoản bạn đọc `role = reader`, `reader_status = pending`; không tự đăng ký vai trò nhân viên)*
-  - Request: `{ "student_code": "23001522", "full_name": "...", "email": "...", "password": "..." }`
-  - Response `201 Created`: `{ "user": { "id": 12, "email": "...", "full_name": "...", "role": "reader", "reader_status": "pending" } }`
-  - Lỗi: `409` (trùng mã SV hoặc email), `422` (dữ liệu không hợp lệ).
+  - Response `200 OK`: `{ "access_token": "<jwt>", "token_type": "bearer", "user": { "id": 1, "email": "...", "full_name": "...", "role": "reader | librarian | admin", "reader_status": "pending | active | locked | closed | null", "student_code": "23001522 | null", "card_no": "DG-... | null", "card_expiry": "2027-06-30 | null", "is_expired": false, "must_change_password": false } }`
+  - Lỗi: `401` (sai tài khoản/mật khẩu), `403` (tài khoản bị vô hiệu hoá `is_active = false`), `423` (khoá tạm 15 phút sau 5 lần sai liên tiếp, `detail = { "code": "account_locked", "locked_until": "<ISO>", "message": "..." }`), `422` (thiếu trường), `503` (chưa cấu hình `JWT_SECRET`).
+- **`POST /api/v1/auth/register`** *(chỉ tạo tài khoản bạn đọc `role = reader`, `reader_status = pending`, `card_no/reader_type_id/faculty_id = null` theo migration `005`; không tự đăng ký vai trò nhân viên)*
+  - Request: `{ "student_code": "23001522", "full_name": "...", "email": "...", "password": "..." }` *(mật khẩu ≥ 8 ký tự, ≤ 72 byte UTF-8)*
+  - Response `201 Created`: `{ "user": { "id": 12, "email": "...", "full_name": "...", "role": "reader", "reader_status": "pending", "student_code": "23001522", "card_no": null, "card_expiry": null, "is_expired": false, "must_change_password": false } }`
+  - Lỗi: `409` (trùng mã SV hoặc email không phân biệt hoa/thường), `422` (dữ liệu không hợp lệ).
 - **`GET /api/v1/auth/me`** *(yêu cầu header `Authorization: Bearer <token>`)*
-  - Response `200 OK`: `{ "id": 1, "email": "...", "full_name": "...", "role": "reader | librarian | admin", "reader_status": "pending | active | locked | closed | null" }`
-  - Lỗi: `401` (token thiếu, hết hạn hoặc không hợp lệ).
+  - Response `200 OK`: hồ sơ `user` đầy đủ như response `login` (`is_expired` tính động từ `card_expiry < CURRENT_DATE`).
+  - Lỗi: `401` (token thiếu, hết hạn, không hợp lệ hoặc tài khoản không hoạt động).
+- **`POST /api/v1/auth/change-password`** *(yêu cầu header `Authorization: Bearer <token>`)*
+  - Request: `{ "current_password": "...", "new_password": "..." }` *(mật khẩu mới ≥ 8 ký tự, khác mật khẩu cũ)*
+  - Response `200 OK`: `{ "message": "Đổi mật khẩu thành công." }` *(đồng thời đặt `must_change_password = false`)*
+  - Lỗi: `400` (sai mật khẩu hiện tại), `401` (chưa đăng nhập), `422` (mật khẩu mới không hợp lệ hoặc trùng mật khẩu cũ).
 
 ---
 

@@ -21,6 +21,7 @@ class Settings:
     jwt_secret: str = os.getenv("JWT_SECRET", "")
     jwt_issuer: str = os.getenv("JWT_ISSUER", "digital-library")
     jwt_audience: str = os.getenv("JWT_AUDIENCE", "digital-library-api")
+    jwt_expire_minutes: int = int(os.getenv("JWT_EXPIRE_MINUTES", "60"))
     storage_endpoint: str = os.getenv("STORAGE_ENDPOINT", "http://127.0.0.1:9000")
     storage_access_key: str = os.getenv("STORAGE_ACCESS_KEY", "")
     storage_secret_key: str = os.getenv("STORAGE_SECRET_KEY", "")
