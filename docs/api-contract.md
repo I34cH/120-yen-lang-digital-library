@@ -18,8 +18,8 @@ Base URL local: `http://localhost:8000`
 | Auth | `POST` | `/api/v1/auth/login` | Đăng nhập (email hoặc mã SV, trả JWT + hồ sơ thẻ) | Ready |
 | Auth | `GET` | `/api/v1/auth/me` | Lấy hồ sơ tài khoản hiện tại theo Bearer token | Ready |
 | Auth | `POST` | `/api/v1/auth/change-password` | Đổi mật khẩu (yêu cầu mật khẩu hiện tại) | Ready |
-| Catalog | `GET` | `/api/v1/documents` | Tìm kiếm / lọc danh sách tài liệu | Planned |
-| Documents | `GET` | `/api/v1/documents/{id}` | Xem chi tiết tài liệu | Planned |
+| Catalog | `GET` | `/api/v1/documents` | Tìm kiếm / lọc danh sách tài liệu | Ready |
+| Documents | `GET` | `/api/v1/documents/{id}` | Xem chi tiết tài liệu | Ready |
 | Documents | `POST` | `/api/v1/catalog/titles/{title_id}/files` | Upload file số (route chuẩn; giữ alias cũ `/api/v1/documents/{title_id}/files`) | Ready |
 | Documents | `GET` | `/api/v1/documents/{title_id}/files/{file_id}/download` | Tải file qua Backend (route chuẩn; giữ alias cũ `/api/v1/files/{file_id}/download`) | Ready |
 
@@ -70,7 +70,7 @@ API cùng contract chạy tại `http://127.0.0.1:8001` với `local/demo.env`: 
 
 ### `GET /api/v1/documents` – tìm kiếm / lọc danh sách tài liệu (M9)
 
-> **Trạng thái: đề xuất từ Frontend (Issue #7), chờ Backend và CSDL duyệt.** Trang Tra cứu đã gọi endpoint theo đúng mô tả dưới đây. Nếu Backend đổi tên tham số hay tên trường, Frontend chỉ phải sửa `frontend/src/features/catalog/catalogApi.js`, `availability.js` và `docTypes.js`.
+> **Trạng thái: Ready (Issue #31 — Đợt 2).** Tìm kiếm không dấu/gần đúng bằng `fn_normalize_vi_text` + `pg_trgm` (`word_similarity`), escape ký tự đặc biệt trong `LIKE`, đọc tình trạng sẵn có từ `v_title_availability`, chỉ ghi `search_logs` khi `q` khác rỗng ở `page = 1`.
 
 Quyền: Khách, Bạn đọc, Thủ thư, Admin (không cần đăng nhập).
 
@@ -84,7 +84,7 @@ Quyền: Khách, Bạn đọc, Thủ thư, Admin (không cần đăng nhập).
 | `year_from`, `year_to` | số (4 chữ số) | Khoảng `pub_year`, tính cả hai đầu |
 | `available_only` | `true` | Chỉ lấy tài liệu còn bản `lend` đang `available` |
 | `sort` | `relevance` (mặc định) \| `year` \| `loans` | Liên quan nhất / năm mới nhất / mượn nhiều nhất |
-| `page` | số, từ 1 | Trang, mặc định 1 |
+| `page` | số, `1..10000` | Trang, mặc định 1 (chỉ ghi `search_logs` khi `page = 1`) |
 | `page_size` | số | Số dòng mỗi trang. Frontend gửi 10 |
 
 **Giá trị `doc_type` (đề xuất; spec 8.2 mới ghi "CHECK 6 giá trị", chưa liệt kê mã)**
@@ -158,7 +158,7 @@ Frontend đổi các số này thành 5 nhãn của spec mục 5.6, xét theo th
 
 ### `GET /api/v1/documents/{id}` – xem chi tiết tài liệu (M3, M9)
 
-> **Trạng thái: đề xuất từ Frontend (nhánh `feat/fe-document-detail`), chờ Backend và CSDL duyệt.** Trang Chi tiết tài liệu (`/tai-lieu/:id`) gọi endpoint theo cấu trúc dưới đây. Nếu Backend đổi tên trường, Frontend chỉ cần chỉnh `frontend/src/features/catalog/documentDetailApi.js` và các component hiển thị trong `frontend/src/features/catalog/`.
+> **Trạng thái: Ready (Issue #31 — Đợt 2).** Trả đầy đủ metadata (gồm cả `summary`/`abstract` và `education_system`/`program_type` tương thích Frontend), bọc `category_id` thành mảng `categories[]`, loại bản `withdrawn`, ẩn thông tin cá nhân người mượn, trả `download_url` theo route chuẩn M3c và ghi `title_views (action = 'view')`.
 
 Quyền: Khách, Bạn đọc, Thủ thư, Admin (không cần đăng nhập). Dữ liệu cá nhân của người đang mượn sách **không trả về** ở endpoint công khai này (chỉ trả về `due_at`).
 
