@@ -2,20 +2,16 @@ import { useSearchParams } from "react-router";
 import { useLanguage } from "../../core/i18n/LanguageContext.jsx";
 import S2LoanSummaryTab from "./S2LoanSummaryTab.jsx";
 import S3OverdueDebtTab from "./S3OverdueDebtTab.jsx";
-import {
-  S4TopTitlesTab,
-  S5InventoryStatusTab,
-  S6DormantTitlesTab,
-  S7HighDemandTab,
-} from "./CirculationReportsTabs.jsx";
-import {
-  B1TopKeywordsTab,
-  B2ZeroResultsTab,
-  B3CategoryInterestTab,
-  B4PeakHoursTab,
-  B5ReaderBehaviorTab,
-  B6ReaderSegmentsTab,
-} from "./BehaviorReportsTabs.jsx";
+import { S4TopTitlesTab } from "./tabs/S4TopTitlesTab.jsx";
+import { S5InventoryStatusTab } from "./tabs/S5InventoryStatusTab.jsx";
+import { S6DormantTitlesTab } from "./tabs/S6DormantTitlesTab.jsx";
+import { S7HighDemandTab } from "./tabs/S7HighDemandTab.jsx";
+import { B1TopKeywordsTab } from "./tabs/B1TopKeywordsTab.jsx";
+import { B2ZeroResultsTab } from "./tabs/B2ZeroResultsTab.jsx";
+import { B3CategoryInterestTab } from "./tabs/B3CategoryInterestTab.jsx";
+import { B4PeakHoursTab } from "./tabs/B4PeakHoursTab.jsx";
+import { B5ReaderBehaviorTab } from "./tabs/B5ReaderBehaviorTab.jsx";
+import { B6ReaderSegmentsTab } from "./tabs/B6ReaderSegmentsTab.jsx";
 import Q1DataQualityTab from "./Q1DataQualityTab.jsx";
 import { REPORT_GROUPS, readReportState, toReportSearchParams } from "./reportsApi.js";
 import "./reports.css";
