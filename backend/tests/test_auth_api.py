@@ -4,12 +4,17 @@ from pathlib import Path
 import pytest
 from fastapi import HTTPException
 from fastapi.testclient import TestClient
+from psycopg.errors import NotNullViolation, UniqueViolation
 from sqlalchemy import text
+from sqlalchemy.exc import IntegrityError
 
 from backend.app.core import security
 from backend.app.core.config import Settings
 from backend.app.core.database import get_db
 from backend.app.main import app
+from backend.app.modules.auth import repository as auth_repository
+from backend.app.modules.auth import service as auth_service
+from backend.app.modules.auth.schemas import RegisterRequest
 from backend.app.modules.documents.storage import get_storage
 from backend.tests.test_core_schema import core_pg_db  # noqa: F401 - pytest fixture
 from backend.tests.test_title_files_api import MemoryStorage, SECRET
@@ -178,9 +183,12 @@ def test_login_lockout_disabled_and_expired_card_flag(auth_client) -> None:
     assert ok.json()["user"]["card_no"] == "DG-2025-00001"
     assert db.execute(text("SELECT failed_login_attempts FROM users WHERE id = :uid"), {"uid": uid}).scalar_one() == 0
 
-    # Disabled user receives 403 on login and 401 on /me
+    # Disabled user MUST return 401 on wrong password (no account status leak),
+    # 403 only when password is correct, and 401 on /me.
     db.execute(text("UPDATE users SET is_active = FALSE WHERE id = :uid"), {"uid": uid})
     db.commit()
+    disabled_wrong_pw = client.post("/api/v1/auth/login", json={"identifier": "locked@vnu.edu.vn", "password": "WrongPassword1"})
+    assert disabled_wrong_pw.status_code == 401
     disabled = client.post("/api/v1/auth/login", json={"identifier": "locked@vnu.edu.vn", "password": "ValidPassword1"})
     assert disabled.status_code == 403
     me_disabled = client.get("/api/v1/auth/me", headers={"Authorization": f"Bearer {ok.json()['access_token']}"})
@@ -263,3 +271,44 @@ def test_change_password_and_m3c_token_interop(auth_client) -> None:
     )
     assert dl.status_code == 200 and dl.content == pdf_bytes()
     assert Path("database/scripts/create_dev_user.py").exists()
+
+
+def test_register_maps_only_unique_violation_to_409(monkeypatch) -> None:
+    class DummySession:
+        def __init__(self) -> None:
+            self.rolled_back = False
+
+        def commit(self) -> None:
+            pass
+
+        def rollback(self) -> None:
+            self.rolled_back = True
+
+    payload = RegisterRequest(
+        student_code="23009999",
+        full_name="Test Reader",
+        email="race@vnu.edu.vn",
+        password="Password123",
+    )
+    monkeypatch.setattr(auth_repository, "email_or_student_code_exists", lambda db, email, code: False)
+
+    # Non-UniqueViolation IntegrityError (e.g., NotNullViolation when migration 005 is missing) MUST NOT return 409
+    def raise_not_null(*args, **kwargs):
+        raise IntegrityError("INSERT INTO readers ...", {}, NotNullViolation("null value in column card_no"))
+
+    monkeypatch.setattr(auth_repository, "insert_pending_reader_account", raise_not_null)
+    db_not_null = DummySession()
+    with pytest.raises(IntegrityError):
+        auth_service.register_reader(db_not_null, payload)
+    assert db_not_null.rolled_back is True
+
+    # Real UniqueViolation (race condition on email/student_code) returns 409
+    def raise_unique(*args, **kwargs):
+        raise IntegrityError("INSERT INTO users ...", {}, UniqueViolation("duplicate key value violates unique constraint"))
+
+    monkeypatch.setattr(auth_repository, "insert_pending_reader_account", raise_unique)
+    db_unique = DummySession()
+    with pytest.raises(HTTPException) as exc_info:
+        auth_service.register_reader(db_unique, payload)
+    assert exc_info.value.status_code == 409
+    assert db_unique.rolled_back is True
