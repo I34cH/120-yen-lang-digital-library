@@ -1,15 +1,18 @@
+from pathlib import Path as FilePath
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, Path, Query
+from fastapi import APIRouter, Depends, File, HTTPException, Path, Query, UploadFile
 from sqlalchemy.orm import Session
 
 from backend.app.core.database import get_db
-from backend.app.core.security import Principal, optional_user
-from backend.app.modules.catalog import service
+from backend.app.core.security import Principal, optional_user, staff_user
+from backend.app.modules.catalog import excel_importer, service
 from backend.app.modules.catalog.schemas import (
     DocType,
     DocumentDetailResponse,
     DocumentListResponse,
+    ImportBatchCreateResponse,
+    ImportBatchListResponse,
     SortOption,
 )
 
@@ -52,3 +55,36 @@ def get_document_detail(
     db: Session = Depends(get_db),
 ) -> DocumentDetailResponse:
     return service.get_public_document_detail(db, title_id=title_id, user=user)
+
+
+@router.post("/catalog/imports", response_model=ImportBatchCreateResponse, status_code=201)
+async def create_catalog_import(
+    file: UploadFile = File(...),
+    user: Principal = Depends(staff_user),
+    db: Session = Depends(get_db),
+) -> ImportBatchCreateResponse:
+    raw_name = FilePath(file.filename or "").name.strip()
+    if not raw_name or any(ord(ch) < 32 for ch in raw_name):
+        raise HTTPException(422, "Tên tệp không hợp lệ.")
+    data = await file.read(excel_importer.MAX_IMPORT_FILE_SIZE + 1)
+    if len(data) > excel_importer.MAX_IMPORT_FILE_SIZE:
+        raise HTTPException(413, "Dung lượng tệp vượt quá giới hạn 5 MB.")
+    result = excel_importer.execute_catalog_import(
+        db,
+        file_name=raw_name,
+        data=data,
+        uploaded_by=user.id,
+        create_copies=True,
+        allow_duplicate_batch=False,
+    )
+    return ImportBatchCreateResponse(**result)
+
+
+@router.get("/catalog/imports", response_model=ImportBatchListResponse)
+def list_catalog_imports(
+    limit: Annotated[int, Query(ge=1, le=100)] = 20,
+    _user: Principal = Depends(staff_user),
+    db: Session = Depends(get_db),
+) -> ImportBatchListResponse:
+    items = excel_importer.list_import_batches(db, limit=limit)
+    return ImportBatchListResponse(items=items)
