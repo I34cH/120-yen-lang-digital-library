@@ -74,8 +74,8 @@ def list_public_documents(
     contributors_map = repository.fetch_contributors_by_title_ids(db, title_ids)
     covers_map = repository.fetch_public_covers_by_title_ids(db, title_ids)
 
-    # Spec M9 edge case: only record search_logs when keyword q is non-empty.
-    if clean_q:
+    # Spec M9 edge case: only record search_logs when keyword q is non-empty and on page 1 (avoid duplicate logs on pagination).
+    if clean_q and page == 1:
         reader_id = repository.get_reader_id_by_user(db, user.id) if user else None
         applied_filters = {
             k: v

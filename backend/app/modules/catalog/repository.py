@@ -5,6 +5,10 @@ from sqlalchemy import text
 from sqlalchemy.orm import Session
 
 
+def _escape_like(value: str) -> str:
+    return value.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+
+
 def get_reader_id_by_user(db: Session, user_id: int) -> int | None:
     return db.execute(
         text("SELECT id FROM readers WHERE user_id = :user_id"),
@@ -33,22 +37,26 @@ def search_documents(
 
     if q:
         params["q"] = q
+        params["q_like"] = _escape_like(q)
         where_clauses.append(
-            """(
-                fn_normalize_vi_text(t.title) LIKE '%' || fn_normalize_vi_text(:q) || '%'
-                OR similarity(fn_normalize_vi_text(t.title), fn_normalize_vi_text(:q)) >= 0.25
-                OR lower(t.call_number) LIKE '%' || lower(:q) || '%'
+            r"""(
+                fn_normalize_vi_text(t.title) LIKE '%' || fn_normalize_vi_text(:q_like) || '%' ESCAPE '\'
+                OR word_similarity(fn_normalize_vi_text(:q), fn_normalize_vi_text(t.title)) >= 0.6
+                OR lower(t.call_number) LIKE '%' || lower(:q_like) || '%' ESCAPE '\'
                 OR EXISTS (
                     SELECT 1
                     FROM title_contributors tc
                     JOIN authors a ON a.id = tc.author_id
                     WHERE tc.title_id = t.id
                       AND (
-                          fn_normalize_vi_text(a.full_name) LIKE '%' || fn_normalize_vi_text(:q) || '%'
-                          OR similarity(a.normalized_name, fn_normalize_vi_text(:q)) >= 0.35
+                          fn_normalize_vi_text(a.full_name) LIKE '%' || fn_normalize_vi_text(:q_like) || '%' ESCAPE '\'
+                          OR word_similarity(fn_normalize_vi_text(:q), a.normalized_name) >= 0.6
                       )
                 )
-                OR (t.authors_raw IS NOT NULL AND fn_normalize_vi_text(t.authors_raw) LIKE '%' || fn_normalize_vi_text(:q) || '%')
+                OR (
+                    t.authors_raw IS NOT NULL
+                    AND fn_normalize_vi_text(t.authors_raw) LIKE '%' || fn_normalize_vi_text(:q_like) || '%' ESCAPE '\'
+                )
             )"""
         )
 
@@ -91,8 +99,8 @@ def search_documents(
     if q:
         relevance_expr = (
             "(CASE WHEN lower(t.call_number) = lower(:q) THEN 3.0 ELSE 0.0 END "
-            "+ CASE WHEN fn_normalize_vi_text(t.title) LIKE '%' || fn_normalize_vi_text(:q) || '%' THEN 1.5 ELSE 0.0 END "
-            "+ similarity(fn_normalize_vi_text(t.title), fn_normalize_vi_text(:q)))"
+            r"+ CASE WHEN fn_normalize_vi_text(t.title) LIKE '%' || fn_normalize_vi_text(:q_like) || '%' ESCAPE '\' THEN 1.5 ELSE 0.0 END "
+            "+ word_similarity(fn_normalize_vi_text(:q), fn_normalize_vi_text(t.title)))"
         )
     else:
         relevance_expr = "0.0"

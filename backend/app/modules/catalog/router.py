@@ -25,7 +25,7 @@ def list_documents(
     year_to: Annotated[int | None, Query(ge=1800, le=2100)] = None,
     available_only: bool = False,
     sort: SortOption = "relevance",
-    page: Annotated[int, Query(ge=1)] = 1,
+    page: Annotated[int, Query(ge=1, le=10000)] = 1,
     page_size: Annotated[int, Query(ge=1, le=50)] = 10,
     user: Principal | None = Depends(optional_user),
     db: Session = Depends(get_db),

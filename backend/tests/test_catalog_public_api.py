@@ -270,3 +270,53 @@ def test_document_detail_privacy_files_views_and_errors(catalog_client) -> None:
     assert client.get("/api/v1/documents/999999").status_code == 404
     assert client.get("/api/v1/documents/0").status_code == 422
     assert client.get("/api/v1/documents/abc").status_code == 422
+
+
+def test_list_documents_review_regressions(catalog_client) -> None:
+    client, db, ids = catalog_client
+
+    # Insert a long title to verify pg_trgm word_similarity on typos/short queries
+    long_title_id = db.execute(
+        text(
+            "INSERT INTO titles (call_number, title, doc_type, category_id, pub_year) "
+            "VALUES ('LV.99', 'Nghiên cứu tối ưu hoá truy vấn trên cơ sở dữ liệu quan hệ quy mô lớn', "
+            "'thesis', :cat, 2024) RETURNING id"
+        ),
+        {"cat": ids["cat_csdl"]},
+    ).scalar_one()
+    db.commit()
+
+    # 1. Fuzzy search via word_similarity works on long titles
+    res_truy_vn = client.get("/api/v1/documents", params={"q": "truy vn"})
+    assert res_truy_vn.status_code == 200, res_truy_vn.text
+    assert long_title_id in [i["id"] for i in res_truy_vn.json()["items"]]
+
+    res_csdl_typo = client.get("/api/v1/documents", params={"q": "co so du lieuu"})
+    assert res_csdl_typo.status_code == 200, res_csdl_typo.text
+    assert long_title_id in [i["id"] for i in res_csdl_typo.json()["items"]]
+
+    # 2. LIKE wildcards (%, _, \) are escaped and must NOT return all documents
+    for wildcard in ("%", "_", "\\", "%%__"):
+        res_wild = client.get("/api/v1/documents", params={"q": wildcard})
+        assert res_wild.status_code == 200, res_wild.text
+        assert res_wild.json()["total"] == 0, f"Wildcard {wildcard!r} unexpectedly matched documents"
+
+    # 3. Pagination beyond page 1 MUST NOT write duplicate search_logs rows
+    db.execute(text("DELETE FROM search_logs"))
+    db.commit()
+
+    p1 = client.get("/api/v1/documents", params={"q": "co so du lieu", "page": 1, "page_size": 1})
+    assert p1.status_code == 200 and p1.json()["total"] == 2
+    assert db.execute(text("SELECT count(*) FROM search_logs")).scalar_one() == 1
+
+    p2 = client.get("/api/v1/documents", params={"q": "co so du lieu", "page": 2, "page_size": 1})
+    assert p2.status_code == 200 and len(p2.json()["items"]) == 1
+    p3 = client.get("/api/v1/documents", params={"q": "co so du lieu", "page": 3, "page_size": 1})
+    assert p3.status_code == 200 and p3.json()["items"] == []
+    assert db.execute(text("SELECT count(*) FROM search_logs")).scalar_one() == 1
+
+    # 4. Huge page numbers are rejected cleanly with 422 instead of 500
+    assert client.get("/api/v1/documents", params={"page": 10**18}).status_code == 422
+    assert client.get("/api/v1/documents", params={"page": 10001}).status_code == 422
+    ok_max_page = client.get("/api/v1/documents", params={"page": 10000})
+    assert ok_max_page.status_code == 200 and ok_max_page.json()["items"] == []
