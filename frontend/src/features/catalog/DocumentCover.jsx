@@ -1,3 +1,4 @@
+import { buildApiUrl } from "../../core/apiClient.js";
 import { DOC_TYPES } from "./docTypes.js";
 
 // Academic book cover: renders uploaded cover image with explicit dimensions or typographic fallback.
@@ -8,7 +9,7 @@ export default function DocumentCover({ item, typeLabel }) {
     return (
       <div className={`doc-cover doc-cover--image ${docClass}`}>
         <img
-          src={item.cover_url}
+          src={buildApiUrl(item.cover_url)}
           alt={item.title || typeLabel || ""}
           width="160"
           height="213"

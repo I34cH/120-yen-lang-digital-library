@@ -30,7 +30,7 @@ import {
 import "./backofficePages.css";
 
 const EMPTY_CREATE = {
-  source_type: "report_b2",
+  source_type: "",
   requested_title: "",
   requested_author: "",
   reason: "",

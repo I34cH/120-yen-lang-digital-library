@@ -16,12 +16,14 @@ export function PurchaseCreatePanel({ createForm, setCreateForm, createErrors, b
             value={createForm.source_type}
             onChange={(e) => setCreateForm((f) => ({ ...f, source_type: e.target.value }))}
           >
+            <option value="">{t("ops.purchase.sourcePlaceholder")}</option>
             {PURCHASE_SOURCE_TYPES.map((src) => (
               <option key={src} value={src}>
                 {t(`ops.purchase.source.${src}`)}
               </option>
             ))}
           </select>
+          {createErrors.source_type && <small className="bo-field__err">{t("ops.ref.requiredErr")}</small>}
         </label>
         <label className="bo-field bo-field--wide">
           <span>{t("ops.purchase.fieldTitle")}</span>

@@ -116,6 +116,7 @@ test("Spec M10 purchase requests lifecycle, reject reason, linked_title_id and o
 
   assert.deepEqual(
     validateStaffPurchaseForm({
+      source_type: "report_b2",
       requested_title: "PostgreSQL Internals",
       requested_author: "Egor Rogov",
       reason: "Tìm 0 kết quả nhiều lần trong báo cáo B2",
@@ -123,6 +124,8 @@ test("Spec M10 purchase requests lifecycle, reject reason, linked_title_id and o
     {}
   );
   assert.equal(validateStaffPurchaseForm({ requested_title: "", requested_author: "", reason: "" }).reason, "required");
+  // A manual request must not silently count as a B2 report entry.
+  assert.equal(validateStaffPurchaseForm({ source_type: "", requested_title: "A", requested_author: "B", reason: "C" }).source_type, "required");
 
   assert.equal(validatePurchaseStatusAction({ nextStatus: "rejected", reject_reason: "   " }), "reject_reason_required");
   assert.equal(validatePurchaseStatusAction({ nextStatus: "rejected", reject_reason: "Đã có bản điện tử" }), "");
