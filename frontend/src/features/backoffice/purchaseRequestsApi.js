@@ -15,8 +15,9 @@ export function buildPurchaseRequestsPath({ status = "", q = "" } = {}) {
   return qs ? `/api/v1/purchase-requests?${qs}` : "/api/v1/purchase-requests";
 }
 
-export function validateStaffPurchaseForm({ requested_title, requested_author, reason }) {
+export function validateStaffPurchaseForm({ source_type, requested_title, requested_author, reason }) {
   const errors = {};
+  if (!PURCHASE_SOURCE_TYPES.includes(source_type)) errors.source_type = "required";
   if (!String(requested_title || "").trim()) errors.requested_title = "required";
   if (!String(requested_author || "").trim()) errors.requested_author = "required";
   if (!String(reason || "").trim()) errors.reason = "required";
@@ -61,7 +62,7 @@ export function createStaffPurchaseRequest(payload, token) {
     method: "POST",
     token,
     body: {
-      source_type: payload.source_type || "report_b2",
+      source_type: payload.source_type,
       requested_title: payload.requested_title.trim(),
       requested_author: payload.requested_author.trim(),
       reason: payload.reason.trim(),
