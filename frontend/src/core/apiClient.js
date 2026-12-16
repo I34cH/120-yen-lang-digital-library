@@ -61,7 +61,8 @@ export async function apiRequest(path, { method = "GET", body, signal, headers =
     }
     const detail = data?.detail;
     const message = extractDetailMessage(detail, "Yêu cầu không thành công.");
-    const error = new Error(response.status >= 500 ? SERVER_ERROR_MESSAGE : message);
+    // "Not Found" is FastAPI's own reply for a route that does not exist yet.
+    const error = new Error(response.status >= 500 || detail === "Not Found" ? SERVER_ERROR_MESSAGE : message);
     error.status = response.status;
     if (detail !== undefined) error.detail = detail;
     if (detail && typeof detail === "object" && !Array.isArray(detail) && typeof detail.code === "string") {

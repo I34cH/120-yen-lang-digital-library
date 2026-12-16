@@ -54,7 +54,7 @@ def list_public_documents(
     user: Principal | None,
 ) -> DocumentListResponse:
     if year_from is not None and year_to is not None and year_from > year_to:
-        raise HTTPException(422, "year_from must be less than or equal to year_to")
+        raise HTTPException(422, "Năm bắt đầu phải nhỏ hơn hoặc bằng năm kết thúc.")
 
     clean_q = q.strip() if q else ""
     rows, total = repository.search_documents(
