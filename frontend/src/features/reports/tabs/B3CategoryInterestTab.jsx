@@ -4,7 +4,7 @@ import { useAuth } from "../../../core/auth/AuthContext.jsx";
 import { useLanguage } from "../../../core/i18n/LanguageContext.jsx";
 import { EmptyState, ErrorState, Loading } from "../../../shared/components/States.jsx";
 import { useToast } from "../../../shared/components/ToastContext.jsx";
-import { buildB3Path, computeMaxMetric, downloadCsv } from "../reportsApi.js";
+import { buildB3Path, downloadCsv } from "../reportsApi.js";
 
 // B3: Category interest by faculty / reader type (UNION ALL searches + views + loans).
 export function B3CategoryInterestTab() {

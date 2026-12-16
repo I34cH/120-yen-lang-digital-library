@@ -5,7 +5,7 @@ import { useLanguage } from "../../../core/i18n/LanguageContext.jsx";
 import { EmptyState, ErrorState, Loading } from "../../../shared/components/States.jsx";
 import { useToast } from "../../../shared/components/ToastContext.jsx";
 import { formatShortDate } from "../../catalog/documentDetailApi.js";
-import { buildB2Path, createPurchaseRequestFromReport, downloadCsv } from "../reportsApi.js";
+import { buildB2Path, computeMaxMetric, createPurchaseRequestFromReport, downloadCsv } from "../reportsApi.js";
 
 // B2: Zero-result search keywords (result_count = 0) with direct M10 purchase request action.
 export function B2ZeroResultsTab() {

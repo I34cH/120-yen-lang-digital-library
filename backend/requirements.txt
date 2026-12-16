@@ -9,3 +9,4 @@ pypdf>=5,<8
 Pillow>=11,<14
 boto3>=1.35,<2
 PyJWT>=2.10,<3
+bcrypt>=4.2,<6
