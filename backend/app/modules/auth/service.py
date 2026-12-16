@@ -1,6 +1,7 @@
 from datetime import datetime, timedelta, timezone
 
 from fastapi import HTTPException
+from psycopg.errors import UniqueViolation
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
@@ -46,6 +47,13 @@ def _locked_exception(locked_until: datetime) -> HTTPException:
     )
 
 
+def _is_unique_violation(exc: IntegrityError) -> bool:
+    orig = getattr(exc, "orig", None)
+    if isinstance(orig, UniqueViolation):
+        return True
+    return getattr(orig, "sqlstate", None) == "23505" or getattr(orig, "pgcode", None) == "23505"
+
+
 def register_reader(db: Session, payload: RegisterRequest) -> RegisterResponse:
     if repository.email_or_student_code_exists(db, payload.email, payload.student_code):
         raise HTTPException(409, "Mã sinh viên hoặc email đã tồn tại trong hệ thống.")
@@ -62,7 +70,9 @@ def register_reader(db: Session, payload: RegisterRequest) -> RegisterResponse:
         db.commit()
     except IntegrityError as exc:
         db.rollback()
-        raise HTTPException(409, "Mã sinh viên hoặc email đã tồn tại trong hệ thống.") from exc
+        if _is_unique_violation(exc):
+            raise HTTPException(409, "Mã sinh viên hoặc email đã tồn tại trong hệ thống.") from exc
+        raise
 
     profile = repository.get_user_profile_by_id(db, user_id)
     if profile is None:
@@ -74,9 +84,6 @@ def login_user(db: Session, payload: LoginRequest) -> LoginResponse:
     row = repository.find_user_for_login_locked(db, payload.identifier)
     if row is None:
         raise HTTPException(401, "Thông tin đăng nhập không chính xác.")
-
-    if not row["is_active"]:
-        raise HTTPException(403, "Tài khoản đã bị vô hiệu hoá.")
 
     now = datetime.now(timezone.utc)
     locked_until = row["locked_until"]
@@ -106,6 +113,9 @@ def login_user(db: Session, payload: LoginRequest) -> LoginResponse:
         )
         db.commit()
         raise HTTPException(401, "Thông tin đăng nhập không chính xác.")
+
+    if not row["is_active"]:
+        raise HTTPException(403, "Tài khoản đã bị vô hiệu hoá.")
 
     repository.reset_login_failures(db, row["id"])
     db.commit()
