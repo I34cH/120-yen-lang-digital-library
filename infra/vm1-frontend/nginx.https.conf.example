@@ -15,6 +15,11 @@ server {
         root /var/www/certbot;
     }
 
+    # Healthcheck của Docker gọi vào đây: nếu đi theo redirect HTTPS thì 127.0.0.1 không khớp chứng chỉ.
+    location = /healthz {
+        return 200;
+    }
+
     location / {
         return 301 https://$host$request_uri;
     }
