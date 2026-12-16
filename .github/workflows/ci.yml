@@ -67,6 +67,14 @@ jobs:
         run: cp backend/.env.docker.example backend/.env.docker
       - name: Validate Compose config
         run: docker compose config > /dev/null
+      - name: Validate 3-VM Compose configs
+        run: |
+          cp infra/vm1-frontend/nginx.conf.example infra/vm1-frontend/nginx.conf
+          cp infra/vm2-backend/.env.example infra/vm2-backend/.env
+          cp infra/vm3-db-storage/.env.example infra/vm3-db-storage/.env
+          docker compose -f infra/vm1-frontend/compose.yaml config > /dev/null
+          docker compose -f infra/vm2-backend/compose.yaml config > /dev/null
+          docker compose -f infra/vm3-db-storage/compose.yaml config > /dev/null
       - name: Build Docker images
         run: docker compose build
       - name: Validate independent member demo config
