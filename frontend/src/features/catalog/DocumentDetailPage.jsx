@@ -1,6 +1,7 @@
 import { Fragment, useEffect, useState } from "react";
 import { Link, useParams, useSearchParams } from "react-router";
 import { apiRequest } from "../../core/apiClient.js";
+import { useAuth } from "../../core/auth/AuthContext.jsx";
 import { useLanguage } from "../../core/i18n/LanguageContext.jsx";
 import { EmptyState, ErrorState } from "../../shared/components/States.jsx";
 import DocumentCirculationBox from "./DocumentCirculationBox.jsx";
@@ -33,6 +34,7 @@ function DetailSkeleton({ label }) {
 export default function DocumentDetailPage() {
   const { id } = useParams();
   const { t, lang } = useLanguage();
+  const { token } = useAuth(); // lets the backend attribute searches and views to the reader
   const [searchParams, setSearchParams] = useSearchParams();
   const activeTab = readDetailTab(searchParams);
   const requestPath = buildDocumentDetailPath(id);
@@ -50,7 +52,7 @@ export default function DocumentDetailPage() {
 
     const controller = new AbortController();
     setState({ status: "loading" });
-    apiRequest(requestPath, { signal: controller.signal })
+    apiRequest(requestPath, { token, signal: controller.signal })
       .then((data) => {
         if (!data || typeof data !== "object" || !data.title) {
           throw new Error(t("state.error.format"));
@@ -67,7 +69,7 @@ export default function DocumentDetailPage() {
       });
 
     return () => controller.abort();
-  }, [requestPath, attempt]);
+  }, [requestPath, attempt, token]);
 
   function handleSelectTab(nextTab) {
     const next = new URLSearchParams(searchParams);

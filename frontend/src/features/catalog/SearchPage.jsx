@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link, useSearchParams } from "react-router";
 import { apiRequest } from "../../core/apiClient.js";
+import { useAuth } from "../../core/auth/AuthContext.jsx";
 import { useLanguage } from "../../core/i18n/LanguageContext.jsx";
 import { EmptyState, ErrorState, Loading } from "../../shared/components/States.jsx";
 import AvailabilityBadge from "./AvailabilityBadge.jsx";
@@ -30,6 +31,7 @@ function formatContributors(contributors, t) {
 // - 256px sticky left facet column + divided list or cover grid results
 export default function SearchPage() {
   const { t } = useLanguage();
+  const { token } = useAuth(); // lets the backend attribute searches and views to the reader
   const [searchParams, setSearchParams] = useSearchParams();
   const filters = readFilters(searchParams);
   const requestPath = buildSearchPath(filters);
@@ -54,7 +56,7 @@ export default function SearchPage() {
   useEffect(() => {
     const controller = new AbortController();
     setResult({ status: "loading" });
-    apiRequest(requestPath, { signal: controller.signal })
+    apiRequest(requestPath, { token, signal: controller.signal })
       .then((data) => {
         if (!Array.isArray(data?.items)) throw new Error(t("state.error.format"));
         setResult({ status: "ready", items: data.items, total: Number(data.total) || 0 });
@@ -63,7 +65,7 @@ export default function SearchPage() {
         if (error.name !== "AbortError") setResult({ status: "error", message: error.message });
       });
     return () => controller.abort();
-  }, [requestPath, attempt]);
+  }, [requestPath, attempt, token]);
 
   function update(changes) {
     setSearchParams(toSearchParams({ ...filters, page: 1, ...changes }));

@@ -40,6 +40,9 @@ test("apiRequest shows business detail for 4xx, a plain message for 5xx, and kee
       (e) => e.status === 423 && e.code === "account_locked" && e.detail?.locked_until === "2026-12-15T09:00:00Z"
     );
 
+    globalThis.fetch = reply(404, { detail: "Not Found" });
+    await assert.rejects(apiRequest("/api/v1/x"), (e) => e.status === 404 && !/Not Found/.test(e.message));
+
     globalThis.fetch = reply(501, { detail: "Backend chưa làm: GET /api/v1/x" });
     await assert.rejects(apiRequest("/api/v1/x"), (e) => e.status === 501 && !/HTTP|Backend/.test(e.message));
   } finally {
