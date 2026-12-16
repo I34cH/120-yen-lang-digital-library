@@ -1,4 +1,5 @@
-# Copy thành infra/vm1-frontend/nginx.conf trên VM 1 và thay <VM2_IP> bằng IP mạng nội bộ của VM 2.
+# Copy thành infra/vm1-frontend/nginx.conf trên VM 1 (chế độ HTTP) và thay <VM2_IP> bằng IP mạng nội bộ của VM 2.
+# Khi bật tên miền + SSL/HTTPS trên Cloud (+0,5đ), dùng mẫu infra/vm1-frontend/nginx.https.conf.example.
 
 server {
     listen 80;
@@ -6,6 +7,11 @@ server {
 
     server_tokens off;
     autoindex off;
+
+    gzip on;
+    gzip_vary on;
+    gzip_min_length 1024;
+    gzip_types text/plain text/css application/javascript application/json image/svg+xml;
 
     root /usr/share/nginx/html;
     index index.html;
@@ -22,6 +28,15 @@ server {
         return 404;
     }
 
+    location /assets/ {
+        expires 1y;
+        try_files $uri =404;
+    }
+
+    location = /index.html {
+        expires -1;
+    }
+
     location / {
         try_files $uri $uri/ /index.html;
     }
@@ -29,6 +44,8 @@ server {
     location /api/ {
         client_max_body_size 21m;
         proxy_pass http://<VM2_IP>:8000/;
+        proxy_read_timeout 120s;
+        proxy_send_timeout 120s;
         proxy_set_header Host $host;
         proxy_set_header X-Real-IP $remote_addr;
         proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;

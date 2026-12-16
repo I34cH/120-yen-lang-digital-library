@@ -1,5 +1,8 @@
 # Chạy trên VM 1 (Frontend).
-# Trước khi chạy: copy nginx.conf.example -> nginx.conf và thay <VM2_IP> bằng IP thật của VM 2.
+# Trước khi chạy:
+#   - Chế độ HTTP: copy nginx.conf.example -> nginx.conf và thay <VM2_IP> bằng IP nội bộ của VM 2.
+#   - Chế độ HTTPS (Cloud + tên miền): copy nginx.https.conf.example -> nginx.conf,
+#     bỏ comment cổng 443:443 và 2 dòng volume chứng chỉ SSL bên dưới.
 
 services:
   frontend:
@@ -12,5 +15,15 @@ services:
     restart: unless-stopped
     volumes:
       - ./nginx.conf:/etc/nginx/conf.d/default.conf:ro
+      # Bỏ comment khi bật HTTPS bằng Let's Encrypt / Certbot:
+      # - /etc/letsencrypt:/etc/letsencrypt:ro
+      # - /var/www/certbot:/var/www/certbot:ro
     ports:
       - "80:80"
+      # - "443:443"
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1/healthz >/dev/null 2>&1 || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 5s
