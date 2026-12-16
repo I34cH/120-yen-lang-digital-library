@@ -1,4 +1,4 @@
-# DESIGN.md — Hệ Thiết Kế Thư Viện Số (Modern Academic)
+# DESIGN.md: Hệ Thiết Kế Thư Viện Số (MIT Libraries Crisp)
 
 > Tài liệu chuẩn hoá ngôn ngữ giao diện và quy ước tổ chức Frontend cho toàn nhóm (`120-yen-lang-digital-library`).
 > Nguồn sự thật token CSS: [`frontend/src/styles.css`](src/styles.css).
@@ -7,7 +7,7 @@
 
 ## 1. Tinh thần thẩm mỹ & Rào chắn công nghệ
 
-- **Phong cách:** **Học thuật – Hiện đại (Modern Academic)** — ưu tiên độ đọc dài lâu, tương phản cao chuẩn **WCAG 2.1 AA (≥ 4.5:1)**, bề mặt giấy đọc sáng (`#ffffff`) kết hợp dải giấy ngà ấm (`#f7f4ee` / `#f2ede4`), điểm nhấn xanh hải quân học thuật (`#1b4678`) và vàng đất lưu trữ (`#9a5b13`).
+- **Phong cách:** **MIT Libraries sắc nét, tương phản cao (Swiss Black, White & MIT Red)**, ưu tiên độ đọc dài lâu chuẩn **WCAG 2.1 AA (≥ 4.5:1)**. Chế độ Sáng dùng nền đọc trắng tinh (`#ffffff`), nền phụ xám sáng (`#f5f5f5` / `#eaeaea`), chữ đen sắc nét (`#000000` / `#1a1a1a`), điểm nhấn đỏ MIT (`#c8102e`) kết hợp xanh cobalt tương tác (`#005fcc`). Chế độ Tối dùng nền đen tương phản cao (`#0b0b0c`, đầu và chân trang `#000000`), chữ trắng (`#ffffff` / `#f2f2f2`), điểm nhấn đỏ sáng (`#ff3b47` / `#d61f33`) và xanh dương sáng (`#4da3ff`).
 - **Stack khoá cứng:** React `18.2.0` + Vite `7.1.7` + React Router `v7` + **JavaScript JSX thuần** + **CSS thuần & CSS Custom Properties**. Không dùng TypeScript, Tailwind CSS, thư viện UI/biểu đồ ngoài, hay mock data cứng trong giao diện.
 - **Hai không gian vai trò tách biệt:**
   - **Public / Bạn đọc (`PublicLayout`):** Song ngữ **Việt / Anh** (`vi.js` & `en.js` khớp 100% key), hỗ trợ **Sáng / Tối** (`[data-theme="dark"]`, áp trước first-paint qua `public/theme-init.js`), tối ưu điện thoại từ `360px` không cuộn ngang.
@@ -19,33 +19,34 @@
 
 | Nhóm | Token CSS | Light (`:root`) | Dark (`[data-theme="dark"]`) | Mục đích sử dụng |
 |---|---|---:|---:|---|
-| **Bề mặt** | `--paper` | `#ffffff` | `#111827` | Nền đọc chính, thẻ nội dung |
-| | `--surface` | `#f7f4ee` | `#182234` | Khối nền phụ, sidebar, ô lọc |
-| | `--surface-strong` | `#ece6db` | `#222f46` | Trạng thái hover/elevated |
-| | `--header-bg` | `#f2ede4` | `#1c273b` | Dải điều hướng đầu trang |
-| | `--footer-bg` | `#f2ede4` | `#182234` | Chân trang công khai |
-| **Chữ & Viền** | `--ink` | `#132238` | `#f4f7fb` | Tiêu đề chính |
-| | `--text` | `#1f2d40` | `#e2e9f3` | Văn bản thân bài |
-| | `--text-soft` | `#435266` | `#bcc8db` | Văn bản phụ, mô tả |
-| | `--muted` | `#55657a` | `#98a9c2` | Chú thích, metadata |
-| | `--line` / `--line-strong` | `#e2dcd0` / `#cabfa9` | `#27364f` / `#394d6e` | Đường kẻ phân cách |
-| **Thương hiệu** | `--accent` / `--accent-btn` | `#1b4678` | `#7cb3f2` / `#2a66ad` | Liên kết, nút hành động chính |
-| | `--accent-warm` | `#9a5b13` | `#e2aa52` | Điểm nhấn học thuật, viền mảnh |
-| | `--loan-cta` | `#166e3a` | `#219449` | Hành động mượn / xác nhận tích cực |
+| **Bề mặt** | `--paper` | `#ffffff` | `#0b0b0c` | Nền đọc chính, thẻ nội dung |
+| | `--surface` | `#f5f5f5` | `#141416` | Khối nền phụ, ô lọc |
+| | `--surface-strong` | `#eaeaea` | `#1e1e22` | Trạng thái hover / elevated |
+| | `--bo-sidebar-bg` | `#f5f5f5` | `#111113` | Thanh bên trái Backoffice |
+| | `--header-bg` | `#ffffff` | `#000000` | Dải điều hướng đầu trang |
+| | `--footer-bg` / `--footer-bar-bg` | `#f5f5f5` / `#ebebeb` | `#000000` / `#0b0b0c` | Chân trang công khai và dải đáy |
+| **Chữ & Viền** | `--ink` | `#000000` | `#ffffff` | Tiêu đề chính |
+| | `--text` | `#1a1a1a` | `#f2f2f2` | Văn bản thân bài |
+| | `--text-soft` | `#4a4a4a` | `#c8c8cc` | Văn bản phụ, mô tả |
+| | `--muted` | `#666666` | `#9e9ea6` | Chú thích, metadata |
+| | `--line` / `--line-strong` | `#e0e0e0` / `#bdbdbd` | `#2a2a2e` / `#45454c` | Đường kẻ phân cách |
+| **Thương hiệu** | `--accent` / `--accent-btn` | `#c8102e` | `#ff3b47` / `#d61f33` | Điểm nhấn đỏ MIT, nút hành động chính |
+| | `--accent-warm` / `--link` | `#005fcc` | `#4da3ff` | Liên kết, điểm nhấn tương tác |
+| | `--loan-cta` | `#c8102e` | `#d61f33` | Hành động mượn / xác nhận chính |
 | **Trạng thái 5.6** | `--badge-available-*` | `#e6f5ec` / `#13542d` | `#102e1f` / `#86efac` | Còn bản cho mượn |
-| | `--badge-out-*` | `#fef4e2` / `#7a4107` | (dark amber) | Hết bản / đang chờ |
-| | `--badge-reference-*` | `#e8f1fc` / `#174078` | (dark blue) | Chỉ đọc tại chỗ |
-| | `--badge-unavailable-*` | `#fdecec` / `#8f1d24` | (dark red) | Tạm không phục vụ / lỗi |
-| | `--badge-none-*` | `#edf1f6` / `#3b4b63` | (dark slate) | Chưa có bản sao |
+| | `--badge-out-*` | `#fef4e2` / `#7a4107` | `#36240a` / `#fcd34d` | Hết bản / đang chờ |
+| | `--badge-reference-*` | `#e8f1fc` / `#174078` | `#132847` / `#93c5fd` | Chỉ đọc tại chỗ |
+| | `--badge-unavailable-*` | `#fdecec` / `#8f1d24` | `#3a151b` / `#fca5a5` | Tạm không phục vụ / lỗi |
+| | `--badge-none-*` | `#edf1f6` / `#3b4b63` | `#1e2a3d` / `#cbd5e1` | Chưa có bản sao |
 
 ---
 
 ## 3. Hệ Chữ, Nhịp Bố Cục & Bo Góc
 
 - **Typography:**
-  - Tiêu đề hiển thị (`--font-display`): `"Source Serif 4", Georgia, "Times New Roman", serif`
-  - Giao diện & nội dung (`--font`): `"Be Vietnam Pro", system-ui, sans-serif`
-  - Mã số / ký hiệu (`--font-mono`): `ui-monospace, Consolas, monospace`
+  - Tiêu đề hiển thị (`--font-display`): `"Plus Jakarta Sans", "Inter", system-ui, -apple-system, "Segoe UI", sans-serif`
+  - Giao diện & nội dung (`--font`): `"Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif`
+  - Mã số / ký hiệu (`--font-mono`): `"JetBrains Mono", ui-monospace, "Cascadia Mono", "Segoe UI Mono", Consolas, monospace`
   - **Bắt buộc `tabular-nums`** (class `.tabular` / `.num`) cho mọi mã thẻ, mã vạch, ký hiệu kho, năm xuất bản, số lượng, tiền VND và ngày tháng.
 - **Lưới & Khoảng cách:**
   - Container công khai: `--container-max: clamp(1140px, 84vw, 1340px)`, `--fluid-gutter: clamp(16px, 3vw, 36px)`.
@@ -53,8 +54,8 @@
   - Header cao `--header-h: 72px`; Backoffice sidebar rộng `--bo-sidebar-w: 248px`.
 - **Bo góc:**
   - Ảnh bìa / media lưu trữ: `--radius-media: 0px` (vuông sắc nét).
-  - Nút / input nhỏ: `--radius-sm: 4px`, `--radius: 6px`.
-  - Thẻ / panel nổi: `--radius-lg: 10px`; badge/pill: `--radius-pill: 999px`.
+  - Nút / input / thẻ chuẩn: `--radius-sm: 2px`, `--radius: 2px`.
+  - Panel nổi / ô tìm kiếm: `--radius-lg: 3px`; badge/pill: `--radius-pill: 999px`.
 - **Chuyển động:** Tiết chế, chỉ dùng `--duration-fast: 150ms` và `--duration-base: 220ms` với `--ease: cubic-bezier(0.16, 1, 0.3, 1)`.
 
 ---

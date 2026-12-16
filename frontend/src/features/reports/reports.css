@@ -47,11 +47,9 @@
 }
 
 .reports-group__label {
-  font-size: 0.72rem;
-  font-weight: 700;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: var(--muted);
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--text-soft);
 }
 
 .reports-group__tabs {
@@ -215,11 +213,9 @@
 }
 
 .report-kpi__label {
-  font-size: 0.74rem;
-  font-weight: 700;
+  font-size: 0.8rem;
+  font-weight: 600;
   color: var(--muted);
-  text-transform: uppercase;
-  letter-spacing: 0.03em;
 }
 
 .report-kpi__val {
@@ -263,11 +259,9 @@
   top: 0;
   z-index: 2;
   background: var(--surface);
-  color: var(--muted);
-  font-size: 0.72rem;
-  font-weight: 700;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
+  color: var(--text-soft);
+  font-size: 0.8rem;
+  font-weight: 600;
   white-space: nowrap;
   border-bottom: 1px solid var(--line-strong);
 }
@@ -707,10 +701,8 @@
 
   .report-table--cards td::before {
     content: attr(data-label);
-    font-size: 0.72rem;
-    font-weight: 700;
-    letter-spacing: 0.04em;
-    text-transform: uppercase;
+    font-size: 0.78rem;
+    font-weight: 600;
     color: var(--muted);
     text-align: left;
   }

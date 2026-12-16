@@ -28,11 +28,9 @@
 
 .bo-kpi__label {
   display: block;
-  font-size: 0.78rem;
+  font-size: 0.8125rem;
   font-weight: 600;
   color: var(--muted);
-  text-transform: uppercase;
-  letter-spacing: 0.03em;
 }
 
 .bo-kpi__value {
@@ -185,11 +183,9 @@
 
 .bo-fieldset legend {
   padding: 0 6px;
-  font-size: 0.78rem;
-  font-weight: 700;
-  color: var(--muted);
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
+  font-size: 0.84rem;
+  font-weight: 600;
+  color: var(--ink);
 }
 
 .bo-form-actions {

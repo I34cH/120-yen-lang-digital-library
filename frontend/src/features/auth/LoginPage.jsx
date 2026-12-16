@@ -62,6 +62,7 @@ export default function LoginPage() {
 
   const [form, setForm] = useState({ identifier: "", password: "" });
   const [showPassword, setShowPassword] = useState(false);
+  const [showForgotHelp, setShowForgotHelp] = useState(false);
   const [errors, setErrors] = useState({});
   const [serverError, setServerError] = useState("");
   const [submitting, setSubmitting] = useState(false);
@@ -154,7 +155,17 @@ export default function LoginPage() {
             </div>
 
             <div className="form-field">
-              <label htmlFor="login-password">{t("auth.field.password")}</label>
+              <div className="form-field__head">
+                <label htmlFor="login-password">{t("auth.field.password")}</label>
+                <button
+                  type="button"
+                  className="form-field__forgot"
+                  onClick={() => setShowForgotHelp((prev) => !prev)}
+                  aria-expanded={showForgotHelp}
+                >
+                  {t("auth.login.forgotLink")}
+                </button>
+              </div>
               <div className="form-field__password">
                 <input
                   id="login-password"
@@ -176,6 +187,15 @@ export default function LoginPage() {
                 </button>
               </div>
               {errors.password && <span className="form-field__error">{t(errors.password)}</span>}
+              {showForgotHelp && (
+                <div className="form-alert auth-forgot-help" role="status">
+                  <AlertIcon kind="info" />
+                  <div className="form-alert__body">
+                    <span>{t("auth.login.forgotNote")} </span>
+                    <Link to="/lien-he">{t("auth.login.forgotContact")}</Link>
+                  </div>
+                </div>
+              )}
             </div>
 
             <button type="submit" className="btn btn--primary auth-form__submit" disabled={submitting}>
@@ -183,7 +203,6 @@ export default function LoginPage() {
             </button>
           </form>
 
-          <p className="auth-card__note">{t("auth.login.forgotNote")}</p>
           <p className="auth-card__switch">
             <span>{t("auth.login.noAccount")} </span>
             <Link to="/dang-ky">{t("auth.register.link")}</Link>
