@@ -2,15 +2,7 @@ import { Link } from "react-router";
 import { useAuth } from "../../core/auth/AuthContext.jsx";
 import { useLanguage } from "../../core/i18n/LanguageContext.jsx";
 import PageBand from "../../shared/components/PageBand.jsx";
-import { formatVnd } from "../borrowing/borrowingApi.js";
 import "./site.css";
-
-// Default allowances aligned with database/seeds/001_sample_data.sql (reader_types).
-const POLICY_ROWS = [
-  { key: "student", maxItems: 5, loanDays: 14, maxRenewals: 2, renewDays: 7, maxHolds: 3, holdDays: 3, lateFee: 5000, maxDebt: 100000 },
-  { key: "staff", maxItems: 7, loanDays: 21, maxRenewals: 2, renewDays: 7, maxHolds: 3, holdDays: 3, lateFee: 5000, maxDebt: 150000 },
-  { key: "lecturer", maxItems: 10, loanDays: 30, maxRenewals: 3, renewDays: 14, maxHolds: 5, holdDays: 5, lateFee: 5000, maxDebt: 200000 },
-];
 
 // One entry per service; "points" is how many numbered lines it has in the dictionaries.
 const SERVICES = [
@@ -48,60 +40,7 @@ export default function ServicesPage() {
         imageHeight={800}
       />
 
-      {/* 1. MIT-inspired Borrowing & Fee Allowances Matrix */}
-      <section className="section section--mist">
-        <div className="wrap">
-          <div className="section__head">
-            <h2 className="section-title">{t("services.matrix.title")}</h2>
-            <p>{t("services.matrix.note")}</p>
-          </div>
-
-          <div className="policy-matrix-wrap" tabIndex={0} role="region" aria-label={t("services.matrix.title")}>
-            <table className="data-table policy-matrix">
-              <thead>
-                <tr>
-                  <th>{t("services.matrix.colGroup")}</th>
-                  <th className="policy-matrix__num">{t("services.matrix.colMaxItems")}</th>
-                  <th className="policy-matrix__num">{t("services.matrix.colLoanDays")}</th>
-                  <th>{t("services.matrix.colRenew")}</th>
-                  <th>{t("services.matrix.colHold")}</th>
-                  <th className="policy-matrix__num">{t("services.matrix.colLateFee")}</th>
-                  <th className="policy-matrix__num">{t("services.matrix.colMaxDebt")}</th>
-                </tr>
-              </thead>
-              <tbody>
-                {POLICY_ROWS.map((row) => (
-                  <tr key={row.key}>
-                    <td data-label={t("services.matrix.colGroup")}>
-                      <strong>{t(`services.matrix.${row.key}`)}</strong>
-                    </td>
-                    <td data-label={t("services.matrix.colMaxItems")} className="tabular policy-matrix__num">
-                      {t("services.matrix.itemsUnit", { n: row.maxItems })}
-                    </td>
-                    <td data-label={t("services.matrix.colLoanDays")} className="tabular policy-matrix__num">
-                      {t("services.matrix.daysUnit", { n: row.loanDays })}
-                    </td>
-                    <td data-label={t("services.matrix.colRenew")} className="tabular">
-                      {t("services.matrix.renewVal", { times: row.maxRenewals, days: row.renewDays })}
-                    </td>
-                    <td data-label={t("services.matrix.colHold")} className="tabular">
-                      {t("services.matrix.holdVal", { max: row.maxHolds, days: row.holdDays })}
-                    </td>
-                    <td data-label={t("services.matrix.colLateFee")} className="tabular policy-matrix__num">
-                      {t("services.matrix.feePerDay", { amount: formatVnd(row.lateFee) })}
-                    </td>
-                    <td data-label={t("services.matrix.colMaxDebt")} className="tabular policy-matrix__num">
-                      {formatVnd(row.maxDebt)}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </div>
-      </section>
-
-      {/* 2. Sticky TOC + Numbered Rules with Direct Action Links */}
+      {/* Sticky TOC + Numbered Rules with Direct Action Links */}
       <section className="section">
         <div className="wrap services">
           <nav className="services__toc" aria-label={t("services.toc")}>
