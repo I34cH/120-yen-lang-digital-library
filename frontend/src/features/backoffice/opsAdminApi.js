@@ -1,44 +1,5 @@
 import { apiRequest } from "../../core/apiClient.js";
 
-export const RESERVATION_STATUS_OPTIONS = [
-  { value: "ready", label: "Sẵn sàng chờ lấy" },
-  { value: "waiting", label: "Đang xếp hàng" },
-  { value: "expired", label: "Đã quá hạn lấy" },
-  { value: "", label: "Tất cả trạng thái" },
-];
-
-export const RESERVATION_STATUS_LABELS = {
-  ready: "Sẵn sàng chờ lấy",
-  waiting: "Đang xếp hàng",
-  expired: "Đã quá hạn lấy",
-  fulfilled: "Đã giao sách",
-  cancelled: "Đã huỷ",
-};
-
-export const FINE_STATUS_OPTIONS = [
-  { value: "unpaid", label: "Chưa thu" },
-  { value: "partial", label: "Thu một phần" },
-  { value: "paid", label: "Đã thu đủ" },
-  { value: "waived", label: "Đã miễn phạt" },
-  { value: "refunded", label: "Đã hoàn tiền" },
-  { value: "", label: "Tất cả trạng thái" },
-];
-
-export const FINE_STATUS_LABELS = {
-  unpaid: "Chưa thu",
-  partial: "Thu một phần",
-  paid: "Đã thu đủ",
-  waived: "Đã miễn phạt",
-  refunded: "Đã hoàn tiền",
-};
-
-export const FINE_TYPE_LABELS = {
-  late: "Trả muộn",
-  damaged: "Hư hỏng sách",
-  lost: "Mất sách",
-  card_fee: "Phí làm lại thẻ",
-};
-
 export function validateFinePayment({ amount, remaining }) {
   const num = Number(amount);
   const rem = Number(remaining);

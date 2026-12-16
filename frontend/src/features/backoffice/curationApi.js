@@ -1,15 +1,7 @@
 import { apiRequest } from "../../core/apiClient.js";
+import { escapeCsvCell } from "../../shared/utils/csv.js";
 
 export const MAX_IMPORT_BYTES = 5 * 1024 * 1024;
-export const MISSING_FIELD_OPTIONS = [
-  { value: "", label: "Tất cả trường thiếu" },
-  { value: "author", label: "Thiếu tác giả" },
-  { value: "supervisor", label: "Thiếu GVHD" },
-  { value: "publisher", label: "Thiếu NXB" },
-  { value: "pub_year", label: "Thiếu năm xuất bản" },
-  { value: "category", label: "Thiếu chủ đề" },
-  { value: "degree_level", label: "Thiếu bậc đào tạo" },
-];
 
 export function validateImportFile(file) {
   if (!file) return "Vui lòng chọn tệp Excel (.xlsx) hoặc CSV (.csv).";
@@ -45,14 +37,6 @@ export function validateBatchUpdate({ title_ids, field, value }) {
     }
   }
   return "";
-}
-
-function escapeCsvCell(value) {
-  const str = String(value ?? "");
-  if (/[",\r\n]/.test(str)) {
-    return `"${str.replace(/"/g, '""')}"`;
-  }
-  return str;
 }
 
 // Spec M4a item 5: export non-imported rows (warning, skipped, rejected) to CSV.

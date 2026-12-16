@@ -3,6 +3,10 @@ from backend.app.main import app
 # Cập nhật danh sách endpoint bắt buộc khi nhóm triển khai thêm các luồng nghiệp vụ.
 REQUIRED_PATHS = {
     "/health",
+    "/api/v1/auth/register",
+    "/api/v1/auth/login",
+    "/api/v1/auth/me",
+    "/api/v1/auth/change-password",
     "/api/v1/documents",
     "/api/v1/documents/{title_id}",
     "/api/v1/catalog/titles/{title_id}/files",

@@ -25,7 +25,7 @@ import {
 import "./backofficePages.css";
 
 const EMPTY_CREATE = {
-  source_type: "librarian",
+  source_type: "report_b2",
   requested_title: "",
   requested_author: "",
   reason: "",

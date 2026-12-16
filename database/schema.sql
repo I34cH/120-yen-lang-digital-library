@@ -6,3 +6,4 @@
 \ir migrations/002_title_files.sql
 \ir migrations/003_sample_catalog.sql
 \ir migrations/004_core_library_schema.sql
+\ir migrations/005_pending_reader_nullable_card.sql

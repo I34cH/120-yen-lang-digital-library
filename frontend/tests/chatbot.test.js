@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import {
   MAX_CHAT_LENGTH,
   MAX_HISTORY_TURNS,
+  classifyChatError,
   normalizeChatReply,
   prepareChatRetry,
   trimChatHistory,
@@ -58,4 +59,11 @@ test("normalizeChatReply extracts answer and valid source citations, rejecting e
   assert.equal(reply.sources[0].call_number, "S-TV.012");
 
   assert.throws(() => normalizeChatReply({ answer: "   " }), /không hợp lệ/i);
+});
+
+test("classifyChatError distinguishes M12 422, 429, 503 and network errors", () => {
+  assert.equal(classifyChatError({ status: 422 }), "chat.err.invalid");
+  assert.equal(classifyChatError({ status: 429 }), "chat.err.rateLimit");
+  assert.equal(classifyChatError({ status: 503 }), "chat.err.unavailable");
+  assert.equal(classifyChatError(new Error("offline")), "chat.err.network");
 });

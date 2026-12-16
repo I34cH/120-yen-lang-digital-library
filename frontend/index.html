@@ -4,23 +4,8 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="theme-color" content="#f2ede4" />
-    <!-- Apply data-theme before the first paint so reloading in dark mode does not flash light. -->
-    <script>
-      (function () {
-        try {
-          var saved = localStorage.getItem("theme");
-          var theme =
-            saved === "light" || saved === "dark"
-              ? saved
-              : window.matchMedia("(prefers-color-scheme: dark)").matches
-                ? "dark"
-                : "light";
-          document.documentElement.dataset.theme = theme;
-          var meta = document.querySelector('meta[name="theme-color"]');
-          if (meta) meta.setAttribute("content", theme === "dark" ? "#1c273b" : "#f2ede4");
-        } catch (e) {}
-      })();
-    </script>
+    <!-- Apply data-theme before the first paint via external static script (CSP-safe, no unsafe-inline). -->
+    <script src="/theme-init.js"></script>
     <meta
       name="description"
       content="Tra cứu sách, luận án, luận văn, khoá luận, kỷ yếu và báo cáo khoa học của thư viện."

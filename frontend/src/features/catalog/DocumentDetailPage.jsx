@@ -82,7 +82,7 @@ export default function DocumentDetailPage() {
       ? t(`docType.${doc.doc_type}`)
       : doc.doc_type
     : "";
-  const abstractText = (doc?.abstract || "").trim();
+  const abstractText = (doc?.summary || doc?.abstract || "").trim();
   const canCollapseAbstract = abstractText.length > ABSTRACT_PREVIEW_LIMIT;
   const shownAbstract =
     canCollapseAbstract && !expandedAbstract ? `${abstractText.slice(0, ABSTRACT_PREVIEW_LIMIT).trimEnd()}…` : abstractText;

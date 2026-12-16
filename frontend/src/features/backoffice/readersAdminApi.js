@@ -1,20 +1,5 @@
 import { apiRequest } from "../../core/apiClient.js";
 
-export const READER_STATUS_OPTIONS = [
-  { value: "", label: "Tất cả trạng thái" },
-  { value: "pending", label: "Chờ duyệt" },
-  { value: "active", label: "Đang hoạt động" },
-  { value: "locked", label: "Đang khoá" },
-  { value: "closed", label: "Đã đóng thẻ" },
-];
-
-export const READER_STATUS_META = {
-  pending: { label: "Chờ duyệt", tone: "warn" },
-  active: { label: "Hoạt động", tone: "ok" },
-  locked: { label: "Đã khoá", tone: "danger" },
-  closed: { label: "Đã đóng", tone: "" },
-};
-
 export function buildReadersPath({ q = "", status = "", faculty = "" } = {}) {
   const params = new URLSearchParams();
   if (q.trim()) params.set("q", q.trim());

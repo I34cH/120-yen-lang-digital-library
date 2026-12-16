@@ -2,7 +2,13 @@ import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router";
 import { useAuth } from "../../core/auth/AuthContext.jsx";
 import { useLanguage } from "../../core/i18n/LanguageContext.jsx";
-import { MAX_CHAT_LENGTH, prepareChatRetry, sendChatMessage, validateChatQuestion } from "./chatbotApi.js";
+import {
+  MAX_CHAT_LENGTH,
+  classifyChatError,
+  prepareChatRetry,
+  sendChatMessage,
+  validateChatQuestion,
+} from "./chatbotApi.js";
 import "./chatbot.css";
 
 const QUICK_PROMPT_KEYS = ["chat.prompt.hours", "chat.prompt.search", "chat.prompt.renew"];
@@ -137,11 +143,11 @@ export default function LibraryChatbotWidget() {
         ...prev,
         { id: `a-${Date.now()}`, role: "assistant", text: reply.answer, sources: reply.sources },
       ]);
-    } catch {
+    } catch (error) {
       setFailedQuestion(clean);
       setMessages((prev) => [
         ...prev,
-        { id: `e-${Date.now()}`, role: "error", text: t("chat.err.network") },
+        { id: `e-${Date.now()}`, role: "error", text: t(classifyChatError(error)) },
       ]);
     } finally {
       setSending(false);
@@ -219,6 +225,7 @@ export default function LibraryChatbotWidget() {
           {messages.length === 0 && (
             <div className="chat-welcome">
               <p>{t("chat.welcome")}</p>
+              <p className="chat-welcome__scope">{t("chat.scopeNotice")}</p>
               <div className="chat-prompts">
                 {QUICK_PROMPT_KEYS.map((key) => (
                   <button
