@@ -11,7 +11,7 @@
           : "light";
     document.documentElement.dataset.theme = theme;
     var meta = document.querySelector('meta[name="theme-color"]');
-    if (meta) meta.setAttribute("content", theme === "dark" ? "#1c273b" : "#f2ede4");
+    if (meta) meta.setAttribute("content", theme === "dark" ? "#000000" : "#ffffff");
   } catch (e) {
     // Storage disabled in private mode; fall back to default theme tokens.
   }

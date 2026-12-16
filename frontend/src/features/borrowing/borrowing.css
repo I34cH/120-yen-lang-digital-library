@@ -156,11 +156,9 @@
 }
 
 .desk-kpis dt {
-  font-size: 0.74rem;
-  font-weight: 700;
+  font-size: 0.8rem;
+  font-weight: 600;
   color: var(--muted);
-  text-transform: uppercase;
-  letter-spacing: 0.03em;
 }
 
 .desk-kpis dd {

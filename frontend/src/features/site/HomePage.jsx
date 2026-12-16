@@ -5,7 +5,6 @@ import { useLanguage } from "../../core/i18n/LanguageContext.jsx";
 import { DOC_TYPES } from "../catalog/docTypes.js";
 import "./site.css";
 
-const TEXT_SERVICES = ["hold", "renew", "suggest"];
 const STEPS = ["1", "2", "3"];
 
 const QUICK_LINKS = [
@@ -220,7 +219,7 @@ export default function HomePage() {
         </div>
       </section>
 
-      {/* 2. Browse by Material Type (editorial directory with custom domain icons) */}
+      {/* 2. Browse by Material Type */}
       <section className="section" id="collections">
         <div className="wrap">
           <div className="section__head">
@@ -251,120 +250,68 @@ export default function HomePage() {
         </div>
       </section>
 
-      {/* 3. Circulation & Digital Services (Warm Parchment Band) */}
+      {/* 3. Asymmetric Editorial Band: 3-Step Workflow + Faculty Archive Spotlight */}
       <section className="section section--mist">
-        <div className="wrap">
-          <div className="section__head">
-            <h2 className="section-title">{t("home.services.title")}</h2>
-          </div>
-
-          <div className="service-features">
-            <article className="service-feature">
-              <div className="service-feature__media">
-                <img
-                  src="/media/study.webp"
-                  srcSet="/media/study-640.webp 640w, /media/study.webp 1200w"
-                  sizes="(max-width: 960px) 100vw, 560px"
-                  width="1200"
-                  height="800"
-                  alt={t("media.study.alt")}
-                  loading="lazy"
-                />
-              </div>
-              <div className="service-feature__body">
-                <h3>{t("home.services.borrow.title")}</h3>
-                <p>{t("home.services.borrow.body")}</p>
-                <Link className="inline-link" to="/dich-vu#borrow">
-                  <span>{t("home.services.more")}</span>
-                  <ArrowRightIcon />
-                </Link>
-              </div>
-            </article>
-
-            <article className="service-feature">
-              <div className="service-feature__media">
-                <img
-                  src="/media/collection.webp"
-                  srcSet="/media/collection-640.webp 640w, /media/collection.webp 1200w"
-                  sizes="(max-width: 960px) 100vw, 560px"
-                  width="1200"
-                  height="800"
-                  alt={t("media.collection.alt")}
-                  loading="lazy"
-                />
-              </div>
-              <div className="service-feature__body">
-                <h3>{t("home.services.digital.title")}</h3>
-                <p>{t("home.services.digital.body")}</p>
-                <Link className="inline-link" to="/dich-vu#digital">
-                  <span>{t("home.services.more")}</span>
-                  <ArrowRightIcon />
-                </Link>
-              </div>
-            </article>
-          </div>
-
-          <ul className="services-notes">
-            {TEXT_SERVICES.map((name) => (
-              <li key={name}>
-                <h3>{t(`home.services.${name}.title`)}</h3>
-                <p>{t(`home.services.${name}.body`)}</p>
-              </li>
-            ))}
-          </ul>
-        </div>
-      </section>
-
-      {/* 4. Three-Step Circulation Workflow & Faculty Archive Split */}
-      <section className="section">
-        <div className="wrap">
-          <div className="section__head">
-            <h2 className="section-title">{t("home.steps.title")}</h2>
-          </div>
-
-          <ol className="steps-grid">
-            {STEPS.map((step) => (
-              <li key={step} className="steps-grid__item">
-                <span className="steps-grid__no tabular" aria-hidden="true">
-                  0{step}
-                </span>
-                <h3>{t(`home.steps.${step}.title`)}</h3>
-                <p>{t(`home.steps.${step}.body`)}</p>
-                {step === "1" && !isAuthenticated && (
-                  <Link className="inline-link" to="/dang-ky">
-                    <span>{t("home.steps.registerLink")}</span>
-                    <ArrowRightIcon />
-                  </Link>
-                )}
-              </li>
-            ))}
-          </ol>
-
-          <div className="about-feature">
-            <div className="about-feature__body">
-              <h3 className="about-feature__title">{t("home.about.title")}</h3>
-              <p>{t("home.about.body")}</p>
-              <div className="about-feature__actions">
-                <Link className="btn btn--primary" to="/tra-cuu">
-                  {t("home.cta.search")}
-                </Link>
-                <Link className="btn" to="/gioi-thieu">
-                  {t("home.about.link")}
-                </Link>
-              </div>
+        <div className="wrap home-editorial">
+          <div className="home-editorial__steps">
+            <div className="section__head">
+              <h2 className="section-title">{t("home.steps.title")}</h2>
             </div>
-            <div className="about-feature__media">
+
+            <ol className="steps-ruled">
+              {STEPS.map((step) => (
+                <li key={step} className="steps-ruled__item">
+                  <span className="steps-ruled__no tabular" aria-hidden="true">
+                    0{step}
+                  </span>
+                  <div>
+                    <h3>{t(`home.steps.${step}.title`)}</h3>
+                    <p>{t(`home.steps.${step}.body`)}</p>
+                  </div>
+                </li>
+              ))}
+            </ol>
+
+            <div className="home-editorial__actions">
+              {!isAuthenticated && (
+                <Link className="btn btn--primary" to="/dang-ky">
+                  {t("home.steps.registerLink")}
+                </Link>
+              )}
+              <Link className="inline-link" to="/dich-vu">
+                <span>{t("home.services.allLink")}</span>
+                <ArrowRightIcon />
+              </Link>
+            </div>
+          </div>
+
+          <aside className="home-editorial__aside">
+            <div className="home-editorial__media">
               <img
                 src="/media/about.webp"
                 srcSet="/media/about-640.webp 640w, /media/about.webp 1200w"
-                sizes="(max-width: 960px) 100vw, 560px"
+                sizes="(max-width: 960px) 100vw, 520px"
                 width="1200"
                 height="800"
                 alt={t("media.about.alt")}
                 loading="lazy"
               />
             </div>
-          </div>
+            <div className="home-editorial__note">
+              <h3>{t("home.about.title")}</h3>
+              <p>{t("home.about.body")}</p>
+              <div className="home-editorial__links">
+                <Link className="inline-link" to="/gioi-thieu">
+                  <span>{t("home.about.link")}</span>
+                  <ArrowRightIcon />
+                </Link>
+                <Link className="inline-link" to="/dich-vu#digital">
+                  <span>{t("home.services.digital.title")}</span>
+                  <ArrowRightIcon />
+                </Link>
+              </div>
+            </div>
+          </aside>
         </div>
       </section>
     </>

@@ -52,6 +52,42 @@
   gap: 6px;
 }
 
+.form-field__head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.form-field__forgot {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--link);
+  font: 500 0.8125rem var(--font);
+  cursor: pointer;
+}
+
+.form-field__forgot:hover {
+  color: var(--link-hover);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.auth-forgot-help {
+  margin-top: 4px;
+}
+
+.auth-forgot-help a {
+  color: var(--link);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.auth-forgot-help a:hover {
+  text-decoration: underline;
+}
+
 .form-field label {
   font-size: 0.85rem;
   font-weight: 600;

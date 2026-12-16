@@ -17,22 +17,12 @@ function AssistantEmblem() {
   return (
     <svg className="chat-emblem" viewBox="0 0 24 24" fill="none" aria-hidden="true">
       <path
-        d="M4.5 6.5C4.5 5.67 5.17 5 6 5h4.2c1.1 0 1.8.52 1.8 1.45V18.5c-.55-.48-1.35-.75-2.25-.75H6c-.83 0-1.5-.67-1.5-1.5V6.5Z"
+        d="M4.5 6.5A2.5 2.5 0 0 1 7 4h10a2.5 2.5 0 0 1 2.5 2.5v7A2.5 2.5 0 0 1 17 16h-5.8L7 19.5V16H7a2.5 2.5 0 0 1-2.5-2.5v-7Z"
         stroke="currentColor"
-        strokeWidth="1.75"
+        strokeWidth="1.8"
         strokeLinejoin="round"
       />
-      <path
-        d="M19.5 11.2v5.05c0 .83-.67 1.5-1.5 1.5h-3.75c-.9 0-1.7.27-2.25.75V6.45c0-.93.7-1.45 1.8-1.45h1.2"
-        stroke="currentColor"
-        strokeWidth="1.75"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-      <path
-        d="M18.2 3.2l.55 1.85 1.85.55-1.85.55-.55 1.85-.55-1.85-1.85-.55 1.85-.55.55-1.85Z"
-        fill="currentColor"
-      />
+      <path d="M8.5 9.25h7M8.5 12.25h4.5" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
     </svg>
   );
 }

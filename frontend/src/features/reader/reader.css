@@ -271,10 +271,8 @@
 }
 
 .reader-debt-bar__label {
-  font-size: 0.82rem;
+  font-size: 0.85rem;
   font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
   color: var(--muted);
 }
 
