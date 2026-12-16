@@ -3,9 +3,9 @@ import { apiRequest } from "../../../core/apiClient.js";
 import { useAuth } from "../../../core/auth/AuthContext.jsx";
 import { useLanguage } from "../../../core/i18n/LanguageContext.jsx";
 import { EmptyState, ErrorState, Loading } from "../../../shared/components/States.jsx";
+import { useToast } from "../../../shared/components/ToastContext.jsx";
 import { formatVnd } from "../../borrowing/borrowingApi.js";
-import { formatShortDate } from "../../catalog/documentDetailApi.js";
-import { buildB5Path, computeMaxLoanCount } from "../reportsApi.js";
+import { buildB5Path, computeMaxLoanCount, downloadCsv } from "../reportsApi.js";
 
 // B5: Individual patron behaviour profile (Librarian/Admin only per spec 7.2).
 export function B5ReaderBehaviorTab() {
