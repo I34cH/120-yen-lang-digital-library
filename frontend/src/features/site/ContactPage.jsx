@@ -57,12 +57,21 @@ export default function ContactPage() {
 
   return (
     <>
-      <PageBand title={t("contact.title")} lead={t("contact.lead")} />
+      <PageBand
+        title={t("contact.title")}
+        lead={t("contact.lead")}
+        image="/media/contact.webp"
+        imageSrcSet="/media/contact-640.webp 640w, /media/contact.webp 1200w"
+        imageAlt={t("media.contact.alt")}
+        imageFocus="center"
+        imageWidth={1200}
+        imageHeight={800}
+      />
 
       <section className="section">
         <div className="wrap contact">
           {/* Left: NYPL-inspired Interactive HTML5 <details> FAQ Accordion */}
-          <div className="contact__faq-col">
+          <div className="contact__faq-col" data-reveal="">
             <h2 className="section-title">{t("contact.faq.title")}</h2>
             <div className="faq-accordion">
               {QUESTIONS.map((item, idx) => (
@@ -80,7 +89,7 @@ export default function ContactPage() {
           </div>
 
           {/* Right: Sticky Circulation Desk & Quick Support Panel */}
-          <aside className="contact__side">
+          <aside className="contact__side" data-reveal="">
             {details.length > 0 && (
               <div className="contact__card">
                 <h2 className="display--small">{t("contact.info.title")}</h2>

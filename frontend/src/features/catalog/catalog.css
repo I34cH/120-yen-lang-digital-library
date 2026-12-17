@@ -348,7 +348,9 @@
   background: var(--cover-bg, var(--cover-book-bg));
   color: var(--cover-ink, var(--cover-book-ink));
   box-shadow: var(--cover-shadow);
-  transition: box-shadow var(--duration-base) var(--ease);
+  transition:
+    box-shadow var(--duration-base) var(--ease),
+    transform var(--duration-base) var(--ease);
 }
 
 .doc-cover--image {
@@ -428,6 +430,17 @@
   opacity: 0.82;
 }
 
+@keyframes catalog-item-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
 /* ---------- List View ---------- */
 .result-list {
   margin: 0;
@@ -443,14 +456,22 @@
   align-items: start;
   padding: 20px 14px;
   border-bottom: 1px solid var(--line);
+  animation: catalog-item-in 320ms var(--ease) backwards;
   transition: background-color var(--duration-fast) ease;
 }
+
+.result:nth-child(2) { animation-delay: 40ms; }
+.result:nth-child(3) { animation-delay: 80ms; }
+.result:nth-child(4) { animation-delay: 120ms; }
+.result:nth-child(5) { animation-delay: 160ms; }
+.result:nth-child(6) { animation-delay: 200ms; }
 
 .result:hover {
   background: var(--surface);
 }
 
 .result:hover .doc-cover {
+  transform: translateY(-3px) rotate(-0.6deg);
   box-shadow: var(--cover-shadow-hover);
 }
 
@@ -567,16 +588,28 @@
   border: 1px solid var(--line);
   border-radius: var(--radius-lg);
   background: var(--paper);
+  animation: catalog-item-in 340ms var(--ease) backwards;
   transition:
     border-color var(--duration-fast) ease,
     box-shadow var(--duration-base) var(--ease),
     transform var(--duration-base) var(--ease);
 }
 
+.result-card:nth-child(2) { animation-delay: 45ms; }
+.result-card:nth-child(3) { animation-delay: 90ms; }
+.result-card:nth-child(4) { animation-delay: 135ms; }
+.result-card:nth-child(5) { animation-delay: 180ms; }
+.result-card:nth-child(6) { animation-delay: 225ms; }
+
 .result-card:hover {
   border-color: var(--accent-line);
   box-shadow: var(--shadow-md);
-  transform: translateY(-2px);
+  transform: translateY(-3px);
+}
+
+.result-card:hover .doc-cover {
+  transform: translateY(-3px) rotate(-0.6deg);
+  box-shadow: var(--cover-shadow-hover);
 }
 
 .result-card .doc-cover {
@@ -633,7 +666,9 @@
 
 .pager {
   display: inline-flex;
+  flex-wrap: wrap;
   align-items: center;
+  justify-content: center;
   gap: 5px;
   font-variant-numeric: tabular-nums;
 }
@@ -688,7 +723,24 @@
   color: var(--muted);
 }
 
+@keyframes panel-reveal {
+  from {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
 /* ---------- Responsive Breakpoints ---------- */
+@media (min-width: 1920px) {
+  .result-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
 @media (max-width: 1120px) {
   .result-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -724,6 +776,7 @@
 
   .filters__panel.is-open {
     display: grid;
+    animation: panel-reveal 0.18s var(--ease);
   }
 }
 

@@ -1,7 +1,8 @@
 // Academic English interface dictionary (CERN / European university library standard).
 // Keys and {placeholders} must match vi.js 1:1 (enforced by tests/i18n.test.js).
 export default {
-  brand: "Library",
+  brand: "USSH Library",
+  "brand.unit": "VNU Hanoi",
   skip: "Skip to main content",
 
   "nav.label": "Main navigation",
@@ -16,6 +17,7 @@ export default {
   "nav.logout": "Sign out",
   "nav.account": "My account",
   "nav.backoffice": "Backoffice",
+  "nav.backToTop": "Back to top",
   "lang.switchToEn": "Switch to English",
   "lang.switchToVi": "Switch to Vietnamese",
   "theme.light": "Light",
@@ -24,9 +26,11 @@ export default {
   "theme.switchToLight": "Switch to light theme",
 
   "media.hero.alt": "Bright multi-level white library galleries beneath a glass skylight",
-  "media.study.alt": "Tiered reading room with wooden study desks surrounded by bookshelves",
   "media.collection.alt": "Oak shelves holding bound academic monographs arranged by call number",
   "media.about.alt": "Vaulted iron reading hall with green desk lamps and two-level stacks",
+  "media.aboutBanner.alt": "Modern university library campus featuring a sloped green roof and central architectural skylight cone",
+  "media.contact.alt": "An attentive university librarian helping a student with a textbook and laptop at the sunlit library reference desk",
+  "media.services.alt": "Grand domed university engineering library reading room with study tables and classical columns",
 
   "docType.book": "Books & Textbooks",
   "docType.dissertation": "Doctoral dissertations",
@@ -41,9 +45,9 @@ export default {
   "docTypeDesc.proceedings": "Conference proceedings for reading room access.",
   "docTypeDesc.research_report": "Faculty and student scientific research reports.",
 
-  "home.hero.title": "Find books, theses & digital PDFs",
+  "home.hero.title": "Welcome to USSH Library",
   "home.hero.lead":
-    "Search the faculty's print and digital collections. Check live shelf counts and call numbers before visiting.",
+    "The library and academic archive of VNU-USSH. Our librarians help you discover, use, and build on scholarly knowledge.",
   "home.hero.browse": "Full catalogue",
   "home.quick.newest": "Recently added",
   "home.quick.mostLoaned": "Most loaned",
@@ -52,6 +56,9 @@ export default {
   "home.search.placeholder": "Title, author, or call number",
   "home.search.placeholderShort": "Title, author, call number",
   "home.search.submit": "Search",
+  "search.recent": "Recent:",
+  "search.recentClear": "Clear history",
+  "search.shortcutHint": "Press / to search",
   "home.services.allLink": "View all rules & services",
 
   "home.types.title": "Browse by material type",
@@ -404,15 +411,12 @@ export default {
   "chat.err.unavailable": "The assistant service is temporarily unavailable. You can use the Catalogue Search page directly.",
   "chat.err.searchLink": "Open catalogue search",
 
-  "footer.tagline": "Faculty catalogue for print circulation and digitised holdings.",
-  "footer.aboutCol": "About",
-  "footer.helpCol": "Reader support",
-  "footer.libraryCol": "Library details",
+  "footer.libraryFull": "Library of VNU University of Social Sciences and Humanities",
+  "footer.institution": "Vietnam National University, Hanoi (VNU-USSH)",
+  "footer.aboutCol": "Explore",
   "footer.collectionsCol": "Collections",
-  "footer.faq": "Frequently asked questions",
-  "footer.rules": "Borrowing & hold policies",
-  "footer.deskLink": "View desk help and FAQ",
-  "footer.credit": "© 2026 Faculty Library. Catalogue and digital repository.",
+  "footer.portalLink": "University portal (ussh.vnu.edu.vn)",
+  "footer.credit": "© 2026 Library of VNU University of Social Sciences and Humanities (VNU-USSH).",
 
   // pha2-ban-doc
   "auth.login.showPassword": "Show password",

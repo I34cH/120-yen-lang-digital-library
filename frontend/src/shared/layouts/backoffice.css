@@ -396,3 +396,27 @@
     padding: 1rem 0.95rem 1.5rem;
   }
 }
+
+@media (min-width: 721px) {
+  .bo-content .bo-table-wrap,
+  .bo-content .adm-table-wrap,
+  .bo-content .report-table-wrap {
+    max-height: min(72vh, 760px);
+    overflow: auto;
+  }
+
+  .bo-content .data-table thead th,
+  .bo-content .cern-table thead th {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    background: var(--surface);
+    box-shadow: inset 0 -1px 0 var(--line-strong);
+  }
+}
+
+@media (min-width: 1920px) {
+  .bo-content > * {
+    max-width: 1680px;
+  }
+}

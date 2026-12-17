@@ -551,3 +551,21 @@
     gap: 4px;
   }
 }
+
+@media (max-width: 640px) {
+  .detail-tabs__nav {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .detail-tabs__nav::-webkit-scrollbar {
+    display: none;
+  }
+
+  .detail-tabs__btn {
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+}

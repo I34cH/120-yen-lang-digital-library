@@ -1,10 +1,11 @@
-import { useEffect, useState } from "react";
-import { Link, NavLink, Outlet, useNavigate } from "react-router";
+import { useEffect, useRef, useState } from "react";
+import { Link, NavLink, Outlet, useLocation, useNavigate } from "react-router";
 import { useAuth } from "../../core/auth/AuthContext.jsx";
 import { useLanguage } from "../../core/i18n/LanguageContext.jsx";
 import LanguageSwitch from "../components/LanguageSwitch.jsx";
 import Logo from "../components/Logo.jsx";
 import ThemeSwitch from "../components/ThemeSwitch.jsx";
+import { resolveBackofficeRouteTitle, useDocumentTitle } from "../hooks/useDocumentTitle.js";
 import { useSearchShortcut } from "../hooks/useSearchShortcut.js";
 import "./backoffice.css";
 
@@ -60,22 +61,42 @@ function cleanDisplayName(rawName) {
 export default function BackofficeLayout() {
   const { user, logout } = useAuth();
   const { t } = useLanguage();
+  const { pathname } = useLocation();
   const navigate = useNavigate();
   const [menuOpen, setMenuOpen] = useState(false);
+  const hamburgerRef = useRef(null);
+  const closeBtnRef = useRef(null);
   const isAdmin = user?.role === "admin";
+  useDocumentTitle(resolveBackofficeRouteTitle(pathname, t));
   useSearchShortcut();
   const groups = isAdmin ? [...STAFF_GROUPS, ADMIN_GROUP] : STAFF_GROUPS;
 
   const displayName = cleanDisplayName(user?.full_name) || user?.email || "";
   const roleLabel = isAdmin ? t("bo.roleAdmin") : t("bo.roleLibrarian");
 
+  function closeMenu(restoreFocus = false) {
+    setMenuOpen(false);
+    if (restoreFocus) {
+      window.requestAnimationFrame(() => hamburgerRef.current?.focus());
+    }
+  }
+
   useEffect(() => {
     if (!menuOpen) return undefined;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    const rafId = window.requestAnimationFrame(() => {
+      closeBtnRef.current?.focus();
+    });
     function onKeyDown(event) {
-      if (event.key === "Escape") setMenuOpen(false);
+      if (event.key === "Escape") closeMenu(true);
     }
     window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
+    return () => {
+      window.cancelAnimationFrame(rafId);
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener("keydown", onKeyDown);
+    };
   }, [menuOpen]);
 
   function handleLogout() {
@@ -112,12 +133,13 @@ export default function BackofficeLayout() {
         </div>
 
         <button
+          ref={hamburgerRef}
           type="button"
           className="bo-topbar__hamburger"
           aria-expanded={menuOpen}
           aria-controls="bo-mobile-drawer"
           aria-label={t("bo.menuToggle")}
-          onClick={() => setMenuOpen((v) => !v)}
+          onClick={() => (menuOpen ? closeMenu(true) : setMenuOpen(true))}
         >
           {menuOpen ? (
             <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
@@ -135,7 +157,7 @@ export default function BackofficeLayout() {
         <div
           className="bo-drawer-backdrop"
           aria-hidden="true"
-          onClick={() => setMenuOpen(false)}
+          onClick={() => closeMenu(true)}
         />
       )}
 
@@ -148,10 +170,11 @@ export default function BackofficeLayout() {
           <div className="bo-drawer-head">
             <span className="bo-drawer-head__title">{t("bo.menuToggle")}</span>
             <button
+              ref={closeBtnRef}
               type="button"
               className="bo-drawer-head__close"
               aria-label={t("ops.common.close")}
-              onClick={() => setMenuOpen(false)}
+              onClick={() => closeMenu(true)}
             >
               ×
             </button>
