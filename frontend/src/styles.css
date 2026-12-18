@@ -1,67 +1,1134 @@
+/* ==========================================================================
+   Modern Academic Design System — Digital Library (Thư viện)
+   Shared across Guest, Reader, Librarian, and Admin modules.
+
+   TOKEN REFERENCE (use these semantic variables in all feature stylesheets):
+   --------------------------------------------------------------------------
+   Surfaces:    --paper (page ground) | --surface (subtle panel/band)
+                --surface-strong (elevated/hover tint) | --header-bg (nav band)
+                --footer-bg / --footer-bar-bg | --bo-sidebar-bg
+   Ink & Lines: --ink (headings) | --text (body) | --text-soft (secondary)
+                --muted (captions/meta) | --line (hairline) | --line-strong
+   Brand:       --accent (academic navy-blue) | --accent-btn / --accent-btn-hover
+                --accent-warm (scholarly ochre hairline) | --accent-soft / --accent-line
+                --link / --link-hover | --on-accent | --focus-ring
+   Status 5.6:  --badge-available-* (green) | --badge-out-* (amber)
+                --badge-reference-* (blue) | --badge-unavailable-* (red)
+                --badge-none-* (slate)
+   Typography:  --font-display (Source Serif 4) | --font (Be Vietnam Pro)
+                --font-mono (monospace for call numbers & barcodes)
+   Spacing:     --space-1 (4px) .. --space-8 (64px)
+   Radii:       --radius-media (0px) | --radius-sm (4px) | --radius (6px)
+                --radius-lg (10px) | --radius-pill (999px)
+   Elevation:   --shadow-sm | --shadow-md | --shadow-lg | --header-shadow
+   Motion:      --ease | --duration-fast (150ms) | --duration-base (220ms)
+   ========================================================================== */
+
 :root {
-  --bg: #f8fafc;
-  --surface: #ffffff;
-  --text: #0f172a;
-  --muted: #475569;
-  --border: #e2e8f0;
-  --accent: #1d4ed8;
-  --ok-bg: #dcfce7;
-  --ok-text: #166534;
-  --err-bg: #fee2e2;
-  --err-text: #991b1b;
+  color-scheme: light;
+
+  /* === Surfaces (MIT Libraries — Crisp High-Contrast Swiss Black, White & MIT Red) === */
+  --paper: #ffffff;
+  --surface: #f5f5f5;
+  --surface-strong: #eaeaea;
+  --bo-sidebar-bg: #f5f5f5;
+
+  --header-bg: #ffffff;
+  --header-fg: #000000;
+  --header-sub: #404040;
+  --header-drawer-bg: #ffffff;
+  --header-border-bottom: #d9d9d9;
+  --header-accent: #c8102e;
+  --header-ctrl-bg: #f5f5f5;
+  --header-ctrl-border: #cccccc;
+  --header-ctrl-hover: #e8e8e8;
+
+  /* Crisp MIT Silver-White Footer */
+  --footer-bg: #f5f5f5;
+  --footer-bar-bg: #ebebeb;
+  --footer-border: #d4d4d4;
+  --footer-heading: #000000;
+  --footer-fg: #1a1a1a;
+  --footer-muted: #4a4a4a;
+  --footer-label: #666666;
+  --footer-hover: #c8102e;
+
+  --hero-bg: #ebebeb;
+
+  /* === Ink & Borders (Pure Crisp Black & Clean Architectural Grays) === */
+  --ink: #000000;
+  --text: #1a1a1a;
+  --text-soft: #4a4a4a;
+  --muted: #666666;
+  --line: #e0e0e0;
+  --line-strong: #bdbdbd;
+
+  /* === Energetic MIT Brand Accents (Vibrant MIT Red + Interactive Cobalt Blue) === */
+  --accent: #c8102e;
+  --accent-btn: #c8102e;
+  --accent-btn-hover: #9e0b23;
+  --accent-warm: #005fcc;
+  --accent-warm-soft: #eef5ff;
+  --accent-warm-line: #b8d4fc;
+  --on-accent: #ffffff;
+  --accent-soft: #fef0f2;
+  --accent-line: #f3bcc5;
+  --accent-ring: rgb(200 16 46 / 0.28);
+  --focus-ring: 0 0 0 3px var(--accent-ring);
+  --link: #005fcc;
+  --link-hover: #c8102e;
+  --loan-cta: #c8102e;
+  --loan-cta-hover: #9e0b23;
+
+  /* MIT Architectural Card Surface Tokens */
+  --tile-1: #ffffff;
+  --tile-2: #ffffff;
+  --tile-3: #ffffff;
+  --tile-4: #ffffff;
+  --tile-5: #ffffff;
+  --tile-6: #ffffff;
+
+  --btn-active-bg: #000000;
+  --btn-active-fg: #ffffff;
+
+  /* Backward-compatibility aliases for Phase 2 modules (auth, reader, backoffice, reports) */
+  --cern-orange: var(--accent-btn);
+  --cern-orange-hover: var(--accent-btn-hover);
+  --cern-steel: var(--accent);
+  --cern-steel-soft: var(--accent-soft);
+  --cern-steel-line: var(--accent-line);
+  --footer-upper-bg: var(--footer-bg);
+  --footer-lower-bg: var(--footer-bar-bg);
+
+  /* === 5-Level Availability Badges (Spec 5.6: Green, Amber, Blue, Red, Neutral) === */
+  --badge-available-bg: #e6f5ec;
+  --badge-available-fg: #13542d;
+  --badge-available-border: #b3dec4;
+  --badge-out-bg: #fef4e2;
+  --badge-out-fg: #7a4107;
+  --badge-out-border: #efd097;
+  --badge-reference-bg: #e8f1fc;
+  --badge-reference-fg: #174078;
+  --badge-reference-border: #b8d1f2;
+  --badge-unavailable-bg: #fdecec;
+  --badge-unavailable-fg: #8f1d24;
+  --badge-unavailable-border: #f2bcbc;
+  --badge-none-bg: #edf1f6;
+  --badge-none-fg: #3b4b63;
+  --badge-none-border: #ccd5e3;
+
+  --error-bg: #fdf2f2;
+  --error-border: #e6a8a8;
+  --error-title: #8f1d24;
+  --error-text: #3b4b63;
+
+  --skeleton-shine: #e2e8f0;
+  --select-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='15' height='15' viewBox='0 0 20 20' fill='none'%3E%3Cpath d='m5.5 7.75 4.5 4.5 4.5-4.5' stroke='%233b4b63' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+
+  /* === Archival Typographic Book Covers (Square 0px + subtle depth) === */
+  --cover-spine-edge: rgb(255 255 255 / 0.6);
+  --cover-shadow: 0 10px 20px -12px rgb(15 27 45 / 0.28);
+  --cover-shadow-hover: 0 16px 26px -12px rgb(15 27 45 / 0.36);
+
+  --cover-book-bg: #eef3fa;
+  --cover-book-spine: #d4e1f4;
+  --cover-book-border: #bccfe9;
+  --cover-book-ink: #183e6e;
+  --cover-book-line: rgb(24 62 110 / 0.16);
+
+  --cover-dissertation-bg: #f6f2ea;
+  --cover-dissertation-spine: #e6dbc5;
+  --cover-dissertation-border: #d5c4a3;
+  --cover-dissertation-ink: #644618;
+  --cover-dissertation-line: rgb(100 70 24 / 0.16);
+
+  --cover-thesis-bg: #ebf6f4;
+  --cover-thesis-spine: #c8e6e1;
+  --cover-thesis-border: #aed8d1;
+  --cover-thesis-ink: #115752;
+  --cover-thesis-line: rgb(17 87 82 / 0.16);
+
+  --cover-graduation-bg: #ecf5fc;
+  --cover-graduation-spine: #cbe2f6;
+  --cover-graduation-border: #b2d2ee;
+  --cover-graduation-ink: #10507a;
+  --cover-graduation-line: rgb(16 80 122 / 0.16);
+
+  --cover-proceedings-bg: #f0f3f7;
+  --cover-proceedings-spine: #dbe1ea;
+  --cover-proceedings-border: #c5cedb;
+  --cover-proceedings-ink: #2f3e52;
+  --cover-proceedings-line: rgb(47 62 82 / 0.16);
+
+  --cover-report-bg: #ecf6ef;
+  --cover-report-spine: #cae4d2;
+  --cover-report-border: #b2d6bd;
+  --cover-report-ink: #175c31;
+  --cover-report-line: rgb(23 92 49 / 0.16);
+
+  /* === Layout, Spacing, Radii, Elevation & Typography === */
+  --header-h: 72px;
+  --bo-sidebar-w: 248px;
+  --container-max: clamp(1140px, 84vw, 1340px);
+  --fluid-gutter: clamp(16px, 3vw, 36px);
+
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 32px;
+  --space-7: 48px;
+  --space-8: 64px;
+
+  --radius-media: 0px;
+  --radius-sm: 2px;
+  --radius: 2px;
+  --radius-lg: 3px;
+  --radius-pill: 999px;
+
+  --header-shadow: 0 1px 0 rgb(17 17 17 / 0.08);
+  --shadow-sm: 0 1px 2px rgb(17 17 17 / 0.06);
+  --shadow-md: 4px 4px 0 rgb(17 17 17 / 0.12);
+  --shadow-lg: 0 14px 32px -12px rgb(17 17 17 / 0.24);
+  --shadow-search-band: 0 4px 16px -10px rgb(17 17 17 / 0.18);
+
+  --ease: cubic-bezier(0.16, 1, 0.3, 1);
+  --duration-fast: 150ms;
+  --duration-base: 220ms;
+
+  --font-display: "Plus Jakarta Sans", "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, "Cascadia Mono", "Segoe UI Mono", Consolas, monospace;
 }
 
-* {
+[data-theme="dark"] {
+  color-scheme: dark;
+
+  /* True High-Contrast MIT Black & White Dark Mode (crisp black, pure white, vibrant MIT Red — zero muddy gray) */
+  --paper: #0b0b0c;
+  --surface: #141416;
+  --surface-strong: #1e1e22;
+  --bo-sidebar-bg: #111113;
+
+  --header-bg: #000000;
+  --header-fg: #ffffff;
+  --header-sub: #c8c8cc;
+  --header-drawer-bg: #111113;
+  --header-border-bottom: #2a2a2e;
+  --header-accent: #ff3b47;
+  --header-ctrl-bg: #18181b;
+  --header-ctrl-border: #38383d;
+  --header-ctrl-hover: #26262b;
+
+  --footer-bg: #000000;
+  --footer-bar-bg: #0b0b0c;
+  --footer-border: #2a2a2e;
+  --footer-heading: #ffffff;
+  --footer-fg: #f2f2f2;
+  --footer-muted: #c2c2c7;
+  --footer-label: #9898a0;
+  --footer-hover: #ff3b47;
+
+  --hero-bg: #0b0b0c;
+
+  --ink: #ffffff;
+  --text: #f2f2f2;
+  --text-soft: #c8c8cc;
+  --muted: #9e9ea6;
+  --line: #2a2a2e;
+  --line-strong: #45454c;
+
+  --accent: #ff3b47;
+  --accent-btn: #d61f33;
+  --accent-btn-hover: #f0283e;
+  --accent-warm: #4da3ff;
+  --accent-warm-soft: #10243a;
+  --accent-warm-line: #224c78;
+  --on-accent: #ffffff;
+  --accent-soft: #2e1116;
+  --accent-line: #6b212d;
+  --accent-ring: rgb(255 59 71 / 0.36);
+  --link: #4da3ff;
+  --link-hover: #ff3b47;
+  --loan-cta: #d61f33;
+  --loan-cta-hover: #f0283e;
+
+  --tile-1: #141416;
+  --tile-2: #141416;
+  --tile-3: #141416;
+  --tile-4: #141416;
+  --tile-5: #141416;
+  --tile-6: #141416;
+
+  --btn-active-bg: #ffffff;
+  --btn-active-fg: #000000;
+
+  --shadow-md: 4px 4px 0 rgb(255 255 255 / 0.16);
+
+  --cern-orange: var(--accent-btn);
+  --cern-orange-hover: var(--accent-btn-hover);
+  --cern-steel: var(--accent);
+  --cern-steel-soft: var(--accent-soft);
+  --cern-steel-line: var(--accent-line);
+  --footer-upper-bg: var(--footer-bg);
+  --footer-lower-bg: var(--footer-bar-bg);
+
+  --badge-available-bg: #102e1f;
+  --badge-available-fg: #86efac;
+  --badge-available-border: #1f573a;
+  --badge-out-bg: #36240a;
+  --badge-out-fg: #fcd34d;
+  --badge-out-border: #634414;
+  --badge-reference-bg: #132847;
+  --badge-reference-fg: #93c5fd;
+  --badge-reference-border: #264c80;
+  --badge-unavailable-bg: #3a151b;
+  --badge-unavailable-fg: #fca5a5;
+  --badge-unavailable-border: #6d2630;
+  --badge-none-bg: #1e2a3d;
+  --badge-none-fg: #cbd5e1;
+  --badge-none-border: #364863;
+
+  --error-bg: #2e1318;
+  --error-border: #7f2128;
+  --error-title: #fca5a5;
+  --error-text: #e2e9f3;
+
+  --skeleton-shine: #22324d;
+  --select-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='15' height='15' viewBox='0 0 20 20' fill='none'%3E%3Cpath d='m5.5 7.75 4.5 4.5 4.5-4.5' stroke='%23bac8db' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+
+  --cover-spine-edge: rgb(255 255 255 / 0.14);
+  --cover-shadow: 0 12px 22px -10px rgb(0 0 0 / 0.65);
+  --cover-shadow-hover: 0 16px 28px -10px rgb(0 0 0 / 0.8);
+
+  --cover-book-bg: #182841;
+  --cover-book-spine: #223759;
+  --cover-book-border: #314e7a;
+  --cover-book-ink: #c3dcf7;
+  --cover-book-line: rgb(195 220 247 / 0.22);
+
+  --cover-dissertation-bg: #2b2418;
+  --cover-dissertation-spine: #3b3120;
+  --cover-dissertation-border: #57482f;
+  --cover-dissertation-ink: #f2d9a7;
+  --cover-dissertation-line: rgb(242 217 167 / 0.22);
+
+  --cover-thesis-bg: #122a2b;
+  --cover-thesis-spine: #1b3d3f;
+  --cover-thesis-border: #27585c;
+  --cover-thesis-ink: #9ef0e2;
+  --cover-thesis-line: rgb(158 240 226 / 0.22);
+
+  --cover-graduation-bg: #13273a;
+  --cover-graduation-spine: #1c3a54;
+  --cover-graduation-border: #295378;
+  --cover-graduation-ink: #bae2fb;
+  --cover-graduation-line: rgb(186 226 251 / 0.22);
+
+  --cover-proceedings-bg: #1e2636;
+  --cover-proceedings-spine: #2a3449;
+  --cover-proceedings-border: #3d4b66;
+  --cover-proceedings-ink: #e2e9f3;
+  --cover-proceedings-line: rgb(226 233 243 / 0.22);
+
+  --cover-report-bg: #132a1e;
+  --cover-report-spine: #1c3e2c;
+  --cover-report-border: #2a5940;
+  --cover-report-ink: #bbf7d0;
+  --cover-report-line: rgb(187 247 208 / 0.22);
+
+  --header-shadow: 0 3px 14px rgb(0 0 0 / 0.45);
+  --shadow-sm: 0 1px 3px rgb(0 0 0 / 0.36);
+  --shadow-md: 0 10px 26px -8px rgb(0 0 0 / 0.58);
+  --shadow-lg: 0 20px 44px -12px rgb(0 0 0 / 0.72);
+  --shadow-search-band: 0 8px 20px -14px rgb(0 0 0 / 0.5);
+}
+
+*,
+*::before,
+*::after {
   box-sizing: border-box;
+}
+
+html {
+  scroll-behavior: smooth;
+  scroll-padding-top: calc(var(--header-h) + 24px);
 }
 
 body {
   margin: 0;
-  font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-  background-color: var(--bg);
+  min-height: 100vh;
+  min-height: 100dvh;
+  overflow-x: clip;
+  font-family: var(--font);
+  font-size: 1rem;
+  line-height: 1.62;
   color: var(--text);
-  line-height: 1.5;
+  background: var(--paper);
+  caret-color: var(--accent);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
 }
 
-.container {
-  max-width: 960px;
-  margin: 0 auto;
-  padding: 3rem 1.5rem;
+#root {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
 }
 
-.hero {
+main {
+  flex: 1;
+  padding-top: var(--header-h);
+}
+
+::selection {
+  background: var(--accent-soft);
+  color: var(--ink);
+}
+
+img,
+video {
+  display: block;
+  max-width: 100%;
+  height: auto;
+}
+
+h1,
+h2,
+h3,
+h4 {
+  margin: 0;
+  color: var(--ink);
+  text-wrap: balance;
+}
+
+h1,
+h2 {
+  font-family: var(--font-display);
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: -0.015em;
+}
+
+h3,
+h4 {
+  font-family: var(--font);
+  font-weight: 600;
+  line-height: 1.32;
+  letter-spacing: -0.01em;
+}
+
+p {
+  margin: 0;
+  text-wrap: pretty;
+}
+
+a {
+  color: var(--link);
+  text-underline-offset: 0.22em;
+  text-decoration-thickness: 1px;
+}
+
+a:hover {
+  color: var(--link-hover);
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+  border-radius: var(--radius-sm);
+}
+
+.wrap {
+  width: min(
+    var(--container-max),
+    100% - max(var(--fluid-gutter) * 2, env(safe-area-inset-left) + env(safe-area-inset-right))
+  );
+  margin-inline: auto;
+}
+
+.tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.skip-link {
+  position: fixed;
+  top: 10px;
+  left: 10px;
+  z-index: 200;
+  padding: 10px 16px;
+  border-radius: var(--radius);
+  background: var(--accent-btn);
+  color: var(--on-accent);
+  font-weight: 600;
+  text-decoration: none;
+  box-shadow: var(--shadow-md);
+  translate: 0 -220%;
+  transition: translate 0.18s var(--ease);
+}
+
+.skip-link:focus {
+  translate: 0 0;
+  outline: 2px solid #ffffff;
+  outline-offset: 2px;
+}
+
+/* === Academic Editorial Headings === */
+.display {
+  font-family: var(--font-display);
+  font-size: clamp(1.65rem, 2.5vw, 2.25rem);
+  font-weight: 600;
+  line-height: 1.18;
+  letter-spacing: -0.02em;
+  color: var(--ink);
+}
+
+.display--small {
+  font-family: var(--font-display);
+  font-size: clamp(1.2rem, 1.7vw, 1.5rem);
+  font-weight: 600;
+  line-height: 1.28;
+}
+
+.section-title,
+.cern-section-title {
+  position: relative;
+  display: inline-block;
+  padding-bottom: 12px;
+  font-family: var(--font-display);
+  font-size: clamp(1.6rem, 2.5vw, 2.1rem);
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: -0.015em;
+  color: var(--ink);
+}
+
+.section-title::after,
+.cern-section-title::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: 44px;
+  height: 2px;
+  background: var(--accent-warm);
+}
+
+.section-title--center,
+.cern-section-title--center {
+  text-align: center;
+}
+
+.section-title--center::after,
+.cern-section-title--center::after {
+  left: 50%;
+  translate: -50% 0;
+}
+
+/* === Unified Academic Button System === */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 10px 20px;
+  border: 1.5px solid var(--ink);
+  border-radius: var(--radius);
+  background: var(--paper);
+  color: var(--ink);
+  font: 600 0.875rem/1.2 var(--font);
+  text-decoration: none;
+  cursor: pointer;
+  transition:
+    background-color var(--duration-fast) ease,
+    border-color var(--duration-fast) ease,
+    color var(--duration-fast) ease,
+    transform var(--duration-fast) var(--ease);
+}
+
+.btn:hover:not(:disabled) {
   background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: 12px;
-  padding: 2rem;
+  border-color: var(--muted);
+  color: var(--ink);
 }
 
-.hero h1 {
-  margin: 0 0 0.5rem;
-  font-size: 1.75rem;
+.btn:active:not(:disabled) {
+  transform: translateY(1px);
 }
 
-.hero p {
-  margin: 0 0 1.25rem;
+.btn:disabled {
+  opacity: 0.48;
+  cursor: not-allowed;
+}
+
+.btn svg {
+  width: 16px;
+  height: 16px;
+  flex-shrink: 0;
+}
+
+.btn--primary {
+  background: var(--accent-btn);
+  border-color: var(--accent-btn);
+  color: var(--on-accent);
+}
+
+.btn--primary:hover:not(:disabled) {
+  background: var(--accent-btn-hover);
+  border-color: var(--accent-btn-hover);
+  color: var(--on-accent);
+}
+
+.btn--dark {
+  background: var(--btn-active-bg);
+  border-color: var(--btn-active-bg);
+  color: var(--btn-active-fg);
+}
+
+.btn--dark:hover:not(:disabled) {
+  background: var(--accent-btn);
+  border-color: var(--accent-btn);
+  color: var(--on-accent);
+}
+
+.btn--ghost-light {
+  background: rgb(255 255 255 / 0.08);
+  border-color: rgb(255 255 255 / 0.46);
+  color: #ffffff;
+}
+
+.btn--ghost-light:hover:not(:disabled) {
+  background: rgb(255 255 255 / 0.18);
+  border-color: #ffffff;
+  color: #ffffff;
+}
+
+/* === Shared Sections === */
+.section {
+  padding-block: clamp(48px, 6.5vw, 84px);
+}
+
+.section--mist {
+  background: var(--surface);
+  border-block: 1px solid var(--line);
+}
+
+.section__head {
+  display: grid;
+  gap: 10px;
+  margin-bottom: clamp(28px, 3.6vw, 44px);
+  max-width: 66ch;
+  color: var(--text-soft);
+}
+
+.section__head--center {
+  margin-inline: auto;
+  justify-items: center;
+  text-align: center;
+}
+
+/* === Shared Academic Data Table (used across Catalog, Reader, and Backoffice) === */
+.data-table,
+.cern-table {
+  width: 100%;
+  border-collapse: collapse;
+  border-top: 1px solid var(--line-strong);
+  font-size: 0.875rem;
+}
+
+.data-table th,
+.data-table td,
+.cern-table th,
+.cern-table td {
+  padding: 12px 14px;
+  border-bottom: 1px solid var(--line);
+  text-align: left;
+  vertical-align: middle;
+}
+
+.data-table th,
+.cern-table th {
+  background: var(--surface);
+  color: var(--text-soft);
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+
+.data-table tbody tr:hover,
+.cern-table tbody tr:hover {
+  background: color-mix(in srgb, var(--surface) 60%, transparent);
+}
+
+.data-table__mono,
+.cern-table__mono {
+  font-family: var(--font-mono);
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+
+.data-table__break,
+.cern-table__break {
+  overflow-wrap: anywhere;
+}
+
+/* === Shared Search Bar (Home Hero + Catalogue Search) === */
+.search-bar,
+.cern-search-bar {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  padding: 5px 5px 5px 16px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-lg);
+  background: var(--paper);
+  box-shadow: var(--shadow-sm);
+  transition:
+    border-color var(--duration-fast) ease,
+    box-shadow var(--duration-fast) ease;
+}
+
+.search-bar--hero,
+.cern-search-bar--hero {
+  border-color: rgb(255 255 255 / 0.25);
+  box-shadow: 0 16px 36px -12px rgb(10 22 40 / 0.42);
+}
+
+.search-bar:focus-within,
+.cern-search-bar:focus-within {
+  border-color: var(--accent);
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+  box-shadow: var(--focus-ring);
+}
+
+.search-bar--hero:focus-within,
+.cern-search-bar--hero:focus-within {
+  outline: 2px solid #ffffff;
+  outline-offset: 3px;
+}
+
+.search-bar__icon {
+  width: 19px;
+  height: 19px;
+  color: var(--muted);
+  flex-shrink: 0;
+}
+
+.search-bar input,
+.cern-search-bar input {
+  flex: 1;
+  min-width: 0;
+  min-height: 44px;
+  padding: 0 12px;
+  border: 0;
+  background: transparent;
+  color: var(--ink);
+  font: 0.975rem var(--font);
+}
+
+.search-bar input::placeholder,
+.cern-search-bar input::placeholder {
   color: var(--muted);
 }
 
-.status-badge {
-  display: inline-block;
-  padding: 0.25rem 0.75rem;
-  border-radius: 999px;
-  font-size: 0.875rem;
+.search-bar input:focus,
+.search-bar input:focus-visible,
+.cern-search-bar input:focus,
+.cern-search-bar input:focus-visible {
+  outline: 2px solid transparent;
+}
+
+.search-bar__btn,
+.cern-search-bar__btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 22px;
+  border: 0;
+  border-radius: var(--radius);
+  background: var(--accent-btn);
+  color: var(--on-accent);
+  font: 600 0.9rem var(--font);
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background-color var(--duration-fast) ease;
+}
+
+.search-bar__btn:hover,
+.cern-search-bar__btn:hover {
+  background: var(--accent-btn-hover);
+}
+
+.search-bar__btn svg,
+.cern-search-bar__btn svg {
+  width: 17px;
+  height: 17px;
+  flex-shrink: 0;
+}
+
+/* === Archival Cover Palettes by doc_type (shared by Home & Catalog) === */
+.doc-cover--book {
+  --cover-bg: var(--cover-book-bg);
+  --cover-spine: var(--cover-book-spine);
+  --cover-border: var(--cover-book-border);
+  --cover-ink: var(--cover-book-ink);
+  --cover-line: var(--cover-book-line);
+}
+
+.doc-cover--dissertation {
+  --cover-bg: var(--cover-dissertation-bg);
+  --cover-spine: var(--cover-dissertation-spine);
+  --cover-border: var(--cover-dissertation-border);
+  --cover-ink: var(--cover-dissertation-ink);
+  --cover-line: var(--cover-dissertation-line);
+}
+
+.doc-cover--thesis {
+  --cover-bg: var(--cover-thesis-bg);
+  --cover-spine: var(--cover-thesis-spine);
+  --cover-border: var(--cover-thesis-border);
+  --cover-ink: var(--cover-thesis-ink);
+  --cover-line: var(--cover-thesis-line);
+}
+
+.doc-cover--graduation_thesis {
+  --cover-bg: var(--cover-graduation-bg);
+  --cover-spine: var(--cover-graduation-spine);
+  --cover-border: var(--cover-graduation-border);
+  --cover-ink: var(--cover-graduation-ink);
+  --cover-line: var(--cover-graduation-line);
+}
+
+.doc-cover--proceedings {
+  --cover-bg: var(--cover-proceedings-bg);
+  --cover-spine: var(--cover-proceedings-spine);
+  --cover-border: var(--cover-proceedings-border);
+  --cover-ink: var(--cover-proceedings-ink);
+  --cover-line: var(--cover-proceedings-line);
+}
+
+.doc-cover--research_report {
+  --cover-bg: var(--cover-report-bg);
+  --cover-spine: var(--cover-report-spine);
+  --cover-border: var(--cover-report-border);
+  --cover-ink: var(--cover-report-ink);
+  --cover-line: var(--cover-report-line);
+}
+
+/* === 5-Level Availability Badges (Spec 5.6) === */
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+  font-size: 0.78125rem;
   font-weight: 600;
-  background: #e2e8f0;
-  color: var(--text);
+  line-height: 1.3;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
 }
 
-.status-ok {
-  background: var(--ok-bg);
-  color: var(--ok-text);
+.badge::before {
+  content: "";
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: currentColor;
+  flex-shrink: 0;
 }
 
-.status-offline {
-  background: var(--err-bg);
-  color: var(--err-text);
+.badge--available {
+  background: var(--badge-available-bg);
+  border-color: var(--badge-available-border);
+  color: var(--badge-available-fg);
+}
+
+.badge--out {
+  background: var(--badge-out-bg);
+  border-color: var(--badge-out-border);
+  color: var(--badge-out-fg);
+}
+
+.badge--reference {
+  background: var(--badge-reference-bg);
+  border-color: var(--badge-reference-border);
+  color: var(--badge-reference-fg);
+}
+
+.badge--unavailable {
+  background: var(--badge-unavailable-bg);
+  border-color: var(--badge-unavailable-border);
+  color: var(--badge-unavailable-fg);
+}
+
+.badge--none {
+  background: var(--badge-none-bg);
+  border-color: var(--badge-none-border);
+  color: var(--badge-none-fg);
+}
+
+/* === Shared States: Loading / Empty / Error (Zero-CLS) === */
+.state-loading {
+  display: grid;
+  gap: 14px;
+}
+
+.skeleton {
+  height: 124px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: linear-gradient(90deg, var(--surface) 25%, var(--skeleton-shine) 50%, var(--surface) 75%);
+  background-size: 200% 100%;
+  animation: shimmer 1.4s linear infinite;
+}
+
+@keyframes shimmer {
+  to {
+    background-position: -200% 0;
+  }
+}
+
+.state-box {
+  display: grid;
+  justify-items: start;
+  gap: 10px;
+  padding: 26px 28px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  color: var(--text-soft);
+}
+
+.state-box__title {
+  font-family: var(--font-display);
+  font-size: 1.25rem;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.state-box--error {
+  border-color: var(--error-border);
+  background: var(--error-bg);
+  color: var(--error-text);
+}
+
+.state-box--error .state-box__title {
+  color: var(--error-title);
+}
+
+/* === Shared Toast Notifications === */
+.toast-stack {
+  position: fixed;
+  top: calc(var(--header-h) + 14px);
+  right: 16px;
+  z-index: 300;
+  display: grid;
+  gap: 10px;
+  width: min(370px, calc(100vw - 32px));
+}
+
+.toast {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 13px 15px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius);
+  background: var(--paper);
+  box-shadow: var(--shadow-md);
+  color: var(--ink);
+  font-size: 0.875rem;
+}
+
+.toast--success {
+  border-color: var(--badge-available-border);
+  background: var(--badge-available-bg);
+  color: var(--badge-available-fg);
+}
+
+.toast--error {
+  border-color: var(--error-border);
+  background: var(--error-bg);
+  color: var(--error-title);
+}
+
+.toast--warning {
+  border-color: var(--badge-out-border);
+  background: var(--badge-out-bg);
+  color: var(--badge-out-fg);
+}
+
+.toast__body {
+  display: grid;
+  gap: 2px;
+}
+
+.toast__title {
+  font-size: 0.875rem;
+}
+
+.toast__msg {
+  font-size: 0.8125rem;
+}
+
+.toast__close {
+  min-width: 28px;
+  min-height: 28px;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: inherit;
+  font: 700 18px/1 var(--font);
+  cursor: pointer;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+@media (max-width: 640px) {
+  .search-bar,
+  .cern-search-bar {
+    flex-direction: column;
+    align-items: stretch;
+    padding: 8px;
+    gap: 8px;
+  }
+
+  .search-bar__icon {
+    display: none;
+  }
+
+  .search-bar input,
+  .cern-search-bar input {
+    padding: 0 10px;
+  }
+
+  .search-bar__btn,
+  .cern-search-bar__btn {
+    width: 100%;
+  }
+}
+
+@media (max-width: 720px) {
+  .state-box {
+    padding: 20px;
+  }
+
+  .data-table thead,
+  .cern-table thead {
+    display: none;
+  }
+
+  .data-table tr,
+  .cern-table tr {
+    display: block;
+    margin-bottom: 12px;
+    border: 1px solid var(--line-strong);
+    border-radius: var(--radius);
+    background: var(--paper);
+  }
+
+  .data-table td,
+  .cern-table td {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 10px 12px;
+    text-align: right;
+  }
+
+  .data-table td::before,
+  .cern-table td::before {
+    content: attr(data-label);
+    font-size: 0.78rem;
+    font-weight: 600;
+    color: var(--muted);
+    text-align: left;
+  }
+
+  .data-table tr td:last-child,
+  .cern-table tr td:last-child {
+    border-bottom: 0;
+  }
+}
+
+/* Touch devices: comfortable 44px tap targets */
+@media (pointer: coarse) {
+  .btn,
+  .desk-sm-btn,
+  .bo-menu a,
+  .chat-prompt-btn {
+    min-height: 44px;
+  }
+}
+
+/* Print stylesheet for receipts, fine statements, and graduation clearance certificates */
+@media print {
+  .site-header,
+  .site-footer,
+  .bo-topbar,
+  .bo-sidebar,
+  .bo-subtabs,
+  .report-filters,
+  .bo-actions-cell,
+  .bo-form-actions,
+  .toast-stack,
+  .skip-link,
+  button,
+  .btn {
+    display: none !important;
+  }
+
+  body,
+  .bo-content,
+  .report-table-wrap,
+  .bo-form-panel {
+    background: #ffffff !important;
+    color: #000000 !important;
+    border-color: #bbbbbb !important;
+    box-shadow: none !important;
+    padding: 0 !important;
+  }
+
+  main {
+    padding-top: 0 !important;
+  }
+
+  .backoffice {
+    display: block !important;
+  }
+
+  table {
+    page-break-inside: auto;
+  }
+
+  tr {
+    page-break-inside: avoid;
+    page-break-after: auto;
+  }
 }

@@ -1,0 +1,103 @@
+/* Shared UI primitives: ErrorBoundary & native <dialog> ConfirmDialog.
+   Uses modern academic semantic tokens from src/styles.css. */
+
+.err-boundary {
+  min-height: 50vh;
+  display: grid;
+  place-items: center;
+  padding: var(--space-6) var(--space-4);
+}
+
+.err-boundary__card {
+  max-width: 520px;
+  width: 100%;
+  background: var(--paper);
+  border: 1px solid var(--error-border);
+  border-radius: var(--radius-lg);
+  padding: var(--space-5);
+  box-shadow: var(--shadow-md);
+}
+
+.err-boundary__card h1 {
+  font-family: var(--font-display);
+  font-size: 1.35rem;
+  color: var(--error-title);
+  margin-bottom: var(--space-2);
+}
+
+.err-boundary__msg {
+  color: var(--text-soft);
+  margin: 0 0 var(--space-5);
+  word-break: break-word;
+}
+
+.err-boundary__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+}
+
+.ui-dialog,
+.cern-dialog {
+  padding: 0;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-lg);
+  background: var(--paper);
+  color: var(--text);
+  max-width: 460px;
+  width: calc(100% - 2rem);
+  box-shadow: var(--shadow-lg);
+}
+
+.ui-dialog--danger,
+.cern-dialog--danger {
+  border-color: var(--error-border);
+}
+
+.ui-dialog::backdrop,
+.cern-dialog::backdrop {
+  background: rgb(15 27 45 / 0.52);
+  backdrop-filter: blur(2px);
+}
+
+.ui-dialog__inner,
+.cern-dialog__inner {
+  padding: var(--space-5);
+}
+
+.ui-dialog__title,
+.cern-dialog__title {
+  font-family: var(--font-display);
+  font-size: 1.2rem;
+  margin: 0 0 var(--space-2);
+  color: var(--ink);
+}
+
+.ui-dialog__body,
+.cern-dialog__body {
+  margin: 0 0 var(--space-5);
+  color: var(--text-soft);
+  line-height: 1.6;
+}
+
+.ui-dialog__actions,
+.cern-dialog__actions {
+  display: flex;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.ui-dialog__danger-btn,
+.cern-dialog__danger-btn {
+  background: var(--error-title);
+  border-color: var(--error-title);
+  color: #ffffff;
+}
+
+.ui-dialog__danger-btn:hover:not(:disabled),
+.cern-dialog__danger-btn:hover:not(:disabled) {
+  background: var(--badge-unavailable-fg);
+  border-color: var(--badge-unavailable-fg);
+  color: #ffffff;
+}

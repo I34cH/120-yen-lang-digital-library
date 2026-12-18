@@ -10,4 +10,22 @@
 
 1. **Không sửa** file migration đã được merge vào `main`. Muốn chỉnh sửa bảng, hãy tạo file migration mới với số thứ tự tiếp theo.
 2. Mọi file trong `migrations/` nên viết an toàn (ưu tiên `IF NOT EXISTS` khi phù hợp).
-3. Nếu chạy bằng `docker compose up -d`, PostgreSQL sẽ tự động chạy các file trong `database/migrations/` khi khởi tạo database lần đầu.
+3. Với `docker compose --profile with-db up -d postgres`, PostgreSQL chạy các migration tiến được mount rõ ràng trong `compose.yaml` khi khởi tạo volume lần đầu. **Không mount toàn bộ thư mục migrations** vì chứa cả rollback. Thêm migration mới thì thêm mount tương ứng; DB đã có volume phải chạy migration mới thủ công.
+
+## M3c: file số
+
+- `002_title_files.sql` tạo `title_files`, các bảng phụ thuộc tối thiểu và download log; có rollback riêng, chỉ chạy thủ công khi chấp nhận mất dữ liệu các bảng đó.
+- `schema.sql` là entry point psql (`\\ir`) dựng schema từ các migration tiến, chỉ dùng cho DB rỗng: `psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f database/schema.sql`. URL psql dùng `postgresql://`, không có `+psycopg`.
+- Nạp manifest, test upload và các phụ thuộc: xem [docs/title-files.md](../docs/title-files.md).
+
+## Demo từ PDF mẫu, không cần Excel
+
+Chạy `python -m database.scripts.setup_sample_demo --apply` từ root sau khi bật Docker: tạo DB demo riêng, áp migration tiến còn thiếu, trích catalog PDF, tạo tài khoản dịch vụ nạp và nạp manifest. Cấu hình riêng nằm ở `local/demo.env`, không ghi đè env của dự án. Migration 003 bổ sung metadata nguyên văn và nguồn trích xuất; không tự điền dữ liệu thiếu. File thực nằm ở `local/demo-title-files`; hướng dẫn API và kết quả nạp trong `docs/title-files.md`.
+
+## Schema lõi đầy đủ (Migration 004, 005 & Seed nền)
+
+- `004_core_library_schema.sql` (+ `004_core_library_schema_rollback.sql`) mở rộng `users`, `titles`, `title_views` từ `002`/`003` và tạo đủ 28 bảng nghiệp vụ (+ 3 bảng hệ thống), 3 Views (`v_title_availability`, `v_title_quality`, `v_reader_debt`), các Partial Unique Index chống tranh chấp và Triggers vòng đời.
+- `005_pending_reader_nullable_card.sql` (+ `005_pending_reader_nullable_card_rollback.sql`) cho phép `readers.card_no`, `readers.reader_type_id`, `readers.faculty_id` nhận `NULL` khi hồ sơ ở trạng thái `pending` (phục vụ tự đăng ký M1) và bắt buộc `NOT NULL` khi thẻ chuyển sang `active`/`locked`/`closed`.
+- `database/seeds/001_sample_data.sql` nạp dữ liệu nền phát triển (`reader_types`, `faculties`, `shelves`, `categories`), không chứa mật khẩu hay dữ liệu cá nhân thật.
+- Khi khởi tạo mới bằng `compose.yaml` (`--profile with-db`), `001`–`005` và `001_sample_data.sql` được mount tự động. **Nếu đã có volume Docker cũ từ trước**, áp dụng thủ công các migration còn thiếu — đặc biệt là `005_pending_reader_nullable_card.sql` (cùng `004_core_library_schema.sql` và `seeds/001_sample_data.sql` nếu chưa chạy), ví dụ:
+  `psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f database/migrations/005_pending_reader_nullable_card.sql`.

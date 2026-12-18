@@ -1,0 +1,342 @@
+/* Modern Academic Circulation Desk (L1 Checkout & L2 Return) */
+
+.desk-page {
+  display: grid;
+  gap: 16px;
+}
+
+.desk-mode-tabs {
+  display: inline-flex;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius);
+  overflow: hidden;
+  background: var(--surface);
+}
+
+.desk-mode-btn {
+  min-height: 36px;
+  padding: 0 14px;
+  border: 0;
+  border-right: 1px solid var(--line-strong);
+  background: transparent;
+  color: var(--text-soft);
+  font: 600 0.85rem var(--font);
+  cursor: pointer;
+  transition:
+    background-color var(--duration-fast) ease,
+    color var(--duration-fast) ease;
+}
+
+.desk-mode-btn:last-child {
+  border-right: 0;
+}
+
+.desk-mode-btn:hover:not(.is-active) {
+  background: var(--surface-strong);
+  color: var(--ink);
+}
+
+.desk-mode-btn.is-active {
+  background: var(--accent-btn);
+  color: var(--on-accent);
+}
+
+.desk-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(300px, 0.9fr);
+  gap: 16px;
+  align-items: start;
+}
+
+.desk-panel {
+  display: grid;
+  grid-template-columns: minmax(0, 560px) minmax(0, 1fr);
+  gap: 16px;
+  align-items: start;
+}
+
+.desk-card {
+  display: grid;
+  gap: 14px;
+  padding: 18px 20px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius);
+  background: var(--paper);
+  box-shadow: var(--shadow-sm);
+}
+
+.desk-card--receipt {
+  background: var(--surface);
+  border-color: var(--accent-line);
+}
+
+.desk-card h2 {
+  font-family: var(--font);
+  font-size: 1rem;
+  font-weight: 700;
+}
+
+.desk-card__lead {
+  font-size: 0.84rem;
+  color: var(--muted);
+}
+
+.desk-inline-form {
+  display: flex;
+  gap: 8px;
+}
+
+.desk-inline-form input,
+.desk-return-form input,
+.desk-return-form select,
+.desk-card select {
+  flex: 1;
+  min-width: 0;
+  min-height: 38px;
+  padding: 0 11px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-sm);
+  background: var(--paper);
+  color: var(--ink);
+  font: 0.875rem var(--font);
+}
+
+.desk-inline-form input:focus,
+.desk-return-form input:focus,
+.desk-return-form select:focus,
+.desk-card select:focus {
+  border-color: var(--accent);
+  box-shadow: var(--focus-ring);
+  outline: none;
+}
+
+.desk-return-form {
+  display: grid;
+  gap: 12px;
+}
+
+.desk-reader {
+  display: grid;
+  gap: 14px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+}
+
+.desk-reader__header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.desk-reader__name {
+  font-family: var(--font-display);
+  font-size: 1.15rem;
+}
+
+.desk-reader__meta {
+  font-size: 0.82rem;
+  color: var(--muted);
+  margin-top: 2px;
+}
+
+.desk-kpis {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  margin: 0;
+}
+
+.desk-kpis > div {
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+}
+
+.desk-kpis dt {
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.desk-kpis dd {
+  margin: 4px 0 0;
+  font-size: 1.1rem;
+  font-weight: 700;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+
+.desk-reasons {
+  margin: 6px 0 0;
+  padding-left: 18px;
+}
+
+.desk-section {
+  display: grid;
+  gap: 10px;
+}
+
+.desk-section h3 {
+  font-size: 0.92rem;
+}
+
+.desk-section__bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.desk-inline-select {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.desk-inline-select select {
+  min-height: 32px;
+  padding: 0 8px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-sm);
+  background: var(--paper);
+  color: var(--ink);
+  font: 0.82rem var(--font);
+}
+
+.desk-row-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.desk-sm-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 30px;
+  padding: 4px 10px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-sm);
+  background: var(--paper);
+  color: var(--ink);
+  font: 600 0.78rem var(--font);
+  cursor: pointer;
+}
+
+.desk-sm-btn:hover:not(:disabled) {
+  background: var(--surface);
+  border-color: var(--muted);
+}
+
+.desk-sm-btn:disabled {
+  opacity: 0.48;
+  cursor: not-allowed;
+}
+
+.barcode-queue {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.barcode-queue li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+}
+
+.desk-receipt-dl {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+}
+
+.desk-receipt-dl__row {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 8px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--line);
+  font-size: 0.86rem;
+}
+
+.desk-receipt-dl__row:last-child {
+  padding-bottom: 0;
+  border-bottom: 0;
+}
+
+.desk-receipt-dl dt {
+  color: var(--muted);
+  font-weight: 600;
+}
+
+.desk-receipt-dl dd {
+  margin: 0;
+  color: var(--ink);
+  text-align: right;
+}
+
+/* Prominent HTTP 409 Last-Copy Concurrency Conflict Alert */
+.form-alert {
+  padding: 10px 14px;
+  border: 1px solid var(--error-border);
+  border-radius: var(--radius-sm);
+  background: var(--error-bg);
+  color: var(--error-text);
+  font-size: 0.85rem;
+}
+
+.form-alert strong {
+  color: var(--error-title);
+}
+
+.form-alert--conflict {
+  border-color: var(--error-title);
+  border-left: 4px solid var(--error-title);
+  background: var(--error-bg);
+  color: var(--error-title);
+}
+
+.desk-jump-btn {
+  margin-top: 8px;
+}
+
+@media (max-width: 1080px) {
+  .desk-grid,
+  .desk-panel {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 600px) {
+  .desk-kpis {
+    grid-template-columns: 1fr;
+  }
+
+  .desk-inline-form {
+    flex-direction: column;
+  }
+
+  .desk-mode-tabs {
+    width: 100%;
+  }
+
+  .desk-mode-btn {
+    flex: 1;
+    padding: 0 8px;
+  }
+}

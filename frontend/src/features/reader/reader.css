@@ -1,0 +1,622 @@
+/* Modern Academic Reader Portal (/tai-khoan) & Document Detail Reader Actions.
+   Uses semantic tokens from src/styles.css — zero hardcoded hex values. */
+
+.reader-page {
+  padding-block: 28px clamp(56px, 7vw, 88px);
+  display: grid;
+  gap: 20px;
+}
+
+.reader-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px 24px;
+  padding: 22px 24px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+}
+
+.reader-head__identity {
+  display: grid;
+  gap: 8px;
+}
+
+.reader-head__title-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 14px;
+}
+
+.reader-head h1 {
+  font-family: var(--font-display);
+  font-size: clamp(1.5rem, 2.5vw, 1.95rem);
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.reader-head__meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 16px;
+  font-size: 0.9rem;
+  color: var(--text-soft);
+}
+
+.reader-head__meta strong {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.reader-head__meta-item {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 5px;
+}
+
+.reader-head__meta-label {
+  color: var(--muted);
+  font-size: 0.82rem;
+}
+
+.reader-head__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+/* Horizontal scrollable academic tablist with edge fade cues */
+.reader-tabs__wrap {
+  position: relative;
+  min-width: 0;
+}
+
+.reader-tabs__wrap::before,
+.reader-tabs__wrap::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 1px;
+  width: 36px;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity var(--duration-fast) ease;
+  z-index: 2;
+}
+
+.reader-tabs__wrap::before {
+  left: 0;
+  background: linear-gradient(90deg, var(--paper) 18%, transparent);
+}
+
+.reader-tabs__wrap::after {
+  right: 0;
+  background: linear-gradient(270deg, var(--paper) 18%, transparent);
+}
+
+.reader-tabs__wrap.has-more-left::before {
+  opacity: 1;
+}
+
+.reader-tabs__wrap.has-more-right::after {
+  opacity: 1;
+}
+
+.reader-tabs__nav {
+  display: flex;
+  gap: 4px;
+  overflow-x: auto;
+  border-bottom: 1px solid var(--line-strong);
+  scrollbar-width: none;
+  scroll-snap-type: x proximity;
+  -webkit-overflow-scrolling: touch;
+}
+
+.reader-tabs__nav::-webkit-scrollbar {
+  display: none;
+}
+
+.reader-tabs__btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  margin-bottom: -1px;
+  padding: 8px 15px;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  background: transparent;
+  color: var(--text-soft);
+  font: 600 0.885rem var(--font);
+  white-space: nowrap;
+  flex-shrink: 0;
+  scroll-snap-align: center;
+  cursor: pointer;
+  transition:
+    color var(--duration-fast) ease,
+    border-color var(--duration-fast) ease;
+}
+
+.reader-tabs__btn:hover {
+  color: var(--ink);
+}
+
+.reader-tabs__btn.is-active {
+  border-bottom-color: var(--accent);
+  color: var(--accent);
+}
+
+.reader-tabs__panel {
+  min-width: 0;
+}
+
+.reader-stack {
+  display: grid;
+  gap: 20px;
+}
+
+.reader-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 16px;
+}
+
+.reader-toolbar__summary {
+  font-size: 0.875rem;
+  color: var(--muted);
+}
+
+.reader-filter-group {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.reader-filter-btn {
+  min-height: 36px;
+  padding: 6px 13px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius);
+  background: var(--paper);
+  color: var(--text-soft);
+  font: 600 0.825rem var(--font);
+  cursor: pointer;
+  transition:
+    background-color var(--duration-fast) ease,
+    border-color var(--duration-fast) ease,
+    color var(--duration-fast) ease;
+}
+
+.reader-filter-btn:hover {
+  background: var(--surface);
+  color: var(--ink);
+}
+
+.reader-filter-btn[aria-pressed="true"] {
+  background: var(--accent-btn);
+  border-color: var(--accent-btn);
+  color: var(--on-accent);
+}
+
+/* Table refinements */
+.reader-table-wrap {
+  width: 100%;
+  overflow-x: auto;
+}
+
+.data-table th.reader-num,
+.data-table td.reader-num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.reader-nowrap {
+  white-space: nowrap;
+}
+
+.reader-cell-title {
+  display: grid;
+  gap: 2px;
+}
+
+.reader-cell-title a {
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.reader-cell-title a:hover {
+  text-decoration: underline;
+}
+
+.reader-cell-sub {
+  font-size: 0.78rem;
+  color: var(--muted);
+}
+
+.reader-sm-btn {
+  min-height: 34px;
+  padding: 5px 12px;
+  font-size: 0.825rem;
+}
+
+.reader-action-hint {
+  display: inline-block;
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+
+/* Debt summary band */
+.reader-debt-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 24px;
+  padding: 18px 20px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+}
+
+.reader-debt-bar--owed {
+  border-color: var(--badge-out-border);
+  background: var(--badge-out-bg);
+}
+
+.reader-debt-bar__label {
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.reader-debt-bar__amount {
+  font-family: var(--font-display);
+  font-size: clamp(1.35rem, 2.2vw, 1.7rem);
+  font-weight: 600;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+
+.reader-debt-bar__note {
+  max-width: 56ch;
+  font-size: 0.86rem;
+  color: var(--text-soft);
+}
+
+.reader-subsection {
+  display: grid;
+  gap: 12px;
+}
+
+.reader-subsection__title {
+  font-family: var(--font-display);
+  font-size: 1.15rem;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+/* Purchase suggestion form */
+.reader-form {
+  display: grid;
+  gap: 16px;
+  padding: 22px 24px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+}
+
+.reader-form h2 {
+  font-family: var(--font-display);
+  font-size: 1.2rem;
+  font-weight: 600;
+}
+
+.reader-form__grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px;
+}
+
+.reader-form__actions {
+  display: flex;
+  justify-content: flex-start;
+}
+
+/* Bookmarks & Notifications lists */
+.reader-list {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.reader-list__item {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 18px;
+  padding: 15px 18px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--paper);
+}
+
+.reader-list__item.is-unread {
+  border-color: var(--accent-line);
+  background: var(--accent-soft);
+}
+
+.reader-list__content {
+  display: grid;
+  gap: 5px;
+  min-width: 0;
+  flex: 1 1 240px;
+}
+
+.reader-list__top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 10px;
+}
+
+.reader-list__title {
+  font-weight: 600;
+  color: var(--ink);
+  text-decoration: none;
+}
+
+.reader-list__title:hover {
+  text-decoration: underline;
+}
+
+.reader-list__text {
+  font-size: 0.875rem;
+  color: var(--text-soft);
+  line-height: 1.5;
+}
+
+.reader-list__date {
+  font-size: 0.78rem;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Pagination styles for Loan History (compatible with PageControls markup) */
+.reader-pager {
+  display: flex;
+  justify-content: center;
+  padding-top: 8px;
+}
+
+.reader-pager .pager {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.reader-pager .pager__btn,
+.reader-pager .pager__num {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 38px;
+  min-height: 38px;
+  padding: 0 10px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius);
+  background: var(--paper);
+  color: var(--ink);
+  font: 600 0.85rem var(--font);
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+  transition:
+    background-color var(--duration-fast) ease,
+    border-color var(--duration-fast) ease,
+    color var(--duration-fast) ease;
+}
+
+.reader-pager .pager__btn:hover:not(:disabled),
+.reader-pager .pager__num:hover:not([aria-current="page"]) {
+  background: var(--surface);
+  border-color: var(--muted);
+}
+
+.reader-pager .pager__btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.reader-pager .pager__btn svg {
+  width: 16px;
+  height: 16px;
+}
+
+.reader-pager .pager__num[aria-current="page"] {
+  background: var(--accent-btn);
+  border-color: var(--accent-btn);
+  color: var(--on-accent);
+}
+
+.reader-pager .pager__dots {
+  padding: 0 4px;
+  color: var(--muted);
+}
+
+/* Compact mobile cards for Active Loans & Loan History (<= 720px) */
+.reader-mobile-cards {
+  display: none;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  gap: 10px;
+}
+
+.reader-card {
+  display: grid;
+  gap: 8px;
+  padding: 14px 15px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius);
+  background: var(--paper);
+}
+
+.reader-card__top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.reader-card__heading {
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+  text-align: left;
+}
+
+.reader-card__title {
+  font-size: 0.94rem;
+  font-weight: 600;
+  line-height: 1.35;
+  color: var(--link);
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+
+.reader-card__title:hover {
+  text-decoration: underline;
+}
+
+.reader-card__call {
+  font-family: var(--font-mono);
+  font-size: 0.76rem;
+  color: var(--muted);
+}
+
+.reader-card__meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 6px;
+  font-size: 0.8125rem;
+  line-height: 1.45;
+  color: var(--text-soft);
+  font-variant-numeric: tabular-nums;
+}
+
+.reader-card__barcode {
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--ink);
+  white-space: nowrap;
+}
+
+.reader-card__sep {
+  color: var(--muted);
+}
+
+.reader-card__foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-top: 8px;
+  border-top: 1px solid var(--line);
+}
+
+/* Document Detail circulation status (single badge + one concise summary line) */
+.circulation-status {
+  display: grid;
+  justify-items: start;
+  gap: 8px;
+}
+
+.circulation-status__summary {
+  margin: 0;
+  font-size: 0.875rem;
+  line-height: 1.5;
+  color: var(--text-soft);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Document Detail reader action helpers inside DocumentCirculationBox */
+.circulation-reader-note {
+  padding: 10px 12px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius);
+  background: var(--paper);
+  font-size: 0.825rem;
+  line-height: 1.5;
+  color: var(--text-soft);
+}
+
+.circulation-reader-note--warning {
+  border-color: var(--badge-out-border);
+  background: var(--badge-out-bg);
+  color: var(--badge-out-fg);
+}
+
+.circulation-reader-note--success {
+  border-color: var(--badge-available-border);
+  background: var(--badge-available-bg);
+  color: var(--badge-available-fg);
+  display: grid;
+  gap: 6px;
+}
+
+.circulation-reader-note--error {
+  border-color: var(--error-border);
+  background: var(--error-bg);
+  color: var(--error-title);
+}
+
+.circulation-reader-link {
+  font-size: 0.825rem;
+  font-weight: 600;
+  color: inherit;
+}
+
+.circulation-box__bookmark-btn.is-saved {
+  border-color: var(--accent-line);
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+@media (max-width: 720px) {
+  .reader-desktop-table {
+    display: none;
+  }
+
+  .reader-mobile-cards {
+    display: grid;
+  }
+
+  .reader-head {
+    padding: 18px;
+  }
+
+  .reader-form {
+    padding: 18px;
+  }
+
+  .reader-form__grid {
+    grid-template-columns: 1fr;
+  }
+
+  .reader-num {
+    text-align: right;
+  }
+}
