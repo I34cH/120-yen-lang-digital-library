@@ -11,6 +11,5 @@ Files were cropped to `3:2` and encoded as responsive WebP variants (`1920w`, `9
 | `contact.webp`, `contact-640.webp` | Sunlit university library reference desk with a librarian assisting a student with a textbook and laptop | AI-generated editorial illustration (project asset) | Project team | Project-owned |
 | `services-mit.webp`, `services-mit-640.webp` | Interior of MIT Barker Engineering Library under the Great Dome | https://commons.wikimedia.org/wiki/File:Barker_Library_MIT_October_2014_002.jpg | Wikimedia Commons contributor | CC BY-SA 3.0 |
 | `about-tudelft.webp`, `about-tudelft-640.webp` | Delft University of Technology (TU Delft) Library campus with sloped green roof and central cone | https://commons.wikimedia.org/wiki/File:Library_Delft_University_of_Technology_01.jpg | Wikimedia Commons contributor | CC BY-SA 4.0 |
-| `logo-ussh.png` | Official seal of VNU University of Social Sciences and Humanities (VNU-USSH) | https://ussh.vnu.edu.vn/assets/ussh/gioi-thieu/2025_07/logo-ussh-2.png | VNU-USSH | Official university emblem |
 
 Licence texts: https://creativecommons.org/publicdomain/zero/1.0/ · https://unsplash.com/license

@@ -1,10 +1,7 @@
-// Real contact details of the library (VNU-USSH campus).
-// Keep hours, email, and phone empty until the faculty desk confirms them.
+// Real contact details of the library. Leave a value empty until the team has confirmed it:
+// the Contact page and the footer then show "Đang cập nhật" instead of an invented one.
 export const SITE_INFO = {
-  address: {
-    vi: "336 Nguyễn Trãi, Thanh Xuân, Hà Nội",
-    en: "336 Nguyen Trai, Thanh Xuan, Hanoi",
-  },
+  address: { vi: "", en: "" },
   hours: { vi: "", en: "" },
   email: "",
   phone: "",

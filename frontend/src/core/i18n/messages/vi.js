@@ -1,8 +1,7 @@
 // Từ điển giao diện tiếng Việt (chuẩn NFC, văn phong thư viện đại học, không dịch máy).
 // Mọi khoá tại đây bắt buộc khớp 1:1 với en.js (kiểm chứng bởi tests/i18n.test.js).
 export default {
-  brand: "Thư viện USSH",
-  "brand.unit": "Đại học Quốc gia Hà Nội",
+  brand: "Thư viện",
   skip: "Chuyển tới nội dung chính",
 
   "nav.label": "Điều hướng chính",
@@ -45,9 +44,9 @@ export default {
   "docTypeDesc.proceedings": "Kỷ yếu hội thảo chuyên ngành, đọc tại chỗ.",
   "docTypeDesc.research_report": "Báo cáo đề tài khoa học của giảng viên và sinh viên.",
 
-  "home.hero.title": "Chào mừng đến với Thư viện USSH",
+  "home.hero.title": "Chào mừng đến với Thư viện",
   "home.hero.lead":
-    "Thư viện và kho lưu trữ học thuật của Trường ĐH Khoa học Xã hội và Nhân văn. Đội ngũ thủ thư luôn sẵn sàng hỗ trợ bạn tìm kiếm, khai thác và nghiên cứu tài liệu.",
+    "Thư viện và kho lưu trữ học thuật của khoa. Đội ngũ thủ thư luôn sẵn sàng hỗ trợ bạn tìm kiếm, khai thác và nghiên cứu tài liệu.",
   "home.hero.browse": "Xem toàn bộ danh mục",
   "home.quick.newest": "Mới bổ sung",
   "home.quick.mostLoaned": "Mượn nhiều",
@@ -410,12 +409,9 @@ export default {
   "chat.err.unavailable": "Trợ lý tạm gián đoạn. Bạn có thể dùng trang Tra cứu để tìm sách ngay.",
   "chat.err.searchLink": "Mở trang Tra cứu",
 
-  "footer.libraryFull": "Thư viện Trường Đại học Khoa học Xã hội và Nhân văn",
-  "footer.institution": "Đại học Quốc gia Hà Nội (VNU-USSH)",
   "footer.aboutCol": "Khám phá",
   "footer.collectionsCol": "Danh mục tài liệu",
-  "footer.portalLink": "Cổng thông tin Trường (ussh.vnu.edu.vn)",
-  "footer.credit": "© 2026 Thư viện Trường Đại học Khoa học Xã hội và Nhân văn, ĐHQGHN (VNU-USSH).",
+  "footer.credit": "© 2026 Thư viện. Cổng tra cứu sách và tài liệu số.",
 
   // pha2-ban-doc
   "auth.login.showPassword": "Hiện mật khẩu",

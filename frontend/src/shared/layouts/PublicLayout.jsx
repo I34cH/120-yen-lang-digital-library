@@ -191,18 +191,7 @@ export default function PublicLayout() {
           <div className="wrap site-footer__grid">
             <div className="site-footer__col site-footer__col--identity">
               <Link className="site-footer__identity-lockup" to="/">
-                <img
-                  className="site-footer__crest"
-                  src="/media/logo-ussh.png"
-                  width="48"
-                  height="48"
-                  alt=""
-                  aria-hidden="true"
-                />
-                <div className="site-footer__identity-text">
-                  <p className="site-footer__library-full">{t("footer.libraryFull")}</p>
-                  <p className="site-footer__institution">{t("footer.institution")}</p>
-                </div>
+                <p className="site-footer__library-full">{t("brand")}</p>
               </Link>
               {contactLines.length > 0 && (
                 <ul className="site-footer__links site-footer__links--meta">
@@ -213,14 +202,6 @@ export default function PublicLayout() {
                   ))}
                 </ul>
               )}
-              <a
-                className="site-footer__portal"
-                href="https://ussh.vnu.edu.vn"
-                target="_blank"
-                rel="noopener noreferrer"
-              >
-                {t("footer.portalLink")} ↗
-              </a>
             </div>
 
             <div className="site-footer__col">
