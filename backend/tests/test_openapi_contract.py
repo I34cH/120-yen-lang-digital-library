@@ -44,6 +44,20 @@ REQUIRED_PATHS = {
     "/api/v1/admin/reader-types",
     "/api/v1/admin/reader-types/{type_id}",
     "/api/v1/admin/audit-logs",
+    "/api/v1/reports/dashboard",
+    "/api/v1/reports/loans-summary",
+    "/api/v1/reports/overdue-debt",
+    "/api/v1/reports/top-titles",
+    "/api/v1/reports/inventory-status",
+    "/api/v1/reports/dormant-titles",
+    "/api/v1/reports/high-demand",
+    "/api/v1/reports/top-keywords",
+    "/api/v1/reports/zero-result-keywords",
+    "/api/v1/reports/category-interest",
+    "/api/v1/reports/peak-hours",
+    "/api/v1/reports/reader-behavior",
+    "/api/v1/reports/reader-segments",
+    "/api/v1/reports/data-quality",
 }
 
 

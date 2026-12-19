@@ -8,6 +8,7 @@ from backend.app.modules.documents.router import router as documents_router
 from backend.app.modules.fines.router import router as fines_router
 from backend.app.modules.purchase_requests.router import router as purchase_requests_router
 from backend.app.modules.readers.router import router as readers_router
+from backend.app.modules.reports.router import router as reports_router
 from backend.app.modules.reservations.router import router as reservations_router
 
 api_router = APIRouter(prefix="/api/v1")
@@ -20,3 +21,4 @@ api_router.include_router(fines_router)
 api_router.include_router(readers_router)
 api_router.include_router(purchase_requests_router)
 api_router.include_router(admin_router)
+api_router.include_router(reports_router)
