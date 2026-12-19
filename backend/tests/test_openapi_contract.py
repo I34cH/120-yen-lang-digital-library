@@ -13,6 +13,23 @@ REQUIRED_PATHS = {
     "/api/v1/documents/{title_id}/files/{file_id}/download",
     "/api/v1/documents/{title_id}/files",
     "/api/v1/files/{file_id}/download",
+    "/api/v1/readers",
+    "/api/v1/readers/{reader_id}",
+    "/api/v1/readers/{reader_id}/approve",
+    "/api/v1/readers/{reader_id}/renew-card",
+    "/api/v1/readers/{reader_id}/lock",
+    "/api/v1/readers/{reader_id}/unlock",
+    "/api/v1/readers/{reader_id}/reissue-card",
+    "/api/v1/readers/{reader_id}/close",
+    "/api/v1/readers/{reader_id}/reset-password",
+    "/api/v1/purchase-requests",
+    "/api/v1/purchase-requests/merge",
+    "/api/v1/purchase-requests/{request_id}/status",
+    "/api/v1/admin/staff",
+    "/api/v1/admin/staff/{staff_id}/status",
+    "/api/v1/admin/reader-types",
+    "/api/v1/admin/reader-types/{type_id}",
+    "/api/v1/admin/audit-logs",
 }
 
 
