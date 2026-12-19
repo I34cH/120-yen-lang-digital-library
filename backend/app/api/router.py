@@ -1,10 +1,16 @@
 from fastapi import APIRouter
 
 from backend.app.modules.auth.router import router as auth_router
+from backend.app.modules.borrowing.router import router as borrowing_router
 from backend.app.modules.catalog.router import router as catalog_router
 from backend.app.modules.documents.router import router as documents_router
+from backend.app.modules.fines.router import router as fines_router
+from backend.app.modules.reservations.router import router as reservations_router
 
 api_router = APIRouter(prefix="/api/v1")
 api_router.include_router(auth_router)
+api_router.include_router(borrowing_router)
 api_router.include_router(catalog_router)
 api_router.include_router(documents_router)
+api_router.include_router(reservations_router)
+api_router.include_router(fines_router)

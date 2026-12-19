@@ -14,6 +14,19 @@ REQUIRED_PATHS = {
     "/api/v1/documents/{title_id}/files/{file_id}/download",
     "/api/v1/documents/{title_id}/files",
     "/api/v1/files/{file_id}/download",
+    "/api/v1/borrowing/readers/{card_no}",
+    "/api/v1/borrowing/checkout",
+    "/api/v1/borrowing/return",
+    "/api/v1/borrowing/loan-items/{item_id}/renew",
+    "/api/v1/borrowing/loan-items/{item_id}/report-lost",
+    "/api/v1/reservations",
+    "/api/v1/reservations/{reservation_id}/fulfill",
+    "/api/v1/reservations/{reservation_id}/expire",
+    "/api/v1/reservations/{reservation_id}/cancel",
+    "/api/v1/fines",
+    "/api/v1/fines/{fine_id}/payments",
+    "/api/v1/fines/{fine_id}/waive",
+    "/api/v1/fines/{fine_id}/refund",
 }
 
 
