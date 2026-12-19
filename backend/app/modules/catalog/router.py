@@ -58,7 +58,7 @@ def get_document_detail(
 
 
 @router.post("/catalog/imports", response_model=ImportBatchCreateResponse, status_code=201)
-async def create_catalog_import(
+def create_catalog_import(
     file: UploadFile = File(...),
     user: Principal = Depends(staff_user),
     db: Session = Depends(get_db),
@@ -66,7 +66,7 @@ async def create_catalog_import(
     raw_name = FilePath(file.filename or "").name.strip()
     if not raw_name or any(ord(ch) < 32 for ch in raw_name):
         raise HTTPException(422, "Tên tệp không hợp lệ.")
-    data = await file.read(excel_importer.MAX_IMPORT_FILE_SIZE + 1)
+    data = file.file.read(excel_importer.MAX_IMPORT_FILE_SIZE + 1)
     if len(data) > excel_importer.MAX_IMPORT_FILE_SIZE:
         raise HTTPException(413, "Dung lượng tệp vượt quá giới hạn 5 MB.")
     result = excel_importer.execute_catalog_import(

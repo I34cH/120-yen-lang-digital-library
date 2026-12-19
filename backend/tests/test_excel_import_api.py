@@ -1,4 +1,5 @@
 from datetime import datetime
+import inspect
 from io import BytesIO
 from pathlib import Path
 
@@ -12,6 +13,7 @@ from backend.app.core.config import Settings
 from backend.app.core.database import get_db
 from backend.app.main import app
 from backend.app.modules.catalog.excel_importer import MAX_IMPORT_FILE_SIZE, execute_catalog_import
+from backend.app.modules.catalog.router import create_catalog_import
 from backend.tests.test_core_schema import core_pg_db  # noqa: F401 - pytest fixture
 from backend.tests.test_title_files_api import MemoryStorage, SECRET, token
 from database.scripts.import_title_files import import_manifest
@@ -166,6 +168,11 @@ def import_client(core_pg_db, monkeypatch):  # noqa: F811
         )
     finally:
         app.dependency_overrides.clear()
+
+
+def test_create_catalog_import_runs_in_threadpool():
+    # Blocking SQLAlchemy/openpyxl import must be a sync `def` so FastAPI runs it in the threadpool.
+    assert not inspect.iscoroutinefunction(create_catalog_import)
 
 
 def test_import_rbac_and_file_validation(import_client):
