@@ -27,6 +27,23 @@ REQUIRED_PATHS = {
     "/api/v1/fines/{fine_id}/payments",
     "/api/v1/fines/{fine_id}/waive",
     "/api/v1/fines/{fine_id}/refund",
+    "/api/v1/readers",
+    "/api/v1/readers/{reader_id}",
+    "/api/v1/readers/{reader_id}/approve",
+    "/api/v1/readers/{reader_id}/renew-card",
+    "/api/v1/readers/{reader_id}/lock",
+    "/api/v1/readers/{reader_id}/unlock",
+    "/api/v1/readers/{reader_id}/reissue-card",
+    "/api/v1/readers/{reader_id}/close",
+    "/api/v1/readers/{reader_id}/reset-password",
+    "/api/v1/purchase-requests",
+    "/api/v1/purchase-requests/merge",
+    "/api/v1/purchase-requests/{request_id}/status",
+    "/api/v1/admin/staff",
+    "/api/v1/admin/staff/{staff_id}/status",
+    "/api/v1/admin/reader-types",
+    "/api/v1/admin/reader-types/{type_id}",
+    "/api/v1/admin/audit-logs",
 }
 
 
