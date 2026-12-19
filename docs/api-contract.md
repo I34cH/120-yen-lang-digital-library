@@ -276,8 +276,8 @@ Quyền: Khách, Bạn đọc, Thủ thư, Admin (không cần đăng nhập). D
 - **`POST /api/v1/borrowing/loan-items/{id}/renew`** — Gia hạn 1 lượt mượn đang mở (`200 OK` / `409`).
 - **`POST /api/v1/borrowing/loan-items/{id}/report-lost`** — Ghi nhận báo mất bản sao đang mượn (`200 OK`).
 - **`POST /api/v1/fines/{id}/payments`** — Ghi nhận thu tiền phạt tại quầy: `{ "amount": 50000, "method": "cash | transfer" }` (`201 Created` / `409` nếu thu vượt dư nợ).
-- **`GET /api/v1/reports/loans-summary` (S2)** — Query: `year`, `doc_type`, `faculty_id`. Response `200 OK`: `{ "items": [{ "month": "2026-12", "doc_type": "book", "faculty_name": "...", "loan_count": 42 }], "total_loans": 42, "faculties": [{ "id": 1, "name": "..." }] }`.
-- **`GET /api/v1/reports/overdue-debt` (S3)** — Query: `faculty_id`, `min_days_late`, `page`, `page_size`. Response `200 OK`: `{ "items": [{ "loan_item_id": 1, "card_no": "...", "reader_name": "...", "faculty_name": "...", "title": "...", "barcode": "...", "due_at": "2026-12-01", "days_overdue": 8, "reader_debt": 40000 }], "total": 12, "page": 1, "page_size": 10, "faculties": [...] }`.
+- **`GET /api/v1/reports/loans-summary` (S2 — Ready, Issue #55)** — Query: `year`, `doc_type`, `faculty_id`. Response `200 OK`: `{ "items": [{ "month": "2026-12", "doc_type": "book", "faculty_name": "...", "loan_count": 42 }], "total_loans": 42, "faculties": [{ "id": 1, "name": "..." }] }`.
+- **`GET /api/v1/reports/overdue-debt` (S3 — Ready, Issue #55)** — Query: `faculty_id`, `min_days_late`, `page`, `page_size`. Response `200 OK`: `{ "items": [{ "loan_item_id": 1, "card_no": "...", "reader_name": "...", "faculty_name": "...", "title": "...", "barcode": "...", "due_at": "2026-12-01", "days_overdue": 8, "reader_debt": 40000 }], "total": 12, "page": 1, "page_size": 10, "faculties": [...] }`.
 
 ---
 
@@ -350,7 +350,7 @@ Quyền: Khách, Bạn đọc, Thủ thư, Admin (không cần đăng nhập). D
 
 > **Trạng thái: đề xuất từ Frontend (nhánh `feat/fe-backoffice-modules`), chờ Backend duyệt.** Toàn bộ yêu cầu Bearer token với vai trò `librarian` hoặc `admin` (nhóm `/api/v1/admin/*` và miễn phạt chỉ cho `admin`).
 
-- **Tổng quan (S1):** `GET /api/v1/reports/dashboard` (`active_loans`, `loans_today`, `returns_today`, `overdue_items`, `unpaid_fines_total`, `ready_holds`, `waiting_holds`, `pending_readers`, `new_purchase_requests`, `avg_quality_score`, `incomplete_titles`).
+- **Tổng quan (S1 — Ready, Issue #55):** `GET /api/v1/reports/dashboard` (`active_loans`, `loans_today`, `returns_today`, `overdue_items`, `unpaid_fines_total`, `ready_holds`, `waiting_holds`, `pending_readers`, `new_purchase_requests`, `avg_quality_score`, `incomplete_titles`).
 - **Bạn đọc & Thẻ (M2):** `GET /api/v1/readers`, `POST /api/v1/readers` (tạo tại quầy, trả `temp_password`), `POST /api/v1/readers/{id}/approve`, `POST /api/v1/readers/{id}/renew-card`, `POST /api/v1/readers/{id}/lock`, `POST /api/v1/readers/{id}/unlock`, `POST /api/v1/readers/{id}/reissue-card`, `POST /api/v1/readers/{id}/close`.
 - **Biên mục, Bản sao & Tệp số (M3):** `POST /api/v1/catalog/titles`, `POST /api/v1/catalog/titles/{id}/copies`, `POST /api/v1/catalog/titles/{id}/files` (`multipart/form-data`, `<= 20 MB`), `GET /api/v1/catalog/titles/{id}/edits`, `POST /api/v1/catalog/edits/{edit_id}/undo`.
 - **Giữ chỗ chờ lấy (M6) & Phiếu phạt (M7):** `GET /api/v1/reservations`, `POST /api/v1/reservations/{id}/{fulfill|expire|cancel}`; `GET /api/v1/fines`, `POST /api/v1/fines/{id}/payments`, `POST /api/v1/fines/{id}/waive` (Admin, bắt buộc `reason`), `POST /api/v1/fines/{id}/refund`.
@@ -409,7 +409,7 @@ Quyền: chỉ `admin` (`401` chưa đăng nhập, `403` không phải `admin`).
 
 ### Chi tiết Báo cáo thống kê mở rộng (Mục 7: S4–S7, B1–B6, Q1 & đề xuất từ B2/S7)
 
-> Trạng thái: đề xuất từ Frontend (Issue #27), Backend chưa làm.
+> Trạng thái: **Ready** (Backend triển khai tại Issue #55 cho 14 báo cáo S1–S7, B1–B6, Q1; riêng `POST /api/v1/purchase-requests` thuộc M10 / Issue #54).
 
 Quyền: `librarian` hoặc `admin` (`401` chưa đăng nhập, `403` vai trò `reader` không có quyền). Riêng B5 hiển thị thông tin cá nhân của một bạn đọc; các báo cáo còn lại chỉ trả số tổng hợp.
 
