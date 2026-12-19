@@ -30,8 +30,11 @@ class FineListResponse(BaseModel):
     items: list[FineItemOut]
 
 
+MAX_FINE_AMOUNT = Decimal("9999999999.99")
+
+
 class FinePaymentCreateRequest(BaseModel):
-    amount: Decimal = Field(gt=0)
+    amount: Decimal = Field(gt=0, le=MAX_FINE_AMOUNT, allow_inf_nan=False)
     method: PaymentMethod = "cash"
     receipt_no: str | None = Field(default=None, max_length=64)
 

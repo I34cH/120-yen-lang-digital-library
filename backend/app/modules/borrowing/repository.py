@@ -6,6 +6,9 @@ from sqlalchemy.orm import Session
 
 
 def get_reader_by_identifier(db: Session, identifier: str, *, for_update: bool = False) -> dict | None:
+    cleaned = identifier.strip()
+    if not cleaned:
+        return None
     lock_clause = "FOR UPDATE OF rd" if for_update else ""
     row = db.execute(
         text(
@@ -35,13 +38,58 @@ def get_reader_by_identifier(db: Session, identifier: str, *, for_update: bool =
             JOIN users u ON u.id = rd.user_id
             LEFT JOIN reader_types rt ON rt.id = rd.reader_type_id
             LEFT JOIN faculties f ON f.id = rd.faculty_id
-            WHERE lower(COALESCE(rd.card_no, '')) = lower(:ident)
+            WHERE (rd.card_no IS NOT NULL AND lower(rd.card_no) = lower(:ident))
                OR lower(rd.student_code) = lower(:ident)
+            ORDER BY
+                CASE
+                    WHEN rd.card_no IS NOT NULL AND lower(rd.card_no) = lower(:ident) THEN 1
+                    ELSE 2
+                END,
+                rd.id ASC
             LIMIT 1
             {lock_clause}
             """
         ),
-        {"ident": identifier.strip()},
+        {"ident": cleaned},
+    ).mappings().first()
+    return dict(row) if row else None
+
+
+def get_reader_by_id(db: Session, reader_id: int, *, for_update: bool = False) -> dict | None:
+    lock_clause = "FOR UPDATE OF rd" if for_update else ""
+    row = db.execute(
+        text(
+            f"""
+            SELECT
+                rd.id AS reader_id,
+                rd.user_id,
+                u.full_name,
+                u.email,
+                rd.card_no,
+                rd.student_code,
+                rd.status AS card_status,
+                rd.card_expiry,
+                rd.reader_type_id,
+                rt.name AS reader_type,
+                COALESCE(rt.max_items, 0) AS max_items,
+                COALESCE(rt.loan_days, 14) AS loan_days,
+                COALESCE(rt.max_renewals, 0) AS max_renewals,
+                COALESCE(rt.renew_days, 7) AS renew_days,
+                COALESCE(rt.max_reservations, 0) AS max_reservations,
+                COALESCE(rt.hold_days, 3) AS hold_days,
+                COALESCE(rt.fine_per_day, 0) AS fine_per_day,
+                COALESCE(rt.lost_fee, 0) AS lost_fee,
+                COALESCE(rt.max_debt, 0) AS max_debt,
+                f.name AS faculty_name
+            FROM readers rd
+            JOIN users u ON u.id = rd.user_id
+            LEFT JOIN reader_types rt ON rt.id = rd.reader_type_id
+            LEFT JOIN faculties f ON f.id = rd.faculty_id
+            WHERE rd.id = :rid
+            {lock_clause}
+            """
+        ),
+        {"rid": reader_id},
     ).mappings().first()
     return dict(row) if row else None
 
@@ -133,6 +181,21 @@ def lock_copies_by_barcodes(db: Session, barcodes_lower: list[str]) -> list[dict
         {"codes": barcodes_lower},
     ).mappings().all()
     return [dict(r) for r in rows]
+
+
+def get_reservation_by_id_for_update(db: Session, reservation_id: int) -> dict | None:
+    row = db.execute(
+        text(
+            """
+            SELECT id, reader_id, title_id, assigned_copy_id, status, expires_at
+            FROM reservations
+            WHERE id = :rid
+            FOR UPDATE
+            """
+        ),
+        {"rid": reservation_id},
+    ).mappings().first()
+    return dict(row) if row else None
 
 
 def get_ready_reservation_for_copy(db: Session, copy_id: int) -> dict | None:
@@ -233,6 +296,25 @@ def get_latest_closed_loan_item_for_copy(db: Session, copy_id: int) -> dict | No
 
 
 def lock_loan_item_for_update(db: Session, loan_item_id: int) -> dict | None:
+    """Acquire locks in strict global order: readers -> book_copies -> loan_items."""
+    keys = db.execute(
+        text(
+            """
+            SELECT l.reader_id, li.copy_id
+            FROM loan_items li
+            JOIN loans l ON l.id = li.loan_id
+            WHERE li.id = :item_id
+            """
+        ),
+        {"item_id": loan_item_id},
+    ).mappings().first()
+    if keys is None:
+        return None
+
+    # Enforce global lock hierarchy: readers -> book_copies -> loan_items
+    db.execute(text("SELECT id FROM readers WHERE id = :rid FOR UPDATE"), {"rid": keys["reader_id"]})
+    db.execute(text("SELECT id FROM book_copies WHERE id = :cid FOR UPDATE"), {"cid": keys["copy_id"]})
+
     row = db.execute(
         text(
             """
@@ -264,7 +346,7 @@ def lock_loan_item_for_update(db: Session, loan_item_id: int) -> dict | None:
             JOIN book_copies bc ON bc.id = li.copy_id
             JOIN titles t ON t.id = bc.title_id
             WHERE li.id = :item_id
-            FOR UPDATE OF li, bc
+            FOR UPDATE OF li
             """
         ),
         {"item_id": loan_item_id},

@@ -9,6 +9,7 @@ REQUIRED_PATHS = {
     "/api/v1/auth/change-password",
     "/api/v1/documents",
     "/api/v1/documents/{title_id}",
+    "/api/v1/catalog/imports",
     "/api/v1/catalog/titles/{title_id}/files",
     "/api/v1/documents/{title_id}/files/{file_id}/download",
     "/api/v1/documents/{title_id}/files",

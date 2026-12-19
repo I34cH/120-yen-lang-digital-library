@@ -1,5 +1,5 @@
 from datetime import datetime, timezone
-from decimal import Decimal
+from decimal import Decimal, InvalidOperation
 from uuid import uuid4
 
 from fastapi import HTTPException
@@ -58,9 +58,12 @@ def collect_fine_payment(
     receipt_no: str | None,
     staff_id: int,
 ) -> FinePaymentResponse:
-    amount_q = amount.quantize(Decimal("0.01"))
-    if amount_q <= 0:
-        raise HTTPException(422, "Số tiền thu phải lớn hơn 0.")
+    try:
+        amount_q = amount.quantize(Decimal("0.01"))
+    except (InvalidOperation, ValueError) as exc:
+        raise HTTPException(422, "Số tiền thu không hợp lệ.") from exc
+    if amount_q <= 0 or amount_q > Decimal("9999999999.99"):
+        raise HTTPException(422, "Số tiền thu phải lớn hơn 0 và nằm trong phạm vi cho phép.")
 
     try:
         fine = repository.lock_fine_for_update(db, fine_id)

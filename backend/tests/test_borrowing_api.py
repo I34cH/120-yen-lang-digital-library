@@ -14,6 +14,7 @@ from backend.app.core.database import get_db
 from backend.app.main import app
 from backend.app.modules.borrowing import service as borrowing_service
 from backend.app.modules.fines import service as fines_service
+from backend.app.modules.reservations import service as reservations_service
 from backend.tests.test_core_schema import core_pg_db  # noqa: F401 - pytest fixture
 from backend.tests.test_title_files_api import SECRET, token
 
@@ -668,3 +669,221 @@ def test_concurrent_fine_payment_prevents_overpayment(borrowing_env):
             {"fid": fine_id},
         ).scalar_one()
         assert float(total_paid) == 20000.0
+
+
+def test_review_regressions_blank_card_no_fulfill_drift_and_amount_overflow(borrowing_env):
+    """Regressions for PR #57 review items 1, 3, 4 and Vietnamese status labels."""
+    client = borrowing_env["client"]
+    db = borrowing_env["db"]
+    lib_h = {"Authorization": f"Bearer {token(borrowing_env['staff1_id'])}"}
+    r1 = borrowing_env["r1"]
+    t1 = borrowing_env["titles"]["t1"]
+
+    # Item 1: Seed a pending reader with card_no IS NULL -> whitespace lookup MUST NOT leak it
+    u_pend = db.execute(
+        text(
+            "INSERT INTO users (role_id, email, full_name) "
+            "SELECT id, 'pending-leak@test.local', 'Pending Reader' FROM roles WHERE name='reader' RETURNING id"
+        )
+    ).scalar_one()
+    db.execute(
+        text(
+            "INSERT INTO readers (user_id, reader_type_id, faculty_id, card_no, student_code, status) "
+            "SELECT :uid, reader_type_id, faculty_id, NULL, 'SV-PEND-999', 'pending' "
+            "FROM readers WHERE id = :ref"
+        ),
+        {"uid": u_pend, "ref": r1["reader_id"]},
+    )
+    db.commit()
+
+    # Whitespace GET -> 404 (never 200 leaking pending reader)
+    assert client.get("/api/v1/borrowing/readers/%20", headers=lib_h).status_code == 404
+    assert client.get("/api/v1/borrowing/readers/%20%20%20", headers=lib_h).status_code == 404
+    # Whitespace checkout -> 422
+    blank_co = client.post(
+        "/api/v1/borrowing/checkout",
+        headers=lib_h,
+        json={"card_no": "   ", "barcodes": ["BC-T1-A"], "loan_type": "home"},
+    )
+    assert blank_co.status_code == 422
+
+    # Nice-to-have: returning an available copy uses Vietnamese label "đang trên kệ"
+    ret_avail = client.post(
+        "/api/v1/borrowing/return",
+        headers=lib_h,
+        json={"barcode": "BC-T1-A", "condition": "normal"},
+    )
+    assert ret_avail.status_code == 409
+    assert "đang trên kệ" in ret_avail.json()["detail"]
+
+    # Item 3: fulfill_reservation MUST return 409 and NOT drift state if assigned copy is not 'on_hold'
+    copy_id = int(db.execute(text("SELECT id FROM book_copies WHERE barcode = 'BC-T1-A'")).scalar_one())
+    bad_res = int(
+        db.execute(
+            text(
+                "INSERT INTO reservations (reader_id, title_id, assigned_copy_id, status, ready_at, expires_at) "
+                "VALUES (:rid, :tid, :cid, 'ready', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP + INTERVAL '3 days') RETURNING id"
+            ),
+            {"rid": r1["reader_id"], "tid": t1, "cid": copy_id},
+        ).scalar_one()
+    )
+    db.commit()
+
+    ful_bad = client.post(f"/api/v1/reservations/{bad_res}/fulfill", headers=lib_h)
+    assert ful_bad.status_code == 409
+    assert db.execute(text("SELECT status FROM reservations WHERE id = :id"), {"id": bad_res}).scalar_one() == "ready"
+    assert db.execute(text("SELECT status FROM book_copies WHERE id = :id"), {"id": copy_id}).scalar_one() == "available"
+
+    # Item 4: Huge payment amount (1e30) -> 422, never HTTP 500 InvalidOperation
+    fine_id = int(
+        db.execute(
+            text("INSERT INTO fines (reader_id, type, amount, status) VALUES (:rid, 'card_fee', 20000, 'unpaid') RETURNING id"),
+            {"rid": r1["reader_id"]},
+        ).scalar_one()
+    )
+    db.commit()
+    for bad_amt in (1e30, 999999999999):
+        res_pay = client.post(
+            f"/api/v1/fines/{fine_id}/payments",
+            headers=lib_h,
+            json={"amount": bad_amt, "method": "cash"},
+        )
+        assert res_pay.status_code == 422, f"Expected 422 for amount={bad_amt}, got {res_pay.status_code}"
+
+
+def test_review_edge_cases_heavy_damage_price_cap_zero_price_and_card_expiry_renew(borrowing_env):
+    """Edge cases: heavy_damage (100% + withdrawn), late fine capped at price, price=0, renew blocked by card_expiry."""
+    client = borrowing_env["client"]
+    db = borrowing_env["db"]
+    lib_h = {"Authorization": f"Bearer {token(borrowing_env['staff1_id'])}"}
+    r1 = borrowing_env["r1"]
+    r2 = borrowing_env["r2"]
+    t1 = borrowing_env["titles"]["t1"]
+    t2 = borrowing_env["titles"]["t2"]
+
+    # 1) heavy_damage: 100% copy price fine + copy transitions to withdrawn
+    co1 = client.post(
+        "/api/v1/borrowing/checkout",
+        headers=lib_h,
+        json={"card_no": "DG-001", "barcodes": ["BC-T1-A"], "loan_type": "home"},
+    )
+    assert co1.status_code == 201
+    ret_heavy = client.post(
+        "/api/v1/borrowing/return",
+        headers=lib_h,
+        json={"barcode": "BC-T1-A", "condition": "heavy_damage"},
+    )
+    assert ret_heavy.status_code == 200, ret_heavy.text
+    assert ret_heavy.json()["damage_fine_amount"] == 100000.0
+    assert ret_heavy.json()["next_copy_status"] == "withdrawn"
+
+    # 2) Late fine capped at copy price (price=10000, 10 days late * 5000 = 50000 -> capped to 10000)
+    shelf_id = int(db.execute(text("SELECT shelf_id FROM book_copies WHERE barcode = 'BC-T1-A'")).scalar_one())
+    db.execute(
+        text(
+            "INSERT INTO book_copies (title_id, shelf_id, barcode, price, circulation_type, status) "
+            "VALUES (:tid, :sid, 'BC-CHEAP', 10000, 'lend', 'available'), "
+            "       (:tid2, :sid, 'BC-FREE', 0, 'lend', 'available')"
+        ),
+        {"tid": t1, "tid2": t2, "sid": shelf_id},
+    )
+    db.commit()
+
+    co2 = client.post(
+        "/api/v1/borrowing/checkout",
+        headers=lib_h,
+        json={"card_no": "DG-002", "barcodes": ["BC-CHEAP"], "loan_type": "home"},
+    )
+    assert co2.status_code == 201
+    li_cheap = co2.json()["items"][0]["loan_item_id"]
+    past = datetime.now(timezone.utc) - timedelta(days=20)
+    db.execute(
+        text("UPDATE loan_items SET borrowed_at = :b, due_at = :d WHERE id = :id"),
+        {"b": past, "d": past + timedelta(days=10), "id": li_cheap},
+    )
+    db.commit()
+    ret_cap = client.post("/api/v1/borrowing/return", headers=lib_h, json={"barcode": "BC-CHEAP", "condition": "normal"})
+    assert ret_cap.status_code == 200
+    assert ret_cap.json()["late_fine_amount"] == 10000.0
+
+    # 3) Copy with price = 0: light_damage generates 0 damage fine cleanly (no CHECK > 0 violation)
+    co3 = client.post(
+        "/api/v1/borrowing/checkout",
+        headers=lib_h,
+        json={"card_no": "DG-002", "barcodes": ["BC-FREE"], "loan_type": "home"},
+    )
+    assert co3.status_code == 201
+    ret_free = client.post("/api/v1/borrowing/return", headers=lib_h, json={"barcode": "BC-FREE", "condition": "light_damage"})
+    assert ret_free.status_code == 200
+    assert ret_free.json()["damage_fine_amount"] == 0.0
+    assert ret_free.json()["next_copy_status"] == "in_repair"
+
+    # 4) Renew blocked (409) when due_at already hits card_expiry
+    today_vn = datetime.now(timezone(timedelta(hours=7))).date()
+    exp_date = today_vn + timedelta(days=5)
+    db.execute(text("UPDATE readers SET card_expiry = :exp WHERE id = :rid"), {"exp": exp_date, "rid": r2["reader_id"]})
+    db.commit()
+    co4 = client.post(
+        "/api/v1/borrowing/checkout",
+        headers=lib_h,
+        json={"card_no": "DG-002", "barcodes": ["BC-T1-B"], "loan_type": "home"},
+    )
+    assert co4.status_code == 201
+    li_exp = co4.json()["items"][0]["loan_item_id"]
+    ren = client.post(f"/api/v1/borrowing/loan-items/{li_exp}/renew", headers=lib_h)
+    assert ren.status_code == 409
+
+
+def test_concurrent_checkout_and_reservation_fulfill_no_deadlock(borrowing_env):
+    """PR #57 review item 2: global lock order prevents AB-BA deadlock between checkout, fulfill and cancel."""
+    engine = borrowing_env["engine"]
+    db = borrowing_env["db"]
+    staff1_id = borrowing_env["staff1_id"]
+    staff2_id = borrowing_env["staff2_id"]
+    r1 = borrowing_env["r1"]
+    r2 = borrowing_env["r2"]
+    t2 = borrowing_env["titles"]["t2"]
+
+    # Checkout BC-T2-A to r1, place waiting hold for r2, return -> BC-T2-A becomes on_hold / res ready for r2
+    borrowing_service.checkout_loans(db, card_no="DG-001", barcodes=["BC-T2-A"], loan_type="home", staff_id=staff1_id)
+    res_id = int(
+        db.execute(
+            text("INSERT INTO reservations (reader_id, title_id, status) VALUES (:rid, :tid, 'waiting') RETURNING id"),
+            {"rid": r2["reader_id"], "tid": t2},
+        ).scalar_one()
+    )
+    db.commit()
+    ret = borrowing_service.return_copy(db, barcode="BC-T2-A", condition="normal", staff_id=staff1_id)
+    assert ret.assigned_reservation_id == res_id
+
+    barrier = threading.Barrier(2)
+
+    def _checkout_worker() -> int:
+        with Session(engine) as s:
+            barrier.wait(timeout=10)
+            try:
+                borrowing_service.checkout_loans(
+                    s, card_no="DG-002", barcodes=["BC-T2-A"], loan_type="home", staff_id=staff1_id
+                )
+                return 200
+            except HTTPException as exc:
+                return exc.status_code
+
+    def _fulfill_worker() -> int:
+        with Session(engine) as s:
+            barrier.wait(timeout=10)
+            try:
+                reservations_service.fulfill_reservation(s, reservation_id=res_id, staff_id=staff2_id)
+                return 200
+            except HTTPException as exc:
+                return exc.status_code
+
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        f1 = pool.submit(_checkout_worker)
+        f2 = pool.submit(_fulfill_worker)
+        codes = sorted([f1.result(), f2.result()])
+
+    assert codes == [200, 409], f"Expected clean [200, 409] with zero deadlocks, got {codes}"
+    with Session(engine) as check_s:
+        assert check_s.execute(text("SELECT status FROM reservations WHERE id = :id"), {"id": res_id}).scalar_one() == "fulfilled"
+        assert check_s.execute(text("SELECT status FROM book_copies WHERE barcode = 'BC-T2-A'")).scalar_one() == "on_loan"

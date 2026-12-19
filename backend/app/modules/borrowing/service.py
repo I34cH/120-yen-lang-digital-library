@@ -27,6 +27,7 @@ from backend.app.modules.reservations.repository import (
 )
 
 COPY_STATUS_LABELS = {
+    "available": "đang trên kệ",
     "on_loan": "đang được mượn",
     "on_hold": "đang giữ chỗ",
     "in_repair": "đang sửa chữa",
@@ -113,6 +114,8 @@ def checkout_loans(
     loan_type: LoanType,
     staff_id: int,
     commit: bool = True,
+    expected_reservation_id: int | None = None,
+    reader_id_override: int | None = None,
 ) -> CheckoutResponse:
     # Spec M5 edge case: scanning the same barcode twice in one loan slip ignores the second scan.
     deduped_barcodes: list[str] = []
@@ -128,9 +131,15 @@ def checkout_loans(
 
     if not deduped_barcodes:
         raise HTTPException(422, "Danh sách mã vạch bản sao không được để trống.")
+    if reader_id_override is None and not card_no.strip():
+        raise HTTPException(422, "Mã thẻ hoặc mã sinh viên không được để trống.")
 
     try:
-        reader = repository.get_reader_by_identifier(db, card_no, for_update=True)
+        # Global lock order: readers -> book_copies (id ASC) -> reservations
+        if reader_id_override is not None:
+            reader = repository.get_reader_by_id(db, reader_id_override, for_update=True)
+        else:
+            reader = repository.get_reader_by_identifier(db, card_no, for_update=True)
         if reader is None:
             raise HTTPException(404, "Không tìm thấy bạn đọc với mã thẻ đã nhập.")
 
@@ -207,7 +216,33 @@ def checkout_loans(
                     f"Bản sao '{copy['barcode']}' chỉ phục vụ đọc tại chỗ, vui lòng chọn hình thức Đọc tại chỗ.",
                 )
 
-            if copy["status"] == "on_hold":
+            if expected_reservation_id is not None:
+                if copy["status"] != "on_hold":
+                    status_label = COPY_STATUS_LABELS.get(copy["status"], copy["status"])
+                    raise HTTPException(
+                        409,
+                        f"Bản sao '{copy['barcode']}' không ở trạng thái đang giữ chỗ (hiện tại: {status_label}).",
+                    )
+                hold = repository.get_reservation_by_id_for_update(db, expected_reservation_id)
+                if hold is None:
+                    raise HTTPException(404, "Không tìm thấy phiếu giữ chỗ.")
+                if hold["status"] != "ready":
+                    raise HTTPException(
+                        409,
+                        f"Chỉ có thể giao sách cho phiếu giữ chỗ đang sẵn sàng (hiện tại: {hold['status']}).",
+                    )
+                if hold["assigned_copy_id"] != copy["id"] or hold["reader_id"] != reader["reader_id"]:
+                    raise HTTPException(
+                        409,
+                        "Phiếu giữ chỗ đã thay đổi bản sao hoặc không khớp bạn đọc. Vui lòng tải lại.",
+                    )
+                if hold["expires_at"] is not None and hold["expires_at"] < now_utc:
+                    raise HTTPException(
+                        409,
+                        f"Phiếu giữ chỗ cho bản sao '{copy['barcode']}' đã quá hạn lấy.",
+                    )
+                reservations_to_fulfill.append(int(hold["id"]))
+            elif copy["status"] == "on_hold":
                 hold = repository.get_ready_reservation_for_copy(db, copy["id"])
                 if hold is None:
                     raise HTTPException(
@@ -302,10 +337,14 @@ def checkout_loans(
             )
 
         for res_id in reservations_to_fulfill:
-            db.execute(
-                text("UPDATE reservations SET status = 'fulfilled' WHERE id = :rid"),
+            upd = db.execute(
+                text("UPDATE reservations SET status = 'fulfilled' WHERE id = :rid AND status = 'ready'"),
                 {"rid": res_id},
             )
+            if upd.rowcount != 1:
+                raise HTTPException(409, "Phiếu giữ chỗ không còn ở trạng thái sẵn sàng để giao sách.")
+        if expected_reservation_id is not None and expected_reservation_id not in reservations_to_fulfill:
+            raise HTTPException(409, "Không thể xác nhận hoàn tất phiếu giữ chỗ tương ứng.")
 
         if commit:
             db.commit()
@@ -366,13 +405,14 @@ def return_copy(
             )
 
         now_utc = datetime.now(timezone.utc)
+        returned_at = max(now_utc, loan_item["borrowed_at"])
         due_at: datetime = loan_item["due_at"]
         copy_price = Decimal(str(copy["price"]))
         fine_per_day = Decimal(str(loan_item["fine_per_day"]))
 
         days_late = 0
-        if now_utc > due_at:
-            date_diff = (now_utc.astimezone(VN_TZ).date() - due_at.astimezone(VN_TZ).date()).days
+        if returned_at > due_at:
+            date_diff = (returned_at.astimezone(VN_TZ).date() - due_at.astimezone(VN_TZ).date()).days
             days_late = max(1, date_diff)
 
         late_fine_amount = Decimal("0")
@@ -396,7 +436,7 @@ def return_copy(
                 WHERE id = :item_id
                 """
             ),
-            {"returned_at": now_utc, "condition": condition, "item_id": loan_item["id"]},
+            {"returned_at": returned_at, "condition": condition, "item_id": loan_item["id"]},
         )
 
         if late_fine_amount > 0:
@@ -480,7 +520,7 @@ def return_copy(
             copy_id=int(copy["id"]),
             barcode=copy["barcode"],
             title=copy["title"],
-            returned_at=now_utc,
+            returned_at=returned_at,
             return_condition=condition,
             days_late=days_late,
             fine_amount=float(total_fine),
@@ -602,6 +642,7 @@ def report_lost_loan_item(db: Session, *, loan_item_id: int, staff_id: int) -> R
             raise HTTPException(409, "Lượt mượn đã kết thúc, không thể báo mất.")
 
         now_utc = datetime.now(timezone.utc)
+        returned_at = max(now_utc, item["borrowed_at"])
         copy_price = Decimal(str(item["price"]))
         lost_fee = Decimal(str(item["lost_fee"]))
         fine_amount = (copy_price + lost_fee).quantize(Decimal("0.01"))
@@ -611,11 +652,11 @@ def report_lost_loan_item(db: Session, *, loan_item_id: int, staff_id: int) -> R
                 """
                 UPDATE loan_items
                 SET status = 'lost',
-                    returned_at = :now_utc
+                    returned_at = :returned_at
                 WHERE id = :item_id
                 """
             ),
-            {"now_utc": now_utc, "item_id": item["id"]},
+            {"returned_at": returned_at, "item_id": item["id"]},
         )
         db.execute(
             text("UPDATE book_copies SET status = 'lost' WHERE id = :cid"),

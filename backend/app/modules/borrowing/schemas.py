@@ -1,7 +1,7 @@
 from datetime import date, datetime
 from typing import Literal
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 
 LoanType = Literal["home", "in_library"]
 ReturnCondition = Literal["normal", "light_damage", "heavy_damage"]
@@ -56,6 +56,14 @@ class CheckoutRequest(BaseModel):
     barcodes: list[str] = Field(min_length=1, max_length=50)
     loan_type: LoanType = "home"
 
+    @field_validator("card_no")
+    @classmethod
+    def _validate_card_no_not_blank(cls, value: str) -> str:
+        cleaned = value.strip()
+        if not cleaned:
+            raise ValueError("Mã thẻ hoặc mã sinh viên không được để trống.")
+        return cleaned
+
 
 class CheckoutItemOut(BaseModel):
     loan_item_id: int
@@ -79,6 +87,14 @@ class CheckoutResponse(BaseModel):
 class ReturnRequest(BaseModel):
     barcode: str = Field(min_length=1, max_length=64)
     condition: ReturnCondition = "normal"
+
+    @field_validator("barcode")
+    @classmethod
+    def _validate_barcode_not_blank(cls, value: str) -> str:
+        cleaned = value.strip()
+        if not cleaned:
+            raise ValueError("Mã vạch bản sao không được để trống.")
+        return cleaned
 
 
 class ReturnResponse(BaseModel):

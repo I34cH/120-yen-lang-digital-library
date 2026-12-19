@@ -229,6 +229,39 @@ def list_reservations(
     return [dict(row) for row in rows]
 
 
+def get_reservation_snapshot(db: Session, reservation_id: int) -> dict | None:
+    """Unlocked metadata read so callers can lock in strict global order: readers -> book_copies -> reservations."""
+    row = db.execute(
+        text(
+            """
+            SELECT
+                r.id,
+                r.reader_id,
+                r.title_id,
+                r.assigned_copy_id,
+                r.status,
+                r.requested_at,
+                r.ready_at,
+                r.expires_at,
+                rd.card_no,
+                rd.student_code,
+                rd.status AS reader_status,
+                t.title,
+                bc.barcode AS copy_barcode,
+                bc.status AS copy_status,
+                bc.circulation_type AS copy_circulation_type
+            FROM reservations r
+            JOIN readers rd ON rd.id = r.reader_id
+            JOIN titles t ON t.id = r.title_id
+            LEFT JOIN book_copies bc ON bc.id = r.assigned_copy_id
+            WHERE r.id = :res_id
+            """
+        ),
+        {"res_id": reservation_id},
+    ).mappings().first()
+    return dict(row) if row else None
+
+
 def get_reservation_for_update(db: Session, reservation_id: int) -> dict | None:
     row = db.execute(
         text(
@@ -260,3 +293,35 @@ def get_reservation_for_update(db: Session, reservation_id: int) -> dict | None:
         {"res_id": reservation_id},
     ).mappings().first()
     return dict(row) if row else None
+
+
+def lock_reservation_and_copy_in_order(db: Session, reservation_id: int) -> tuple[dict | None, dict | None]:
+    """Acquire locks in strict global order: book_copies -> reservations (prevents AB-BA deadlocks)."""
+    for _ in range(3):
+        snap = get_reservation_snapshot(db, reservation_id)
+        if snap is None:
+            return None, None
+        snap_copy_id = snap["assigned_copy_id"]
+        locked_copy: dict | None = None
+        if snap_copy_id is not None:
+            row = db.execute(
+                text(
+                    "SELECT id, title_id, status, circulation_type FROM book_copies "
+                    "WHERE id = :cid FOR UPDATE"
+                ),
+                {"cid": snap_copy_id},
+            ).mappings().first()
+            locked_copy = dict(row) if row else None
+
+        res = get_reservation_for_update(db, reservation_id)
+        if res is None:
+            return None, None
+        if res["assigned_copy_id"] == snap_copy_id:
+            return res, locked_copy
+        # Copy assignment changed concurrently between unlocked read and lock: release and retry cleanly.
+        db.rollback()
+
+    res = get_reservation_for_update(db, reservation_id)
+    if res is None:
+        return None, None
+    return res, None
