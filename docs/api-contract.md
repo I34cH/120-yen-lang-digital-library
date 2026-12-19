@@ -20,6 +20,8 @@ Base URL local: `http://localhost:8000`
 | Auth | `POST` | `/api/v1/auth/change-password` | Đổi mật khẩu (yêu cầu mật khẩu hiện tại) | Ready |
 | Catalog | `GET` | `/api/v1/documents` | Tìm kiếm / lọc danh sách tài liệu | Ready |
 | Documents | `GET` | `/api/v1/documents/{id}` | Xem chi tiết tài liệu | Ready |
+| Catalog / M4b | `POST` | `/api/v1/catalog/imports` | Tải tệp Excel/CSV (≤ 5 MB) nhập danh mục + bản sao + cờ kiểm tra | Ready |
+| Catalog / M4b | `GET` | `/api/v1/catalog/imports` | Xem lịch sử các lô nhập Excel (`import_batches`) | Ready |
 | Documents | `POST` | `/api/v1/catalog/titles/{title_id}/files` | Upload file số (route chuẩn; giữ alias cũ `/api/v1/documents/{title_id}/files`) | Ready |
 | Documents | `GET` | `/api/v1/documents/{title_id}/files/{file_id}/download` | Tải file qua Backend (route chuẩn; giữ alias cũ `/api/v1/files/{file_id}/download`) | Ready |
 
@@ -287,7 +289,10 @@ Quyền: Khách, Bạn đọc, Thủ thư, Admin (không cần đăng nhập). D
 
 - **`POST /api/v1/auth/change-password`** — `{ "current_password": "...", "new_password": "..." }` (`200 OK` / `400`).
 - **Bạn đọc (`/api/v1/reader/*`, Bearer token):** `GET /loans`, `POST /loan-items/{id}/renew`, `GET /reservations`, `DELETE /reservations/{id}`, `GET /fines`, `GET /bookmarks`, `DELETE /bookmarks/{title_id}`, `GET /purchase-requests`, `POST /purchase-requests`, `GET /notifications`, `POST /notifications/{id}/read`.
-- **Chuẩn hoá & Nhập Excel (L3 — Thủ thư/Admin):** `GET /api/v1/catalog/quality-queue`, `PATCH /api/v1/catalog/batch-update`, `POST /api/v1/catalog/titles/{id}/flags`, `POST /api/v1/catalog/imports` (`multipart/form-data`, field `file`, `<= 5 MB`).
+- **Nhập Excel (L3 / M4b — `Ready`, Issue #49 — Thủ thư/Admin):**
+  - `POST /api/v1/catalog/imports` (`multipart/form-data`, field `file`, `.xlsx`/`.csv`, `<= 5 MB`): chuẩn hoá dữ liệu theo bảng tên cột đồng nghĩa (8 sheet `LA`, `LV`, `KL`, `KH`, `KY`, `S-TV`, `HN`, `PGS. Vương Đình Quyền`), tạo `titles`/`authors`/`title_contributors`/`publishers`/`categories`/`book_copies`/`title_field_flags` và lưu `import_batches` + `import_rows`. Response `201 Created`: `{ "id": 1, "file_name": "...", "sha256": "...", "status": "completed", "uploaded_at": "...", "summary": { "imported": 0, "warning": 0, "skipped": 0, "rejected": 0, "copies_created": 0 }, "rows": [{ "row_no": 2, "sheet_name": "LA", "status": "imported | warning | skipped | rejected", "reason": null }] }`. Lỗi: `401`, `403` (bạn đọc không được phép), `409` (trùng `sha256` với lô đã nhập), `413` (> 5 MB), `415` (sai định dạng / file hỏng), `422` (file rỗng / tên không hợp lệ).
+  - `GET /api/v1/catalog/imports` (query tuỳ chọn `limit`, `1..100`, mặc định `20`): trả `{ "items": [{ "id": 1, "file_name": "...", "sha256": "...", "status": "completed", "uploaded_at": "...", "summary": { "imported": ..., "warning": ..., "skipped": ..., "rejected": ... } }] }`.
+- **Chuẩn hoá (M4a — Planned):** `GET /api/v1/catalog/quality-queue`, `PATCH /api/v1/catalog/batch-update`, `POST /api/v1/catalog/titles/{id}/flags`.
 
 #### Bổ sung M1 & M9 – Trang của tôi, Lịch sử mượn, Giữ chỗ & Danh sách đọc
 
@@ -348,7 +353,7 @@ Quyền: Khách, Bạn đọc, Thủ thư, Admin (không cần đăng nhập). D
 
 ### Các phân hệ Backoffice còn lại (S1, M2, M3, M6, M7 & Admin M11/M4c)
 
-> **Trạng thái: đề xuất từ Frontend (nhánh `feat/fe-backoffice-modules`), chờ Backend duyệt.** Toàn bộ yêu cầu Bearer token với vai trò `librarian` hoặc `admin` (nhóm `/api/v1/admin/*` và miễn phạt chỉ cho `admin`).
+> **Trạng thái:** M2 (`readers`) và M11 (`admin/staff`, `admin/reader-types`, `admin/audit-logs`) — **`Ready` (Issue #54)**; các nhóm còn lại theo PR riêng tương ứng. Toàn bộ yêu cầu Bearer token với vai trò `librarian` hoặc `admin` (nhóm `/api/v1/admin/*` và miễn phạt chỉ cho `admin`).
 
 - **Tổng quan (S1):** `GET /api/v1/reports/dashboard` (`active_loans`, `loans_today`, `returns_today`, `overdue_items`, `unpaid_fines_total`, `ready_holds`, `waiting_holds`, `pending_readers`, `new_purchase_requests`, `avg_quality_score`, `incomplete_titles`).
 - **Bạn đọc & Thẻ (M2 — `Ready`, Issue #54):** `GET /api/v1/readers`, `POST /api/v1/readers` (tạo tại quầy, trả `temp_password`, ghi `reader_status_history`), `GET /api/v1/readers/{reader_id}` (kèm hành vi B5), `POST /api/v1/readers/{reader_id}/approve`, `POST /api/v1/readers/{reader_id}/renew-card`, `POST /api/v1/readers/{reader_id}/lock` (huỷ giữ chỗ đang mở & trả/chuyển bản `on_hold`), `POST /api/v1/readers/{reader_id}/unlock`, `POST /api/v1/readers/{reader_id}/reissue-card` (sinh `card_fee` khi `charge_fee=true`), `POST /api/v1/readers/{reader_id}/close` (chặn `409` khi còn sách/nợ), `POST /api/v1/readers/{reader_id}/reset-password`.
@@ -358,7 +363,7 @@ Quyền: Khách, Bạn đọc, Thủ thư, Admin (không cần đăng nhập). D
 
 ### Bổ sung vận hành Thủ thư (M2, M3, M4, M10 — Pha 2)
 
-> Trạng thái: đề xuất từ Frontend (Issue #27), Backend chưa làm.
+> **Trạng thái:** M2 (`GET /readers/{id}`, `POST /readers/{id}/reset-password`) và M10 (`purchase-requests`) — **`Ready` (Issue #54)**; M4b (`GET/POST /catalog/imports`) — **`Ready` (Issue #49)**; M3/M4a còn lại chờ Issue #53.
 
 Toàn bộ nhóm dưới đây yêu cầu header `Authorization: Bearer <token>` với vai trò `librarian` hoặc `admin` (kiểm tra bằng dependency ở Backend; `401` nếu chưa đăng nhập, `403` nếu vai trò là `reader`).
 
@@ -384,7 +389,7 @@ Toàn bộ nhóm dưới đây yêu cầu header `Authorization: Bearer <token>`
 
 #### M10 – Đề xuất mua sách (`purchase_requests`) — **`Ready` (Issue #54)**
 - **`GET /api/v1/purchase-requests` (`Ready`)** — Query: `status` (`new | approved | rejected | ordered | received`), `q`. Response `200 OK`: `{ "items": [{ "id": 1, "reader_id": 5, "reader_name": "...", "source_type": "reader | report_b2 | report_s7", "requested_title": "...", "requested_author": "...", "reason": "...", "supporter_count": 3, "status": "new", "reject_reason": null, "linked_title_id": null, "created_at": "...", "updated_at": "..." }] }`.
-- **`POST /api/v1/purchase-requests` (`Ready`)** — Thủ thư tạo đề xuất mới (từ B2/S7 hoặc nhập trực tiếp). Request: `{ "source_type": "report_b2 | report_s7 | reader", "requested_title": "...", "requested_author": "...", "reason": "..." }`. Nếu trùng tên chuẩn hoá với đề xuất đang mở (`new`/`approved`), Backend tự gộp và tăng `supporter_count`. Response `201 Created` (hoặc `200 OK` với `merged: true` khi gộp). Lỗi: `422`.
+- **`POST /api/v1/purchase-requests` (`Ready`)** — Thủ thư tạo đề xuất mới (từ B2/S7 hoặc nhập trực tiếp). Request: `{ "source_type": "report_b2 | report_s7 | reader", "requested_title": "...", "requested_author": "...", "reason": "...", "linked_title_id": 12 }`. Nếu có `linked_title_id`, Backend kiểm tra tồn tại trong `titles` (`404` nếu không có). Nếu trùng tên chuẩn hoá với đề xuất đang mở (`new`/`approved`), Backend tự gộp, tăng `supporter_count` và giữ `COALESCE(linked_title_id, :linked_title_id)`. Response `201 Created` (hoặc `200 OK` với `merged: true` khi gộp). Lỗi: `404`, `422`.
 - **`POST /api/v1/purchase-requests/{request_id}/status` (`Ready`)** — Chuyển trạng thái theo vòng đời M10 (`new` → `approved`/`rejected`; `approved` → `ordered`/`rejected`; `ordered` → `received`). Request: `{ "status": "approved | rejected | ordered | received", "reject_reason": "...", "linked_title_id": 12 }`. Khi `rejected` bắt buộc `reject_reason`; khi `received` gắn `linked_title_id` tới `titles`. Đồng thời tạo thông báo `request_updated` (M8) nếu gắn `reader_id`. Lỗi: `404`, `409` (bước chuyển không hợp lệ), `422`.
 - **`POST /api/v1/purchase-requests/merge` (`Ready`)** — Gộp các đề xuất trùng đang mở (`new`/`approved`) vào 1 bản giữ lại trong 1 transaction (`FOR UPDATE`), cộng dồn `supporter_count`. Request: `{ "primary_id": 10, "duplicate_ids": [11, 12] }`. Response `200 OK`: `{ "primary_id": 10, "merged_count": 2, "supporter_count": 5 }`. Lỗi: `404`, `409` (đề xuất đã đóng/từ chối), `422`.
 

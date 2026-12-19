@@ -33,6 +33,7 @@ class CreatePurchaseRequestPayload(BaseModel):
     requested_title: str = Field(min_length=1, max_length=300)
     requested_author: str | None = Field(default=None, max_length=200)
     reason: str | None = Field(default=None, max_length=1000)
+    linked_title_id: int | None = Field(default=None, gt=0)
 
 
 class UpdatePurchaseStatusPayload(BaseModel):

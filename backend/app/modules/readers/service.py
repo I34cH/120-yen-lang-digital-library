@@ -43,8 +43,22 @@ def _add_months(base: date, months: int) -> date:
     return date(year, month, min(base.day, last_day))
 
 
+CARD_NO_RETRY_ATTEMPTS = 5
+
+
 def _generate_card_no(today_vn: date) -> str:
-    return f"DG-{today_vn.year}-{secrets.token_hex(3).upper()}"
+    return f"DG-{today_vn.year}-{secrets.token_hex(4).upper()}"
+
+
+def _is_card_no_unique_violation(exc: IntegrityError) -> bool:
+    orig = exc.orig
+    if getattr(orig, "sqlstate", None) != "23505":
+        return False
+    diag = getattr(orig, "diag", None)
+    constraint = getattr(diag, "constraint_name", None) or ""
+    if constraint == "readers_card_no_key":
+        return True
+    return "readers_card_no_key" in str(orig)
 
 
 def _generate_temp_password() -> str:
@@ -58,6 +72,8 @@ def list_readers(
     status: str | None = None,
     faculty: str | None = None,
 ) -> ReaderListResponse:
+    if repository.auto_unlock_expired_readers(db) > 0:
+        db.commit()
     today_vn = datetime.now(timezone.utc).astimezone(VN_TZ).date()
     rows = repository.list_readers(db, q=q, status=status, faculty=faculty)
     return ReaderListResponse(
@@ -87,6 +103,8 @@ def list_readers(
 
 
 def get_reader_profile(db: Session, reader_id: int) -> ReaderProfileResponse:
+    if repository.auto_unlock_expired_readers(db, reader_id=reader_id) > 0:
+        db.commit()
     reader = repository.get_reader_by_id(db, reader_id, for_update=False)
     if reader is None:
         raise HTTPException(404, "Không tìm thấy hồ sơ bạn đọc.")
@@ -158,9 +176,11 @@ def create_desk_reader(db: Session, payload: CreateReaderRequest, *, staff_id: i
         raise HTTPException(422, "Không tìm thấy khoa phù hợp.")
 
     today_vn = datetime.now(timezone.utc).astimezone(VN_TZ).date()
+    if payload.card_expiry is not None and payload.card_expiry < today_vn:
+        raise HTTPException(422, "Ngày hết hạn thẻ không được nằm trong quá khứ.")
+
     temp_password = _generate_temp_password()
     pw_hash = hash_password(temp_password)
-    card_no = _generate_card_no(today_vn)
 
     try:
         user_id = int(
@@ -176,26 +196,38 @@ def create_desk_reader(db: Session, payload: CreateReaderRequest, *, staff_id: i
                 {"email": email, "full_name": full_name, "pw_hash": pw_hash},
             ).scalar_one()
         )
-        reader_id = int(
-            db.execute(
-                text(
-                    """
-                    INSERT INTO readers
-                        (user_id, reader_type_id, faculty_id, card_no, student_code, status, card_expiry)
-                    VALUES (:uid, :rt_id, :fac_id, :card_no, :sc, 'active', :expiry)
-                    RETURNING id
-                    """
-                ),
-                {
-                    "uid": user_id,
-                    "rt_id": rt["id"],
-                    "fac_id": fac["id"],
-                    "card_no": card_no,
-                    "sc": student_code,
-                    "expiry": payload.card_expiry,
-                },
-            ).scalar_one()
-        )
+        reader_id: int | None = None
+        card_no = ""
+        for attempt in range(CARD_NO_RETRY_ATTEMPTS):
+            card_no = _generate_card_no(today_vn)
+            try:
+                with db.begin_nested():
+                    reader_id = int(
+                        db.execute(
+                            text(
+                                """
+                                INSERT INTO readers
+                                    (user_id, reader_type_id, faculty_id, card_no, student_code, status, card_expiry)
+                                VALUES (:uid, :rt_id, :fac_id, :card_no, :sc, 'active', :expiry)
+                                RETURNING id
+                                """
+                            ),
+                            {
+                                "uid": user_id,
+                                "rt_id": rt["id"],
+                                "fac_id": fac["id"],
+                                "card_no": card_no,
+                                "sc": student_code,
+                                "expiry": payload.card_expiry,
+                            },
+                        ).scalar_one()
+                    )
+                break
+            except IntegrityError as exc:
+                if _is_card_no_unique_violation(exc) and attempt < CARD_NO_RETRY_ATTEMPTS - 1:
+                    continue
+                raise
+        assert reader_id is not None
         repository.insert_reader_status_history(
             db,
             reader_id=reader_id,
@@ -224,6 +256,8 @@ def create_desk_reader(db: Session, payload: CreateReaderRequest, *, staff_id: i
         )
     except IntegrityError as exc:
         db.rollback()
+        if _is_card_no_unique_violation(exc):
+            raise HTTPException(409, "Không thể cấp mã thẻ duy nhất, vui lòng thử lại.") from exc
         if getattr(exc.orig, "sqlstate", None) == "23505":
             raise HTTPException(409, "Email hoặc mã sinh viên đã tồn tại trong hệ thống.") from exc
         raise
@@ -233,6 +267,10 @@ def create_desk_reader(db: Session, payload: CreateReaderRequest, *, staff_id: i
 
 
 def approve_reader(db: Session, reader_id: int, payload: ApproveReaderRequest, *, staff_id: int) -> CardActionResponse:
+    today_vn = datetime.now(timezone.utc).astimezone(VN_TZ).date()
+    if payload.card_expiry is not None and payload.card_expiry < today_vn:
+        raise HTTPException(422, "Ngày hết hạn thẻ không được nằm trong quá khứ.")
+
     try:
         reader = repository.get_reader_by_id(db, reader_id, for_update=True)
         if reader is None:
@@ -255,29 +293,36 @@ def approve_reader(db: Session, reader_id: int, payload: ApproveReaderRequest, *
         if fac is None:
             raise HTTPException(422, "Không tìm thấy khoa phù hợp.")
 
-        today_vn = datetime.now(timezone.utc).astimezone(VN_TZ).date()
-        card_no = reader["card_no"] or _generate_card_no(today_vn)
-
-        db.execute(
-            text(
-                """
-                UPDATE readers
-                SET status = 'active',
-                    reader_type_id = :rt_id,
-                    faculty_id = :fac_id,
-                    card_no = :card_no,
-                    card_expiry = :expiry
-                WHERE id = :rid
-                """
-            ),
-            {
-                "rt_id": rt["id"],
-                "fac_id": fac["id"],
-                "card_no": card_no,
-                "expiry": payload.card_expiry,
-                "rid": reader_id,
-            },
-        )
+        card_no = ""
+        for attempt in range(CARD_NO_RETRY_ATTEMPTS):
+            card_no = reader["card_no"] if (reader["card_no"] and attempt == 0) else _generate_card_no(today_vn)
+            try:
+                with db.begin_nested():
+                    db.execute(
+                        text(
+                            """
+                            UPDATE readers
+                            SET status = 'active',
+                                reader_type_id = :rt_id,
+                                faculty_id = :fac_id,
+                                card_no = :card_no,
+                                card_expiry = :expiry
+                            WHERE id = :rid
+                            """
+                        ),
+                        {
+                            "rt_id": rt["id"],
+                            "fac_id": fac["id"],
+                            "card_no": card_no,
+                            "expiry": payload.card_expiry,
+                            "rid": reader_id,
+                        },
+                    )
+                break
+            except IntegrityError as exc:
+                if _is_card_no_unique_violation(exc) and attempt < CARD_NO_RETRY_ATTEMPTS - 1:
+                    continue
+                raise
         repository.insert_reader_status_history(
             db,
             reader_id=reader_id,
@@ -298,6 +343,11 @@ def approve_reader(db: Session, reader_id: int, payload: ApproveReaderRequest, *
     except HTTPException:
         db.rollback()
         raise
+    except IntegrityError as exc:
+        db.rollback()
+        if _is_card_no_unique_violation(exc):
+            raise HTTPException(409, "Không thể cấp mã thẻ duy nhất, vui lòng thử lại.") from exc
+        raise
     except Exception:
         db.rollback()
         raise
@@ -305,6 +355,7 @@ def approve_reader(db: Session, reader_id: int, payload: ApproveReaderRequest, *
 
 def renew_card(db: Session, reader_id: int, payload: RenewCardRequest, *, staff_id: int) -> CardActionResponse:
     try:
+        repository.auto_unlock_expired_readers(db, reader_id=reader_id)
         reader = repository.get_reader_by_id(db, reader_id, for_update=True)
         if reader is None:
             raise HTTPException(404, "Không tìm thấy hồ sơ bạn đọc.")
@@ -356,9 +407,14 @@ def lock_card(db: Session, reader_id: int, payload: LockCardRequest, *, staff_id
     if not reason:
         raise HTTPException(422, "Vui lòng nhập lý do khoá thẻ.")
 
+    now_utc = datetime.now(timezone.utc)
     locked_until_dt: datetime | None = None
     if isinstance(payload.locked_until, datetime):
-        locked_until_dt = payload.locked_until
+        locked_until_dt = (
+            payload.locked_until.replace(tzinfo=VN_TZ)
+            if payload.locked_until.tzinfo is None
+            else payload.locked_until.astimezone(timezone.utc)
+        )
     elif isinstance(payload.locked_until, date):
         locked_until_dt = datetime(
             payload.locked_until.year,
@@ -370,14 +426,17 @@ def lock_card(db: Session, reader_id: int, payload: LockCardRequest, *, staff_id
             tzinfo=VN_TZ,
         )
 
+    if locked_until_dt is not None and locked_until_dt <= now_utc:
+        raise HTTPException(422, "Thời hạn khoá thẻ phải lớn hơn thời điểm hiện tại.")
+
     try:
+        repository.auto_unlock_expired_readers(db, reader_id=reader_id)
         reader = repository.get_reader_by_id(db, reader_id, for_update=True)
         if reader is None:
             raise HTTPException(404, "Không tìm thấy hồ sơ bạn đọc.")
         if reader["status"] != "active":
             raise HTTPException(409, f"Chỉ có thể khoá thẻ đang hoạt động (hiện tại: '{reader['status']}').")
 
-        now_utc = datetime.now(timezone.utc)
         db.execute(
             text("UPDATE readers SET status = 'locked', locked_until = :lu WHERE id = :rid"),
             {"lu": locked_until_dt, "rid": reader_id},
@@ -419,9 +478,19 @@ def lock_card(db: Session, reader_id: int, payload: LockCardRequest, *, staff_id
 
 def unlock_card(db: Session, reader_id: int, *, staff_id: int) -> CardActionResponse:
     try:
+        auto_unlocked = repository.auto_unlock_expired_readers(db, reader_id=reader_id)
         reader = repository.get_reader_by_id(db, reader_id, for_update=True)
         if reader is None:
             raise HTTPException(404, "Không tìm thấy hồ sơ bạn đọc.")
+        if auto_unlocked > 0:
+            db.commit()
+            return CardActionResponse(
+                id=reader_id,
+                status="active",
+                card_no=reader["card_no"],
+                card_expiry=reader["card_expiry"],
+                locked_until=None,
+            )
         if reader["status"] != "locked":
             raise HTTPException(409, f"Chỉ có thể mở khoá thẻ đang bị khoá (hiện tại: '{reader['status']}').")
 
@@ -458,6 +527,7 @@ def unlock_card(db: Session, reader_id: int, *, staff_id: int) -> CardActionResp
 
 def reissue_card(db: Session, reader_id: int, payload: ReissueCardRequest, *, staff_id: int) -> CardActionResponse:
     try:
+        repository.auto_unlock_expired_readers(db, reader_id=reader_id)
         reader = repository.get_reader_by_id(db, reader_id, for_update=True)
         if reader is None:
             raise HTTPException(404, "Không tìm thấy hồ sơ bạn đọc.")
@@ -466,14 +536,22 @@ def reissue_card(db: Session, reader_id: int, payload: ReissueCardRequest, *, st
 
         today_vn = datetime.now(timezone.utc).astimezone(VN_TZ).date()
         old_card = reader["card_no"]
-        new_card = _generate_card_no(today_vn)
-        while new_card == old_card:
+        new_card = ""
+        for attempt in range(CARD_NO_RETRY_ATTEMPTS):
             new_card = _generate_card_no(today_vn)
-
-        db.execute(
-            text("UPDATE readers SET card_no = :card_no WHERE id = :rid"),
-            {"card_no": new_card, "rid": reader_id},
-        )
+            while new_card == old_card:
+                new_card = _generate_card_no(today_vn)
+            try:
+                with db.begin_nested():
+                    db.execute(
+                        text("UPDATE readers SET card_no = :card_no WHERE id = :rid"),
+                        {"card_no": new_card, "rid": reader_id},
+                    )
+                break
+            except IntegrityError as exc:
+                if _is_card_no_unique_violation(exc) and attempt < CARD_NO_RETRY_ATTEMPTS - 1:
+                    continue
+                raise
         repository.insert_reader_status_history(
             db,
             reader_id=reader_id,
@@ -530,6 +608,11 @@ def reissue_card(db: Session, reader_id: int, payload: ReissueCardRequest, *, st
     except HTTPException:
         db.rollback()
         raise
+    except IntegrityError as exc:
+        db.rollback()
+        if _is_card_no_unique_violation(exc):
+            raise HTTPException(409, "Không thể cấp mã thẻ duy nhất, vui lòng thử lại.") from exc
+        raise
     except Exception:
         db.rollback()
         raise
@@ -537,6 +620,7 @@ def reissue_card(db: Session, reader_id: int, payload: ReissueCardRequest, *, st
 
 def close_card(db: Session, reader_id: int, *, staff_id: int) -> CardActionResponse:
     try:
+        repository.auto_unlock_expired_readers(db, reader_id=reader_id)
         reader = repository.get_reader_by_id(db, reader_id, for_update=True)
         if reader is None:
             raise HTTPException(404, "Không tìm thấy hồ sơ bạn đọc.")
@@ -597,6 +681,7 @@ def close_card(db: Session, reader_id: int, *, staff_id: int) -> CardActionRespo
 
 def reset_reader_password(db: Session, reader_id: int) -> ResetPasswordResponse:
     try:
+        repository.auto_unlock_expired_readers(db, reader_id=reader_id)
         reader = repository.get_reader_by_id(db, reader_id, for_update=True)
         if reader is None:
             raise HTTPException(404, "Không tìm thấy hồ sơ bạn đọc.")

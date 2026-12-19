@@ -101,79 +101,101 @@ def list_audit_logs(
     date_to: date | None = None,
     limit: int = 200,
 ) -> list[dict]:
-    clauses = ["1=1"]
     params: dict[str, object] = {"limit": limit}
-
-    if source_table:
-        clauses.append("source_table = :src")
-        params["src"] = source_table
-    if q and q.strip():
-        params["pat"] = f"%{_escape_like(q.strip())}%"
-        clauses.append("(COALESCE(actor_name, '') ILIKE :pat ESCAPE '\\' OR summary ILIKE :pat ESCAPE '\\')")
+    dt_from: datetime | None = None
+    dt_to: datetime | None = None
     if date_from is not None:
-        params["dt_from"] = datetime(date_from.year, date_from.month, date_from.day, 0, 0, 0, tzinfo=VN_TZ)
-        clauses.append("created_at >= :dt_from")
+        dt_from = datetime(date_from.year, date_from.month, date_from.day, 0, 0, 0, tzinfo=VN_TZ)
+        params["dt_from"] = dt_from
     if date_to is not None:
         next_day = date_to + timedelta(days=1)
-        params["dt_to"] = datetime(next_day.year, next_day.month, next_day.day, 0, 0, 0, tzinfo=VN_TZ)
-        clauses.append("created_at < :dt_to")
+        dt_to = datetime(next_day.year, next_day.month, next_day.day, 0, 0, 0, tzinfo=VN_TZ)
+        params["dt_to"] = dt_to
 
-    where_sql = " AND ".join(clauses)
+    def _date_clauses(col: str) -> str:
+        parts = ["1=1"]
+        if dt_from is not None:
+            parts.append(f"{col} >= :dt_from")
+        if dt_to is not None:
+            parts.append(f"{col} < :dt_to")
+        return " AND ".join(parts)
+
+    branches: list[str] = []
+    if source_table in (None, "catalog_edits"):
+        branches.append(
+            f"""
+            SELECT
+                'ce-' || ce.id::TEXT AS id,
+                ce.edited_at AS created_at,
+                u.full_name AS actor_name,
+                'catalog_edits'::TEXT AS source_table,
+                (
+                    'Sửa ' || ce.entity_type || ' #' || ce.entity_id::TEXT
+                    || ' (' || ce.field_name || '): '
+                    || COALESCE(ce.old_value, '∅') || ' -> ' || COALESCE(ce.new_value, '∅')
+                ) AS summary
+            FROM catalog_edits ce
+            LEFT JOIN users u ON u.id = ce.edited_by
+            WHERE {_date_clauses('ce.edited_at')}
+            """
+        )
+    if source_table in (None, "copy_status_history"):
+        branches.append(
+            f"""
+            SELECT
+                'csh-' || csh.id::TEXT AS id,
+                csh.changed_at AS created_at,
+                u.full_name AS actor_name,
+                'copy_status_history'::TEXT AS source_table,
+                (
+                    'Bản sao ' || COALESCE(bc.barcode, '#' || csh.copy_id::TEXT)
+                    || ': ' || COALESCE(csh.from_status, 'mới') || ' -> ' || csh.to_status
+                    || CASE WHEN csh.reason IS NOT NULL AND length(trim(csh.reason)) > 0
+                            THEN ' (' || csh.reason || ')' ELSE '' END
+                ) AS summary
+            FROM copy_status_history csh
+            LEFT JOIN book_copies bc ON bc.id = csh.copy_id
+            LEFT JOIN users u ON u.id = csh.changed_by
+            WHERE {_date_clauses('csh.changed_at')}
+            """
+        )
+    if source_table in (None, "reader_status_history"):
+        branches.append(
+            f"""
+            SELECT
+                'rsh-' || rsh.id::TEXT AS id,
+                rsh.changed_at AS created_at,
+                u.full_name AS actor_name,
+                'reader_status_history'::TEXT AS source_table,
+                (
+                    'Thẻ ' || COALESCE(rsh.new_card_no, rd.card_no, rd.student_code, '#' || rsh.reader_id::TEXT)
+                    || ' [' || rsh.action || ']: '
+                    || COALESCE(rsh.from_status, 'mới') || ' -> ' || rsh.to_status
+                    || CASE WHEN rsh.reason IS NOT NULL AND length(trim(rsh.reason)) > 0
+                            THEN ' (' || rsh.reason || ')' ELSE '' END
+                ) AS summary
+            FROM reader_status_history rsh
+            LEFT JOIN readers rd ON rd.id = rsh.reader_id
+            LEFT JOIN users u ON u.id = rsh.changed_by
+            WHERE {_date_clauses('rsh.changed_at')}
+            """
+        )
+
+    outer_clauses = ["1=1"]
+    if q and q.strip():
+        params["pat"] = f"%{_escape_like(q.strip())}%"
+        outer_clauses.append("(COALESCE(actor_name, '') ILIKE :pat ESCAPE '\\' OR summary ILIKE :pat ESCAPE '\\')")
+
+    union_sql = "\nUNION ALL\n".join(branches)
     rows = db.execute(
         text(
             f"""
             WITH combined AS (
-                SELECT
-                    'ce-' || ce.id::TEXT AS id,
-                    ce.edited_at AS created_at,
-                    u.full_name AS actor_name,
-                    'catalog_edits'::TEXT AS source_table,
-                    (
-                        'Sửa ' || ce.entity_type || ' #' || ce.entity_id::TEXT
-                        || ' (' || ce.field_name || '): '
-                        || COALESCE(ce.old_value, '∅') || ' -> ' || COALESCE(ce.new_value, '∅')
-                    ) AS summary
-                FROM catalog_edits ce
-                LEFT JOIN users u ON u.id = ce.edited_by
-
-                UNION ALL
-
-                SELECT
-                    'csh-' || csh.id::TEXT AS id,
-                    csh.changed_at AS created_at,
-                    u.full_name AS actor_name,
-                    'copy_status_history'::TEXT AS source_table,
-                    (
-                        'Bản sao ' || COALESCE(bc.barcode, '#' || csh.copy_id::TEXT)
-                        || ': ' || COALESCE(csh.from_status, 'mới') || ' -> ' || csh.to_status
-                        || CASE WHEN csh.reason IS NOT NULL AND length(trim(csh.reason)) > 0
-                                THEN ' (' || csh.reason || ')' ELSE '' END
-                    ) AS summary
-                FROM copy_status_history csh
-                LEFT JOIN book_copies bc ON bc.id = csh.copy_id
-                LEFT JOIN users u ON u.id = csh.changed_by
-
-                UNION ALL
-
-                SELECT
-                    'rsh-' || rsh.id::TEXT AS id,
-                    rsh.changed_at AS created_at,
-                    u.full_name AS actor_name,
-                    'reader_status_history'::TEXT AS source_table,
-                    (
-                        'Thẻ ' || COALESCE(rsh.new_card_no, rd.card_no, rd.student_code, '#' || rsh.reader_id::TEXT)
-                        || ' [' || rsh.action || ']: '
-                        || COALESCE(rsh.from_status, 'mới') || ' -> ' || rsh.to_status
-                        || CASE WHEN rsh.reason IS NOT NULL AND length(trim(rsh.reason)) > 0
-                                THEN ' (' || rsh.reason || ')' ELSE '' END
-                    ) AS summary
-                FROM reader_status_history rsh
-                LEFT JOIN readers rd ON rd.id = rsh.reader_id
-                LEFT JOIN users u ON u.id = rsh.changed_by
+                {union_sql}
             )
             SELECT id, created_at, actor_name, source_table, summary
             FROM combined
-            WHERE {where_sql}
+            WHERE {' AND '.join(outer_clauses)}
             ORDER BY created_at DESC, id DESC
             LIMIT :limit
             """

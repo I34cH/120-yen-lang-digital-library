@@ -48,6 +48,7 @@ def create_or_merge_purchase_request(
     requested_title: str,
     requested_author: str | None,
     reason: str | None,
+    linked_title_id: int | None = None,
     reader_id: int | None = None,
     handled_by: int | None = None,
 ) -> tuple[PurchaseRequestItemOut, bool]:
@@ -62,6 +63,16 @@ def create_or_merge_purchase_request(
         raise HTTPException(422, "Tên tài liệu đề xuất không được để trống.")
 
     try:
+        validated_title_id: int | None = None
+        if linked_title_id is not None:
+            exists_title = db.execute(
+                text("SELECT id FROM titles WHERE id = :tid"),
+                {"tid": linked_title_id},
+            ).scalar_one_or_none()
+            if exists_title is None:
+                raise HTTPException(404, f"Không tìm thấy đầu tài liệu #{linked_title_id}.")
+            validated_title_id = int(exists_title)
+
         existing = repository.find_open_duplicate_request(db, title_clean)
         now_utc = datetime.now(timezone.utc)
         if existing is not None:
@@ -70,11 +81,12 @@ def create_or_merge_purchase_request(
                     """
                     UPDATE purchase_requests
                     SET supporter_count = supporter_count + 1,
+                        linked_title_id = COALESCE(linked_title_id, :linked_title_id),
                         updated_at = :now_utc
                     WHERE id = :id
                     """
                 ),
-                {"now_utc": now_utc, "id": existing["id"]},
+                {"linked_title_id": validated_title_id, "now_utc": now_utc, "id": existing["id"]},
             )
             db.commit()
             updated = repository.get_purchase_request_by_id(db, int(existing["id"]))
@@ -86,9 +98,10 @@ def create_or_merge_purchase_request(
                 text(
                     """
                     INSERT INTO purchase_requests
-                        (reader_id, source_type, requested_title, requested_author, reason, supporter_count, status, handled_by)
+                        (reader_id, source_type, requested_title, requested_author, reason,
+                         supporter_count, status, linked_title_id, handled_by)
                     VALUES
-                        (:rid, :src, :title, :author, :reason, 1, 'new', :actor)
+                        (:rid, :src, :title, :author, :reason, 1, 'new', :linked_title_id, :actor)
                     RETURNING id
                     """
                 ),
@@ -98,6 +111,7 @@ def create_or_merge_purchase_request(
                     "title": title_clean,
                     "author": author_clean,
                     "reason": reason_clean,
+                    "linked_title_id": validated_title_id,
                     "actor": handled_by,
                 },
             ).scalar_one()
@@ -126,6 +140,7 @@ def create_staff_purchase_request(
         requested_title=payload.requested_title,
         requested_author=payload.requested_author,
         reason=payload.reason,
+        linked_title_id=payload.linked_title_id,
         reader_id=None,
         handled_by=staff_id,
     )
@@ -204,7 +219,11 @@ def update_purchase_request_status(
                     """
                     INSERT INTO notifications (reader_id, type, ref_id, message)
                     VALUES (:rid, 'request_updated', :ref_id, :msg)
-                    ON CONFLICT DO NOTHING
+                    ON CONFLICT (reader_id, type, ref_id, ((created_at AT TIME ZONE 'Asia/Ho_Chi_Minh')::date))
+                    DO UPDATE SET
+                        message = EXCLUDED.message,
+                        is_read = FALSE,
+                        created_at = CURRENT_TIMESTAMP
                     """
                 ),
                 {"rid": req["reader_id"], "ref_id": request_id, "msg": msg},

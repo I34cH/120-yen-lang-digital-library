@@ -11,6 +11,47 @@ def _escape_like(val: str) -> str:
     return val.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
 
 
+def auto_unlock_expired_readers(db: Session, *, reader_id: int | None = None) -> int:
+    """Spec M2: automatically unlock cards whose temporary lock period (locked_until) has expired."""
+    clauses = ["status = 'locked'", "locked_until IS NOT NULL", "locked_until <= CURRENT_TIMESTAMP"]
+    params: dict[str, object] = {}
+    if reader_id is not None:
+        clauses.append("id = :rid")
+        params["rid"] = reader_id
+    rows = db.execute(
+        text(
+            f"""
+            SELECT id, card_no
+            FROM readers
+            WHERE {' AND '.join(clauses)}
+            ORDER BY id ASC
+            FOR UPDATE SKIP LOCKED
+            """
+        ),
+        params,
+    ).mappings().all()
+    if not rows:
+        return 0
+
+    for row in rows:
+        db.execute(
+            text("UPDATE readers SET status = 'active', locked_until = NULL WHERE id = :id"),
+            {"id": row["id"]},
+        )
+        insert_reader_status_history(
+            db,
+            reader_id=int(row["id"]),
+            from_status="locked",
+            to_status="active",
+            action="unlock",
+            reason="Tự động mở thẻ khi hết thời hạn khoá",
+            old_card_no=row["card_no"],
+            new_card_no=row["card_no"],
+            changed_by=None,
+        )
+    return len(rows)
+
+
 def list_readers(
     db: Session,
     *,

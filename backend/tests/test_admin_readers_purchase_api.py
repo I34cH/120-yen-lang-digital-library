@@ -575,3 +575,193 @@ def test_admin_m11_staff_guards_policies_and_audit_logs(admin_env):
         params={"date_from": "2026-12-31", "date_to": "2026-01-01"},
         headers=admin_h,
     ).status_code == 422
+
+
+def test_pr58_review_regressions_linked_title_auto_unlock_card_retry_and_bounds(admin_env, monkeypatch):
+    """Regressions for PR #58 review items 1-4 and nice-to-have improvements."""
+    from backend.app.modules.readers import service as readers_service
+
+    client = admin_env["client"]
+    db = admin_env["db"]
+    lib_h = admin_env["lib_h"]
+    admin_h = admin_env["admin_h"]
+    title_id = admin_env["title_id"]
+    pending_rid = admin_env["pending_rid"]
+
+    future_exp_init = (date.today() + timedelta(days=365)).isoformat()
+    active_resp = client.post(
+        "/api/v1/readers",
+        headers=lib_h,
+        json={
+            "full_name": "Active Review Reader",
+            "email": "active-rev@test.local",
+            "student_code": "SV-ACT-REV",
+            "card_expiry": future_exp_init,
+        },
+    )
+    assert active_resp.status_code == 201, active_resp.text
+    active_rid = active_resp.json()["id"]
+
+    # Item 1: POST /api/v1/purchase-requests persists linked_title_id from S7, validates 404, and preserves on merge
+    bad_title = client.post(
+        "/api/v1/purchase-requests",
+        headers=lib_h,
+        json={"source_type": "report_s7", "requested_title": "Sách S7 không tồn tại", "linked_title_id": 999999},
+    )
+    assert bad_title.status_code == 404
+
+    s7_req = client.post(
+        "/api/v1/purchase-requests",
+        headers=lib_h,
+        json={"source_type": "report_s7", "requested_title": "Sách cầu cao S7", "linked_title_id": title_id},
+    )
+    assert s7_req.status_code == 201, s7_req.text
+    assert s7_req.json()["linked_title_id"] == title_id
+
+    # Create a reader request with linked_title_id=NULL, then S7 auto-merge fills linked_title_id via COALESCE
+    no_link = client.post(
+        "/api/v1/purchase-requests",
+        headers=lib_h,
+        json={"source_type": "report_b2", "requested_title": "Tài liệu gộp S7"},
+    )
+    assert no_link.status_code == 201
+    assert no_link.json()["linked_title_id"] is None
+    merged_s7 = client.post(
+        "/api/v1/purchase-requests",
+        headers=lib_h,
+        json={"source_type": "report_s7", "requested_title": "Tai lieu gop S7", "linked_title_id": title_id},
+    )
+    assert merged_s7.status_code == 200
+    assert merged_s7.json()["merged"] is True
+    assert merged_s7.json()["linked_title_id"] == title_id
+
+    # Nice-to-have: Same-day request_updated notification updates message instead of staying stuck on "Đã duyệt"
+    reader_req_id = int(
+        db.execute(
+            text(
+                "INSERT INTO purchase_requests (reader_id, source_type, requested_title, status) "
+                "VALUES (:rid, 'reader', 'Sách thông báo cập nhật', 'new') RETURNING id"
+            ),
+            {"rid": pending_rid},
+        ).scalar_one()
+    )
+    db.commit()
+    assert client.post(
+        f"/api/v1/purchase-requests/{reader_req_id}/status", headers=lib_h, json={"status": "approved"}
+    ).status_code == 200
+    assert client.post(
+        f"/api/v1/purchase-requests/{reader_req_id}/status", headers=lib_h, json={"status": "ordered"}
+    ).status_code == 200
+    notif_msg = db.execute(
+        text("SELECT message FROM notifications WHERE reader_id = :rid AND type = 'request_updated' AND ref_id = :ref"),
+        {"rid": pending_rid, "ref": reader_req_id},
+    ).scalar_one()
+    assert "Đã đặt mua" in notif_msg
+
+    # Item 2: lock_card rejects past locked_until (422) and expired locked_until auto-unlocks with history (changed_by=NULL)
+    past_iso = (datetime.now(timezone.utc) - timedelta(hours=2)).isoformat()
+    assert client.post(
+        f"/api/v1/readers/{active_rid}/lock",
+        headers=lib_h,
+        json={"reason": "Khoá quá khứ", "locked_until": past_iso},
+    ).status_code == 422
+
+    # Naive future datetime is accepted (normalized to VN_TZ)
+    future_naive = (datetime.now(timezone(timedelta(hours=7))) + timedelta(days=5)).replace(tzinfo=None).isoformat(timespec="seconds")
+    lk = client.post(
+        f"/api/v1/readers/{active_rid}/lock",
+        headers=lib_h,
+        json={"reason": "Khoá tạm", "locked_until": future_naive},
+    )
+    assert lk.status_code == 200, lk.text
+    assert lk.json()["status"] == "locked"
+
+    # Simulate lock expiry in DB, then reading profile auto-unlocks card to active & records system unlock history
+    db.execute(
+        text("UPDATE readers SET locked_until = CURRENT_TIMESTAMP - INTERVAL '5 minutes' WHERE id = :rid"),
+        {"rid": active_rid},
+    )
+    db.commit()
+    prof = client.get(f"/api/v1/readers/{active_rid}", headers=lib_h)
+    assert prof.status_code == 200, prof.text
+    assert prof.json()["status"] == "active"
+    assert prof.json()["locked_until"] is None
+    auto_hist = db.execute(
+        text(
+            "SELECT action, changed_by FROM reader_status_history "
+            "WHERE reader_id = :rid AND action = 'unlock' AND changed_by IS NULL"
+        ),
+        {"rid": active_rid},
+    ).mappings().first()
+    assert auto_hist is not None
+
+    # Item 3: card_no collision retries cleanly via SAVEPOINT on create_desk_reader, approve_reader, and reissue_card
+    existing_card = db.execute(text("SELECT card_no FROM readers WHERE id = :rid"), {"rid": active_rid}).scalar_one()
+    seq = iter([existing_card, "DG-2026-RETRY001", existing_card, "DG-2026-RETRY002", existing_card, "DG-2026-RETRY003"])
+    monkeypatch.setattr(readers_service, "_generate_card_no", lambda _today: next(seq))
+
+    future_exp = (date.today() + timedelta(days=365)).isoformat()
+    past_exp = (date.today() - timedelta(days=5)).isoformat()
+
+    # Past card_expiry rejected on create & approve (422)
+    assert client.post(
+        "/api/v1/readers",
+        headers=lib_h,
+        json={"full_name": "Past Exp", "email": "pastexp@test.local", "student_code": "SV-PAST", "card_expiry": past_exp},
+    ).status_code == 422
+    assert client.post(
+        f"/api/v1/readers/{pending_rid}/approve",
+        headers=lib_h,
+        json={"reader_type": "student", "card_expiry": past_exp},
+    ).status_code == 422
+
+    # Collision on attempt 1 -> retries cleanly to DG-2026-RETRY001
+    desk = client.post(
+        "/api/v1/readers",
+        headers=lib_h,
+        json={"full_name": "Retry Desk", "email": "retrydesk@test.local", "student_code": "SV-RETRY1", "card_expiry": future_exp},
+    )
+    assert desk.status_code == 201, desk.text
+    assert desk.json()["card_no"] == "DG-2026-RETRY001"
+
+    app_r = client.post(
+        f"/api/v1/readers/{pending_rid}/approve",
+        headers=lib_h,
+        json={"reader_type": "student", "card_expiry": future_exp},
+    )
+    assert app_r.status_code == 200, app_r.text
+    assert app_r.json()["card_no"] == "DG-2026-RETRY002"
+
+    re_r = client.post(
+        f"/api/v1/readers/{active_rid}/reissue-card",
+        headers=lib_h,
+        json={"reason": "Mất thẻ", "charge_fee": False},
+    )
+    assert re_r.status_code == 200, re_r.text
+    assert re_r.json()["card_no"] == "DG-2026-RETRY003"
+
+    # Item 4: Upper bounds on PATCH /api/v1/admin/reader-types/{id} -> 422 (never HTTP 500) + blank staff password -> 422
+    rt_id = client.get("/api/v1/admin/reader-types", headers=admin_h).json()["items"][0]["id"]
+    base_policy = {
+        "max_items": 5,
+        "loan_days": 14,
+        "max_renewals": 2,
+        "renew_days": 7,
+        "max_reservations": 3,
+        "hold_days": 3,
+        "fine_per_day": 5000,
+        "lost_fee": 30000,
+        "max_debt": 100000,
+    }
+    assert client.patch(
+        f"/api/v1/admin/reader-types/{rt_id}", headers=admin_h, json={**base_policy, "max_items": 999999999999}
+    ).status_code == 422
+    assert client.patch(
+        f"/api/v1/admin/reader-types/{rt_id}", headers=admin_h, json={**base_policy, "fine_per_day": 1e30}
+    ).status_code == 422
+    assert client.post(
+        "/api/v1/admin/staff",
+        headers=admin_h,
+        json={"full_name": "Space PW", "email": "spacepw@test.local", "role": "librarian", "password": "        "},
+    ).status_code == 422
+
