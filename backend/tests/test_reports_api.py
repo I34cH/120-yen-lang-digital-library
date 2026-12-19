@@ -614,10 +614,27 @@ def test_reports_validation_and_edge_cases(reports_env) -> None:
         res = client.get(path, params={"date_from": "2026-12-31", "date_to": "2026-01-01"}, headers=hdr)
         assert res.status_code == 422, f"Expected 422 for inverted date range on {path}"
 
-    # B5 edge cases: missing q -> 422, whitespace q -> 422, unknown reader -> 404
+    # B5 edge cases: missing q -> 422, whitespace q -> 422, unknown/Unicode/huge BIGINT -> 404 (never 500)
     assert client.get("/api/v1/reports/reader-behavior", headers=hdr).status_code == 422
     assert client.get("/api/v1/reports/reader-behavior", params={"q": "   "}, headers=hdr).status_code == 422
     assert client.get("/api/v1/reports/reader-behavior", params={"q": "NOT-EXIST-999"}, headers=hdr).status_code == 404
+    assert client.get("/api/v1/reports/reader-behavior", params={"q": "²"}, headers=hdr).status_code == 404
+    assert client.get("/api/v1/reports/reader-behavior", params={"q": "³"}, headers=hdr).status_code == 404
+    assert client.get("/api/v1/reports/reader-behavior", params={"q": "99999999999999999999999"}, headers=hdr).status_code == 404
+
+    # B3 regression: malformed / non-object / overflowing category_id JSONB filters must never crash with 22P02/22003
+    db = reports_env["db"]
+    for bad_filter in ('{"category_id": "abc"}', '{"category_id": "9999999999999999999999"}', '["not-an-object"]'):
+        db.execute(
+            text(
+                "INSERT INTO search_logs (query_text, filters, result_count) "
+                "VALUES ('bad filter test', CAST(:flt AS JSONB), 1)"
+            ),
+            {"flt": bad_filter},
+        )
+    db.commit()
+    b3_safe = client.get("/api/v1/reports/category-interest", headers=hdr)
+    assert b3_safe.status_code == 200, b3_safe.text
 
     # Invalid enum params -> 422
     assert client.get("/api/v1/reports/top-keywords", params={"period": "quarter"}, headers=hdr).status_code == 422

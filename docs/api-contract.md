@@ -20,6 +20,8 @@ Base URL local: `http://localhost:8000`
 | Auth | `POST` | `/api/v1/auth/change-password` | Đổi mật khẩu (yêu cầu mật khẩu hiện tại) | Ready |
 | Catalog | `GET` | `/api/v1/documents` | Tìm kiếm / lọc danh sách tài liệu | Ready |
 | Documents | `GET` | `/api/v1/documents/{id}` | Xem chi tiết tài liệu | Ready |
+| Catalog / M4b | `POST` | `/api/v1/catalog/imports` | Tải tệp Excel/CSV (≤ 5 MB) nhập danh mục + bản sao + cờ kiểm tra | Ready |
+| Catalog / M4b | `GET` | `/api/v1/catalog/imports` | Xem lịch sử các lô nhập Excel (`import_batches`) | Ready |
 | Documents | `POST` | `/api/v1/catalog/titles/{title_id}/files` | Upload file số (route chuẩn; giữ alias cũ `/api/v1/documents/{title_id}/files`) | Ready |
 | Documents | `GET` | `/api/v1/documents/{title_id}/files/{file_id}/download` | Tải file qua Backend (route chuẩn; giữ alias cũ `/api/v1/files/{file_id}/download`) | Ready |
 
@@ -287,7 +289,10 @@ Quyền: Khách, Bạn đọc, Thủ thư, Admin (không cần đăng nhập). D
 
 - **`POST /api/v1/auth/change-password`** — `{ "current_password": "...", "new_password": "..." }` (`200 OK` / `400`).
 - **Bạn đọc (`/api/v1/reader/*`, Bearer token):** `GET /loans`, `POST /loan-items/{id}/renew`, `GET /reservations`, `DELETE /reservations/{id}`, `GET /fines`, `GET /bookmarks`, `DELETE /bookmarks/{title_id}`, `GET /purchase-requests`, `POST /purchase-requests`, `GET /notifications`, `POST /notifications/{id}/read`.
-- **Chuẩn hoá & Nhập Excel (L3 — Thủ thư/Admin):** `GET /api/v1/catalog/quality-queue`, `PATCH /api/v1/catalog/batch-update`, `POST /api/v1/catalog/titles/{id}/flags`, `POST /api/v1/catalog/imports` (`multipart/form-data`, field `file`, `<= 5 MB`).
+- **Nhập Excel (L3 / M4b — `Ready`, Issue #49 — Thủ thư/Admin):**
+  - `POST /api/v1/catalog/imports` (`multipart/form-data`, field `file`, `.xlsx`/`.csv`, `<= 5 MB`): chuẩn hoá dữ liệu theo bảng tên cột đồng nghĩa (8 sheet `LA`, `LV`, `KL`, `KH`, `KY`, `S-TV`, `HN`, `PGS. Vương Đình Quyền`), tạo `titles`/`authors`/`title_contributors`/`publishers`/`categories`/`book_copies`/`title_field_flags` và lưu `import_batches` + `import_rows`. Response `201 Created`: `{ "id": 1, "file_name": "...", "sha256": "...", "status": "completed", "uploaded_at": "...", "summary": { "imported": 0, "warning": 0, "skipped": 0, "rejected": 0, "copies_created": 0 }, "rows": [{ "row_no": 2, "sheet_name": "LA", "status": "imported | warning | skipped | rejected", "reason": null }] }`. Lỗi: `401`, `403` (bạn đọc không được phép), `409` (trùng `sha256` với lô đã nhập), `413` (> 5 MB), `415` (sai định dạng / file hỏng), `422` (file rỗng / tên không hợp lệ).
+  - `GET /api/v1/catalog/imports` (query tuỳ chọn `limit`, `1..100`, mặc định `20`): trả `{ "items": [{ "id": 1, "file_name": "...", "sha256": "...", "status": "completed", "uploaded_at": "...", "summary": { "imported": ..., "warning": ..., "skipped": ..., "rejected": ... } }] }`.
+- **Chuẩn hoá (M4a — Planned):** `GET /api/v1/catalog/quality-queue`, `PATCH /api/v1/catalog/batch-update`, `POST /api/v1/catalog/titles/{id}/flags`.
 
 #### Bổ sung M1 & M9 – Trang của tôi, Lịch sử mượn, Giữ chỗ & Danh sách đọc
 

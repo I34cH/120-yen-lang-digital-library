@@ -96,3 +96,39 @@ class DocumentDetailResponse(BaseModel):
     availability: AvailabilityOut
     copies: list[CopyHoldingOut] = []
     files: list[DocumentFileOut] = []
+
+
+ImportRowStatus = Literal["imported", "warning", "skipped", "rejected"]
+ImportBatchStatus = Literal["processing", "completed", "failed"]
+
+
+class ImportSummaryOut(BaseModel):
+    imported: int = 0
+    warning: int = 0
+    skipped: int = 0
+    rejected: int = 0
+    copies_created: int = 0
+
+
+class ImportRowOut(BaseModel):
+    row_no: int
+    sheet_name: str
+    status: ImportRowStatus
+    reason: str | None = None
+
+
+class ImportBatchOut(BaseModel):
+    id: int
+    file_name: str
+    sha256: str
+    status: ImportBatchStatus
+    uploaded_at: datetime
+    summary: ImportSummaryOut
+
+
+class ImportBatchCreateResponse(ImportBatchOut):
+    rows: list[ImportRowOut] = []
+
+
+class ImportBatchListResponse(BaseModel):
+    items: list[ImportBatchOut] = []

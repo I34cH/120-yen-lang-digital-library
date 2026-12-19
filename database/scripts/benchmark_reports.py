@@ -495,11 +495,14 @@ def run_benchmark(
 ) -> dict:
     schema = "bench_reports_" + uuid4().hex[:12]
     admin = create_engine(db_url)
-    with admin.begin() as conn:
-        conn.execute(text(f'CREATE SCHEMA "{schema}"'))
-
-    engine = create_engine(db_url, connect_args={"options": f"-csearch_path={schema},public"})
+    engine = None
+    schema_created = False
     try:
+        with admin.begin() as conn:
+            conn.execute(text(f'CREATE SCHEMA "{schema}"'))
+            schema_created = True
+
+        engine = create_engine(db_url, connect_args={"options": f"-csearch_path={schema},public"})
         with engine.connect().execution_options(isolation_level="AUTOCOMMIT") as conn:
             for filename in MIGRATIONS:
                 _exec_sql_file(conn, ROOT_DIR / "database" / "migrations" / filename)
@@ -521,10 +524,10 @@ def run_benchmark(
         now_utc = datetime.now(timezone.utc)
         queries = _build_queries(now_utc, meta["sample_reader_id"])
 
-        # Phase 1: Drop the 4 performance indexes and measure BEFORE
+        # Phase 1: Drop the 4 performance indexes strictly inside the temp schema and measure BEFORE
         with engine.connect().execution_options(isolation_level="AUTOCOMMIT") as conn:
             for idx_name, _ in BENCHMARK_INDEXES:
-                conn.execute(text(f"DROP INDEX IF EXISTS {idx_name}"))
+                conn.execute(text(f'DROP INDEX IF EXISTS "{schema}".{idx_name}'))
             conn.execute(text("ANALYZE"))
 
         before_results: dict[str, dict] = {}
@@ -579,9 +582,11 @@ def run_benchmark(
             "results": summary_rows,
         }
     finally:
-        engine.dispose()
-        with admin.begin() as conn:
-            conn.execute(text(f'DROP SCHEMA IF EXISTS "{schema}" CASCADE'))
+        if engine is not None:
+            engine.dispose()
+        if schema_created:
+            with admin.begin() as conn:
+                conn.execute(text(f'DROP SCHEMA IF EXISTS "{schema}" CASCADE'))
         admin.dispose()
 
 

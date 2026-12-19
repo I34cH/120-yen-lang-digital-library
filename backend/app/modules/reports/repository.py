@@ -4,6 +4,7 @@ from sqlalchemy import text
 from sqlalchemy.orm import Session
 
 VN_TZ = timezone(timedelta(hours=7))
+MAX_BIGINT = 9_223_372_036_854_775_807
 
 
 def _escape_like(val: str) -> str:
@@ -605,7 +606,6 @@ def get_top_keywords(
         next_start = cur_start + timedelta(days=7)
         interval_expr = "INTERVAL '7 days'"
     else:
-        cur_start = datetime(today_vn.year, today_vn.month, 1, 0, 0, 0, tzinfo=VN_TZ)
         if today_vn.month == 1:
             prev_start = datetime(today_vn.year - 1, 12, 1, 0, 0, 0, tzinfo=VN_TZ)
         else:
@@ -753,7 +753,11 @@ def get_category_interest(
     params: dict[str, object] = {}
     loan_clauses = ["t.category_id IS NOT NULL"]
     view_clauses = ["t.category_id IS NOT NULL"]
-    search_clauses = ["sl.filters ? 'category_id'", "(sl.filters->>'category_id') ~ '^[0-9]+$'"]
+    search_clauses = [
+        "jsonb_typeof(sl.filters) = 'object'",
+        "sl.filters ? 'category_id'",
+        "(sl.filters->>'category_id') ~ '^[0-9]{1,18}$'",
+    ]
     outer_clauses = ["1=1"]
 
     if dt_from is not None:
@@ -808,7 +812,11 @@ def get_category_interest(
                 UNION ALL
 
                 SELECT
-                    (sl.filters->>'category_id')::BIGINT AS category_id,
+                    CASE
+                        WHEN jsonb_typeof(sl.filters) = 'object'
+                         AND (sl.filters->>'category_id') ~ '^[0-9]{{1,18}}$'
+                        THEN (sl.filters->>'category_id')::BIGINT
+                    END AS category_id,
                     rd.faculty_id,
                     rd.reader_type_id,
                     1::INTEGER AS is_search,
@@ -926,9 +934,13 @@ def get_peak_hours(
 # ---------------------------------------------------------------------
 def get_reader_behavior(db: Session, *, q: str, now_utc: datetime) -> dict | None:
     clean = q.strip()
-    rid_int = int(clean) if clean.isdigit() else None
+    if not clean:
+        return None
+    rid_int = int(clean) if (clean.isascii() and clean.isdigit()) else None
+    if rid_int is not None and not (1 <= rid_int <= MAX_BIGINT):
+        rid_int = None
     params: dict[str, object] = {"q": clean}
-    match_sql = "lower(COALESCE(rd.card_no, '')) = lower(:q) OR lower(rd.student_code) = lower(:q)"
+    match_sql = "(rd.card_no IS NOT NULL AND lower(rd.card_no) = lower(:q)) OR lower(rd.student_code) = lower(:q)"
     if rid_int is not None:
         match_sql += " OR rd.id = :rid_int"
         params["rid_int"] = rid_int
@@ -949,6 +961,13 @@ def get_reader_behavior(db: Session, *, q: str, now_utc: datetime) -> dict | Non
             LEFT JOIN faculties f ON f.id = rd.faculty_id
             LEFT JOIN reader_types rt ON rt.id = rd.reader_type_id
             WHERE {match_sql}
+            ORDER BY
+                CASE
+                    WHEN rd.card_no IS NOT NULL AND lower(rd.card_no) = lower(:q) THEN 1
+                    WHEN lower(rd.student_code) = lower(:q) THEN 2
+                    ELSE 3
+                END,
+                rd.id ASC
             LIMIT 1
             """
         ),
@@ -1224,7 +1243,10 @@ def get_data_quality(
             }
         )
 
-    week_cutoff = now_utc - timedelta(weeks=weeks)
+    today_vn = now_utc.astimezone(VN_TZ).date()
+    cur_monday = today_vn - timedelta(days=today_vn.weekday())
+    start_monday = cur_monday - timedelta(weeks=weeks - 1)
+    week_cutoff = datetime(start_monday.year, start_monday.month, start_monday.day, 0, 0, 0, tzinfo=VN_TZ)
     weekly_rows = db.execute(
         text(
             """
