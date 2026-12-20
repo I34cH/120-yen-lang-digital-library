@@ -58,6 +58,7 @@ REQUIRED_PATHS = {
     "/api/v1/reports/reader-behavior",
     "/api/v1/reports/reader-segments",
     "/api/v1/reports/data-quality",
+    "/api/v1/chat/ask",
 }
 
 
