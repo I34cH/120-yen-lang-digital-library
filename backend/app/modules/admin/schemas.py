@@ -5,9 +5,11 @@ from typing import Literal
 from pydantic import BaseModel, Field, field_validator
 
 MAX_MONEY = Decimal("9999999999.99")
+MAX_BIGINT = 9_223_372_036_854_775_807
 
 StaffRole = Literal["librarian", "admin"]
 AuditSourceTable = Literal["catalog_edits", "copy_status_history", "reader_status_history"]
+DuplicateEntity = Literal["authors", "publishers", "categories"]
 
 
 class StaffItemOut(BaseModel):
@@ -92,3 +94,30 @@ class AuditLogItemOut(BaseModel):
 
 class AuditLogListResponse(BaseModel):
     items: list[AuditLogItemOut]
+
+
+class DuplicatePairOut(BaseModel):
+    source_id: int
+    source_name: str
+    source_count: int
+    target_id: int
+    target_name: str
+    target_count: int
+    similarity: float
+    overlap_count: int = 0
+    sample_titles: list[str] = []
+
+
+class DuplicateListResponse(BaseModel):
+    items: list[DuplicatePairOut]
+
+
+class MergeDuplicatesRequest(BaseModel):
+    entity: DuplicateEntity
+    source_id: int = Field(gt=0, le=MAX_BIGINT)
+    target_id: int = Field(gt=0, le=MAX_BIGINT)
+
+
+class MergeDuplicatesResponse(BaseModel):
+    merged_references: int
+    deduplicated_rows: int

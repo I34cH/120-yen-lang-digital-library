@@ -10,7 +10,8 @@ from backend.app.core import config, security
 from backend.app.core.config import Settings
 from backend.app.core.database import get_db
 from backend.app.main import app
-from backend.app.modules.chat.rate_limit import chat_rate_limiter
+from backend.app.modules.chat.rate_limit import SlidingWindowRateLimiter, chat_rate_limiter
+from backend.app.modules.chat.router import _is_trusted_proxy_host
 from backend.tests.test_core_schema import core_pg_db  # noqa: F401 - pytest fixture
 from backend.tests.test_title_files_api import SECRET, token
 
@@ -298,3 +299,128 @@ def test_chat_external_provider_grounding_and_503_errors(chat_env):
     assert ok.status_code == 200, ok.text
     assert "S-TV.014" in ok.json()["answer"]
     assert chat_env["t_db"] in {s["id"] for s in ok.json()["sources"]}
+
+
+def test_pr62_review_regressions(chat_env):
+    """Regressions for PR #62 review (Blocking #1-#4 + nice-to-haves)."""
+    c = chat_env["client"]
+    monkeypatch = chat_env["monkeypatch"]
+    reader_h = chat_env["reader_h"]
+
+    # 1. Blocking #1: All 3 built-in English quick prompts from en.js work accurately & contain no raw '**' Markdown.
+    p1 = c.post(
+        "/api/v1/chat/ask",
+        json={"question": "What are the student loan quota and borrowing period?", "history": [], "lang": "en"},
+    )
+    assert p1.status_code == 200, p1.text
+    b1 = p1.json()
+    assert "6" in b1["answer"] and "21" in b1["answer"]
+    assert b1["sources"] == []
+    assert "**" not in b1["answer"]
+
+    p2 = c.post(
+        "/api/v1/chat/ask",
+        json={"question": "Suggest books or theses on database systems", "history": [], "lang": "en"},
+    )
+    assert p2.status_code == 200, p2.text
+    b2 = p2.json()
+    assert {chat_env["t_db"], chat_env["t_thesis"]}.issubset({s["id"] for s in b2["sources"]})
+    assert "**" not in b2["answer"]
+
+    p3 = c.post(
+        "/api/v1/chat/ask",
+        json={"question": "How do I renew an item currently on loan?", "history": [], "lang": "en"},
+    )
+    assert p3.status_code == 200, p3.text
+    assert "/tai-khoan" in p3.json()["answer"]
+    assert p3.json()["sources"] == []
+
+    # Exact English personal fine question tested live by reviewer -> privacy refusal (not general rules).
+    pii_en = c.post(
+        "/api/v1/chat/ask",
+        headers=reader_h,
+        json={"question": "How much fine do I owe right now?", "lang": "en"},
+    )
+    assert pii_en.status_code == 200, pii_en.text
+    assert pii_en.json()["sources"] == []
+    assert "/tai-khoan" in pii_en.json()["answer"]
+    assert "77777" not in pii_en.text
+
+    # 2. Blocking #2: Accurate RFC1918/loopback proxy IP check (rejects public 172.0/8) + hard LRU cap in rate limiter.
+    assert _is_trusted_proxy_host("127.0.0.1") is True
+    assert _is_trusted_proxy_host("::1") is True
+    assert _is_trusted_proxy_host("10.0.0.5") is True
+    assert _is_trusted_proxy_host("172.16.0.10") is True
+    assert _is_trusted_proxy_host("172.31.255.1") is True
+    assert _is_trusted_proxy_host("192.168.1.20") is True
+    assert _is_trusted_proxy_host("172.0.0.1") is False
+    assert _is_trusted_proxy_host("172.217.16.14") is False
+    assert _is_trusted_proxy_host("8.8.8.8") is False
+    assert _is_trusted_proxy_host("not-an-ip") is False
+
+    bounded = SlidingWindowRateLimiter(max_keys=5)
+    for i in range(25):
+        assert bounded.check_and_record(f"ip:203.0.113.{i}", max_requests=2, window_seconds=60) is None
+    assert len(bounded._buckets) == 5
+
+    # 3. Blocking #3: Gemini API key is sent in x-goog-api-key header (never query string) & malformed JSON returns 503.
+    monkeypatch.setattr(
+        config,
+        "settings",
+        Settings(jwt_secret=SECRET, chat_provider="gemini", chat_api_key="secret-gemini-key", chat_rate_limit_max_requests=50),
+    )
+    gem_ok = MagicMock()
+    gem_ok.status_code = 200
+    gem_ok.json.return_value = {"candidates": [{"content": {"parts": [{"text": "Gợi ý S-TV.014."}]}}]}
+    mock_post = MagicMock(return_value=gem_ok)
+    monkeypatch.setattr(requests, "post", mock_post)
+    g_res = c.post("/api/v1/chat/ask", json={"question": "Gợi ý sách cơ sở dữ liệu", "lang": "vi"})
+    assert g_res.status_code == 200, g_res.text
+    call_args, call_kwargs = mock_post.call_args
+    assert "secret-gemini-key" not in call_args[0]
+    assert "params" not in call_kwargs or "key" not in (call_kwargs.get("params") or {})
+    assert call_kwargs["headers"]["x-goog-api-key"] == "secret-gemini-key"
+
+    for bad_payload in (["not-a-dict"], {"candidates": ["not-a-dict"]}, {"candidates": [{"content": None}]}):
+        bad_gem = MagicMock()
+        bad_gem.status_code = 200
+        bad_gem.json.return_value = bad_payload
+        monkeypatch.setattr(requests, "post", MagicMock(return_value=bad_gem))
+        assert c.post("/api/v1/chat/ask", json={"question": "Gợi ý sách cơ sở dữ liệu", "lang": "vi"}).status_code == 503
+
+    monkeypatch.setattr(
+        config,
+        "settings",
+        Settings(jwt_secret=SECRET, chat_provider="openai", chat_api_key="secret-openai-key", chat_rate_limit_max_requests=50),
+    )
+    for bad_payload in (["list"], {"choices": [123]}, {"choices": [{"message": None}]}):
+        bad_oa = MagicMock()
+        bad_oa.status_code = 200
+        bad_oa.json.return_value = bad_payload
+        monkeypatch.setattr(requests, "post", MagicMock(return_value=bad_oa))
+        assert c.post("/api/v1/chat/ask", json={"question": "Gợi ý sách cơ sở dữ liệu", "lang": "vi"}).status_code == 503
+
+    # 4. Blocking #4: Long (>2000 chars) assistant reply in history does NOT fail with 422 on subsequent turns.
+    monkeypatch.setattr(
+        config,
+        "settings",
+        Settings(jwt_secret=SECRET, chat_provider="local", chat_rate_limit_max_requests=50),
+    )
+    long_history = [
+        {"role": "user", "content": "Gợi ý sách về cơ sở dữ liệu"},
+        {"role": "assistant", "content": "Danh sách tài liệu chi tiết: " + ("A" * 5000)},
+    ]
+    long_turn = c.post(
+        "/api/v1/chat/ask",
+        json={"question": "Còn cuốn nào khác không?", "history": long_history, "lang": "vi"},
+    )
+    assert long_turn.status_code == 200, long_turn.text
+    assert chat_env["t_db"] in {s["id"] for s in long_turn.json()["sources"]}
+
+    # 5. Nice-to-have #2: Pure greeting reaches welcome fallback cleanly (no longer dead code).
+    hi_vi = c.post("/api/v1/chat/ask", json={"question": "Xin chào", "lang": "vi"})
+    assert hi_vi.status_code == 200
+    assert "Xin chào" in hi_vi.json()["answer"] and hi_vi.json()["sources"] == []
+    hi_en = c.post("/api/v1/chat/ask", json={"question": "Hello", "lang": "en"})
+    assert hi_en.status_code == 200
+    assert "Hello" in hi_en.json()["answer"] and hi_en.json()["sources"] == []

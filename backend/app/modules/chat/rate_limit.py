@@ -1,15 +1,16 @@
-from collections import deque
+from collections import OrderedDict, deque
 import math
 import threading
 import time
 
 
 class SlidingWindowRateLimiter:
-    """Thread-safe in-memory sliding-window rate limiter for M12 chat endpoints."""
+    """Thread-safe in-memory sliding-window rate limiter with hard LRU memory cap for M12 chat."""
 
-    def __init__(self) -> None:
+    def __init__(self, *, max_keys: int = 4096) -> None:
         self._lock = threading.Lock()
-        self._buckets: dict[str, deque[float]] = {}
+        self._max_keys = max(1, max_keys)
+        self._buckets: OrderedDict[str, deque[float]] = OrderedDict()
 
     def check_and_record(
         self,
@@ -27,7 +28,12 @@ class SlidingWindowRateLimiter:
 
         with self._lock:
             bucket = self._buckets.get(key)
-            if bucket is None:
+            if bucket is not None:
+                self._buckets.move_to_end(key)
+            else:
+                # Enforce hard upper bound via O(1) LRU eviction so unique-IP floods cannot grow memory unboundedly.
+                while len(self._buckets) >= self._max_keys:
+                    self._buckets.popitem(last=False)
                 bucket = deque()
                 self._buckets[key] = bucket
 
@@ -39,12 +45,6 @@ class SlidingWindowRateLimiter:
                 return retry_after
 
             bucket.append(ts)
-
-            # Periodic lightweight pruning to avoid unbounded memory growth under many unique IPs.
-            if len(self._buckets) > 2048:
-                stale_keys = [k for k, dq in self._buckets.items() if not dq or dq[-1] <= cutoff]
-                for stale in stale_keys:
-                    self._buckets.pop(stale, None)
 
         return None
 

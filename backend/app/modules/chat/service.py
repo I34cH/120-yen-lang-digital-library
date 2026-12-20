@@ -22,16 +22,27 @@ PERSONAL_DATA_PATTERNS: tuple[re.Pattern[str], ...] = (
         r"\b(xem|kiem tra|tra cuu)\s+(no phat|no|phat|lich su|phieu muon|sach dang muon|the)\s+(cua\s+)?(toi|minh|em)\b"
     ),
     re.compile(r"\b(ai\s+dang\s+muon|nguoi\s+dang\s+muon|ban\s+doc\s+nao\s+dang\s+muon)\b"),
-    re.compile(r"\b(my\s+(loans?|borrowed|books?|fines?|debt|holds?|reservations?|card|account|history|notifications?))\b"),
     re.compile(
-        r"\b(what\s+(am\s+i|books?\s+am\s+i)\s+borrowing|how\s+much\s+do\s+i\s+owe|who\s+is\s+borrowing|who\s+borrowed"
-        r"|(do\s+i\s+have|have\s+i\s+got)\s+(any\s+)?(loans?|borrowed|overdue|fines?|debt|holds?))\b"
+        r"\bmy\s+(loans?|borrowed|books?|fines?|debt|holds?|reservations?|card|account|history|notifications?)\b"
+    ),
+    re.compile(r"\bdo\s+i\s+owe\b"),
+    re.compile(r"\bam\s+i\s+(borrowing|overdue|fined|locked)\b"),
+    re.compile(r"\b(what\s+have\s+i\s+borrowed|have\s+i\s+borrowed|who\s+is\s+borrowing|who\s+borrowed)\b"),
+    re.compile(
+        r"\b(do\s+i\s+have|have\s+i\s+got)\s+(any\s+)?(loans?|borrowed|overdue|fines?|debt|holds?|books?\s+out)\b"
     ),
 )
 
 FOLLOWUP_PATTERNS: tuple[re.Pattern[str], ...] = (
     re.compile(r"\b(con\s+(cuon|quyen|tai\s+lieu|sach|luan\s+van)\s+nao\s+khac|them\s+tai\s+lieu|goi\s+y\s+them|con\s+nua\s+khong)\b"),
     re.compile(r"\b(any\s+other|more\s+books?|more\s+like\s+this|anything\s+else|other\s+titles?)\b"),
+)
+
+GREETING_WORDS = frozenset(
+    {
+        "xin", "chao", "hello", "hi", "hey", "alo", "help", "tro", "giup",
+        "ban", "la", "ai", "lam", "duoc", "gi", "what", "can", "you", "do",
+    }
 )
 
 HOURS_KEYWORDS = (
@@ -44,7 +55,9 @@ RESERVE_KEYWORDS = ("giu cho", "dat truoc", "dat cho", "hang cho", "reserve", "r
 RULES_KEYWORDS = (
     "quy dinh", "muon tra", "thoi han muon", "han muc", "duoc muon bao nhieu", "muon toi da",
     "tien phat", "muc phat", "tre han", "mat sach", "dang ky the", "lam the", "chinh sach",
-    "borrowing rule", "loan policy", "how many books", "loan limit", "fine", "overdue fee", "library card",
+    "borrowing rule", "borrowing period", "borrowing limit", "loan policy", "loan quota",
+    "loan period", "loan limit", "quota", "policy", "policies", "how many books",
+    "fine", "fines", "overdue fee", "late fee", "lost book", "library card",
 )
 SEARCH_HELP_KEYWORDS = (
     "cach tra cuu", "huong dan tra cuu", "cach tim sach", "cach tim tai lieu",
@@ -54,7 +67,8 @@ CATALOG_INTENT_KEYWORDS = (
     "goi y", "tim sach", "tim tai lieu", "co sach", "co tai lieu", "co luan van", "co luan an",
     "tai lieu ve", "sach ve", "luan van ve", "luan an ve", "khoa luan ve", "bao cao ve",
     "ky yeu", "giao trinh", "tac gia", "recommend", "suggest", "books about", "books on",
-    "documents about", "thesis about", "papers on", "find books", "find documents", "looking for",
+    "theses on", "theses about", "dissertations on", "documents about", "thesis about",
+    "papers on", "find books", "find documents", "looking for",
 )
 
 STOPWORDS = frozenset(
@@ -70,23 +84,27 @@ STOPWORDS = frozenset(
         "can", "you", "please", "recommend", "suggest", "find", "search", "show", "me", "some",
         "any", "other", "more", "about", "on", "for", "of", "the", "a", "an", "in", "to", "or",
         "and", "is", "are", "books", "book", "documents", "document", "titles", "title",
-        "materials", "thesis", "dissertation", "papers", "paper", "library", "catalog",
-        "looking", "need", "want", "do", "have", "there", "like", "this",
+        "materials", "thesis", "theses", "dissertation", "dissertations", "papers", "paper",
+        "library", "catalog", "catalogue", "looking", "need", "want", "do", "have", "there",
+        "like", "this", "what", "how",
     }
 )
 
-EN_TO_VI_SYNONYMS: dict[str, str] = {
-    "database": "co so du lieu",
-    "databases": "co so du lieu",
-    "archive": "luu tru",
-    "archival": "luu tru",
-    "archives": "luu tru",
-    "office": "van phong",
-    "management": "quan tri",
-    "network": "mang may tinh",
-    "operating system": "he dieu hanh",
-    "machine learning": "hoc may",
-}
+EN_TO_VI_SYNONYMS: tuple[tuple[str, str], ...] = (
+    ("database systems", "co so du lieu"),
+    ("database", "co so du lieu"),
+    ("databases", "co so du lieu"),
+    ("information systems", "he thong thong tin"),
+    ("computer network", "mang may tinh"),
+    ("network", "mang may tinh"),
+    ("operating system", "he dieu hanh"),
+    ("machine learning", "hoc may"),
+    ("archival", "luu tru"),
+    ("archives", "luu tru"),
+    ("archive", "luu tru"),
+    ("office", "van phong"),
+    ("management", "quan tri"),
+)
 
 
 def _normalize_text(raw: str) -> str:
@@ -104,6 +122,11 @@ def _is_personal_data_query(norm_q: str) -> bool:
 
 def _is_followup_query(norm_q: str) -> bool:
     return any(pattern.search(norm_q) for pattern in FOLLOWUP_PATTERNS)
+
+
+def _is_pure_greeting(norm_q: str) -> bool:
+    tokens = [tok for tok in re.split(r"[\s,;:/?]+", norm_q) if tok]
+    return bool(tokens) and all(tok in GREETING_WORDS for tok in tokens)
 
 
 def _detect_exclusive_doc_type(norm_q: str) -> str | None:
@@ -125,7 +148,6 @@ def _detect_exclusive_doc_type(norm_q: str) -> str | None:
 
 def _extract_topic_query(raw_question: str) -> str:
     norm = _normalize_text(raw_question)
-    # Keep call numbers intact (e.g. "S-TV.014", "LV.01", "VDQ.256")
     call_match = re.search(r"\b[a-z]{1,4}(?:-[a-z]{1,4})?\.\d{1,5}\b", norm)
     if call_match:
         return call_match.group(0)
@@ -145,8 +167,10 @@ def _format_availability(row: dict, lang: ChatLang) -> str:
     lend_avail = int(row.get("lend_available") or 0)
     out_of_service = int(row.get("out_of_service") or 0)
     shelves = [s for s in (row.get("shelves") or []) if s]
-    shelf_note = f" (kệ {', '.join(shelves[:2])})" if (shelves and lang == "vi") else (
-        f" (shelf {', '.join(shelves[:2])})" if shelves else ""
+    shelf_note = (
+        f" (kệ {', '.join(shelves[:2])})"
+        if (shelves and lang == "vi")
+        else (f" (shelf {', '.join(shelves[:2])})" if shelves else "")
     )
 
     if total == 0:
@@ -161,7 +185,11 @@ def _format_availability(row: dict, lang: ChatLang) -> str:
             if lang == "vi"
             else f"{lend_avail}/{lend_total} lendable copies available{shelf_note}"
         )
-    return "Hiện đang hết bản cho mượn (có thể đặt giữ chỗ)" if lang == "vi" else "All lendable copies checked out (hold available)"
+    return (
+        "Hiện đang hết bản cho mượn (có thể đặt giữ chỗ)"
+        if lang == "vi"
+        else "All lendable copies checked out (hold available)"
+    )
 
 
 def _format_policies_summary(policies: list[dict], lang: ChatLang) -> str:
@@ -175,14 +203,14 @@ def _format_policies_summary(policies: list[dict], lang: ChatLang) -> str:
     for p in policies:
         if lang == "vi":
             lines.append(
-                f"- **{p['name']}**: mượn tối đa {p['max_items']} bản trong {p['loan_days']} ngày, "
+                f"- {p['name']}: mượn tối đa {p['max_items']} bản trong {p['loan_days']} ngày, "
                 f"gia hạn tối đa {p['max_renewals']} lần (mỗi lần +{p['renew_days']} ngày), "
                 f"giữ chỗ tối đa {p['max_reservations']} tài liệu (hạn lấy {p['hold_days']} ngày), "
                 f"phạt trễ {_format_vnd(p['fine_per_day'])}/ngày, trần nợ {_format_vnd(p['max_debt'])}."
             )
         else:
             lines.append(
-                f"- **{p['name']}**: up to {p['max_items']} items for {p['loan_days']} days, "
+                f"- {p['name']}: up to {p['max_items']} items for {p['loan_days']} days, "
                 f"up to {p['max_renewals']} renewals (+{p['renew_days']} days each), "
                 f"up to {p['max_reservations']} active holds (pickup within {p['hold_days']} days), "
                 f"overdue fine {int(round(float(p['fine_per_day']))):,} VND/day, max debt {int(round(float(p['max_debt']))):,} VND."
@@ -195,13 +223,13 @@ def _privacy_refusal(lang: ChatLang) -> ChatAskResponse:
         answer = (
             "I can only answer questions using public library catalog data and general policies. "
             "I do not have access to personal reader records (active loans, fines, holds, or card history). "
-            "Please sign in and open **My Account (/tai-khoan)** to view your personal information."
+            "Please sign in and open My Account (/tai-khoan) to view your personal information."
         )
     else:
         answer = (
             "Trợ lý thư viện chỉ tra cứu danh mục công khai và quy định chung, "
             "không truy cập dữ liệu cá nhân của bạn đọc (sách đang mượn, nợ phí, giữ chỗ hay lịch sử thẻ). "
-            "Bạn vui lòng đăng nhập và mở mục **Trang của tôi (/tai-khoan)** để kiểm tra thông tin cá nhân."
+            "Bạn vui lòng đăng nhập và mở mục Trang của tôi (/tai-khoan) để kiểm tra thông tin cá nhân."
         )
     return ChatAskResponse(answer=answer, sources=[])
 
@@ -233,9 +261,9 @@ def _build_local_answer(
             )
         else:
             sections.append(
-                "Thông tin giờ mở cửa và địa chỉ liên hệ chính thức đang được cập nhật tại trang **Liên hệ (/lien-he)**."
+                "Thông tin giờ mở cửa và địa chỉ liên hệ chính thức đang được cập nhật tại trang Liên hệ (/lien-he)."
                 if lang == "vi"
-                else "Official opening hours and contact details are kept up to date on the **Contact (/lien-he)** page."
+                else "Official opening hours and contact details are kept up to date on the Contact (/lien-he) page."
             )
 
     if has_renew:
@@ -243,14 +271,14 @@ def _build_local_answer(
         if lang == "vi":
             sections.append(
                 "Để tự gia hạn sách đang mượn:\n"
-                "1. Đăng nhập và mở **Trang của tôi (/tai-khoan)** → tab **Đang mượn**, bấm **Gia hạn** (hoặc nhờ thủ thư gia hạn tại quầy).\n"
+                "1. Đăng nhập và mở Trang của tôi (/tai-khoan) → tab Đang mượn, bấm Gia hạn (hoặc nhờ thủ thư gia hạn tại quầy).\n"
                 "2. Điều kiện gia hạn (M5e): sách mượn về (không áp dụng cho đọc tại chỗ), chưa quá hạn, chưa hết lượt gia hạn, không có bạn đọc khác đang chờ giữ chỗ, và thẻ còn hiệu lực.\n"
                 f"Hạn mức hiện hành theo loại bạn đọc:\n{policy_snippet}"
             )
         else:
             sections.append(
                 "To renew a borrowed book:\n"
-                "1. Sign in and open **My Account (/tai-khoan)** → **Active Loans**, then click **Renew** (or ask at the circulation desk).\n"
+                "1. Sign in and open My Account (/tai-khoan) → Active Loans, then click Renew (or ask at the circulation desk).\n"
                 "2. Eligibility rules: home loans only (not in-library reading), not overdue, below max renewals, no waiting hold queue, and an active unexpired card.\n"
                 f"Current limits by reader type:\n{policy_snippet}"
             )
@@ -259,16 +287,16 @@ def _build_local_answer(
         if lang == "vi":
             sections.append(
                 "Quy định đặt giữ chỗ (M6):\n"
-                "- Chỉ đặt giữ chỗ khi đầu tài liệu đã **hết bản cho mượn trên kệ** (nếu còn bản, bạn có thể đến mượn trực tiếp).\n"
-                "- Mở trang chi tiết tài liệu tại **/tra-cuu** và bấm **Đặt giữ chỗ** (yêu cầu thẻ `active` còn hạn và chưa đang mượn tài liệu đó).\n"
-                "- Khi có bản trả về, hệ thống gửi thông báo trong mục **Thông báo** và giữ bản trên kệ theo số ngày quy định.\n"
+                "- Chỉ đặt giữ chỗ khi đầu tài liệu đã hết bản cho mượn trên kệ (nếu còn bản, bạn có thể đến mượn trực tiếp).\n"
+                "- Mở trang chi tiết tài liệu tại /tra-cuu và bấm Đặt giữ chỗ (yêu cầu thẻ đang hoạt động, còn hạn và chưa đang mượn tài liệu đó).\n"
+                "- Khi có bản trả về, hệ thống gửi thông báo trong mục Thông báo và giữ bản trên kệ theo số ngày quy định.\n"
                 f"Giới hạn hiện hành:\n{policy_snippet}"
             )
         else:
             sections.append(
                 "Reservation rules (M6):\n"
-                "- Holds are available only when **no lendable copy is available on the shelf**.\n"
-                "- Open the title detail page via **/tra-cuu** and click **Place Hold** (requires an active, unexpired card).\n"
+                "- Holds are available only when no lendable copy is available on the shelf.\n"
+                "- Open the title detail page via /tra-cuu and click Place Hold (requires an active, unexpired card).\n"
                 "- When a copy is returned, you will receive an in-app notification to pick it up within the hold window.\n"
                 f"Current limits:\n{policy_snippet}"
             )
@@ -278,14 +306,14 @@ def _build_local_answer(
             sections.append(
                 "Quy định mượn trả hiện hành của thư viện:\n"
                 f"{policy_snippet}\n"
-                "- Luận án, luận văn và kỷ yếu mặc định phục vụ **đọc tại chỗ** (trả trong ngày).\n"
+                "- Luận án, luận văn và kỷ yếu mặc định phục vụ đọc tại chỗ (trả trong ngày).\n"
                 "- Hạn trả rơi vào Chủ nhật sẽ tự động lùi sang thứ Hai và không vượt quá ngày hết hạn thẻ."
             )
         else:
             sections.append(
                 "Current library borrowing policies:\n"
                 f"{policy_snippet}\n"
-                "- Dissertations, theses, and proceedings default to **in-library reading** (same-day return).\n"
+                "- Dissertations, theses, and proceedings default to in-library reading (same-day return).\n"
                 "- Due dates falling on Sunday automatically move to Monday and never exceed card expiry."
             )
 
@@ -293,14 +321,14 @@ def _build_local_answer(
         if lang == "vi":
             sections.append(
                 "Cách tra cứu tài liệu nhanh:\n"
-                "- Mở trang **Tra cứu (/tra-cuu)** và nhập tên tài liệu, tác giả hoặc ký hiệu xếp giá (hỗ trợ gõ **không dấu** và gần đúng).\n"
-                "- Có thể lọc theo loại tài liệu, chủ đề, năm xuất bản hoặc chọn **Chỉ hiện sách còn trên kệ**."
+                "- Mở trang Tra cứu (/tra-cuu) và nhập tên tài liệu, tác giả hoặc ký hiệu xếp giá (hỗ trợ gõ không dấu và gần đúng).\n"
+                "- Có thể lọc theo loại tài liệu, chủ đề, năm xuất bản hoặc chọn Chỉ hiện sách còn trên kệ."
             )
         else:
             sections.append(
                 "How to search the catalog:\n"
-                "- Open **Catalog Search (/tra-cuu)** and enter a title, author, or call number (accent-insensitive fuzzy search is supported).\n"
-                "- Filter by document type, subject category, publication year, or **Available copies only**."
+                "- Open Catalog Search (/tra-cuu) and enter a title, author, or call number (accent-insensitive fuzzy search is supported).\n"
+                "- Filter by document type, subject category, publication year, or Available copies only."
             )
 
     if catalog_rows:
@@ -310,7 +338,7 @@ def _build_local_answer(
             year_txt = f" ({row['pub_year']})" if row.get("pub_year") else ""
             author_txt = f" — {row['authors']}" if row.get("authors") else ""
             avail_txt = _format_availability(row, lang)
-            lines.append(f"{idx}. **{row['title']}** [{row['call_number']}]{year_txt}{author_txt} · {avail_txt}.")
+            lines.append(f"{idx}. {row['title']} [{row['call_number']}]{year_txt}{author_txt} · {avail_txt}.")
         header = (
             "Một số tài liệu phù hợp trong danh mục thư viện:"
             if lang == "vi"
@@ -321,24 +349,23 @@ def _build_local_answer(
         if lang == "vi":
             sections.append(
                 "Hiện chưa tìm thấy tài liệu phù hợp trong danh mục công khai cho yêu cầu của bạn. "
-                "Bạn có thể thử từ khoá ngắn gọn hơn tại trang **Tra cứu (/tra-cuu)** hoặc gửi đề xuất bổ sung sách trong **Trang của tôi (/tai-khoan)**."
+                "Bạn có thể thử từ khoá ngắn gọn hơn tại trang Tra cứu (/tra-cuu) hoặc gửi đề xuất bổ sung sách trong Trang của tôi (/tai-khoan)."
             )
         else:
             sections.append(
                 "No matching titles were found in the public catalog for your query. "
-                "Try shorter keywords on **Catalog Search (/tra-cuu)** or submit a purchase suggestion in **My Account (/tai-khoan)**."
+                "Try shorter keywords on Catalog Search (/tra-cuu) or submit a purchase suggestion in My Account (/tai-khoan)."
             )
-
-    if not sections:
+    elif not sections:
         if lang == "vi":
             sections.append(
-                "Mình có thể hỗ trợ bạn tra cứu gợi ý tài liệu trong danh mục, xem quy định mượn trả, cách gia hạn/giữ chỗ và hướng dẫn tìm kiếm. "
+                "Xin chào! Mình có thể hỗ trợ bạn gợi ý tài liệu trong danh mục công khai, giải đáp quy định mượn trả, cách gia hạn/giữ chỗ và hướng dẫn tra cứu. "
                 "Bạn hãy nêu rõ chủ đề sách hoặc quy định bạn quan tâm nhé."
             )
         else:
             sections.append(
-                "I can help recommend titles from our public catalog, explain borrowing/renewal/hold policies, and guide you through catalog search. "
-                "Please share the topic or policy you would like to know about."
+                "Hello! I can recommend titles from our public catalog, explain borrowing/renewal/hold policies, and guide you through catalog search. "
+                "Please share the topic or library policy you would like to ask about."
             )
 
     return "\n\n".join(sections), used_sources
@@ -374,11 +401,12 @@ def ask_library_assistant(db: Session, payload: ChatAskRequest) -> ChatAskRespon
         return _privacy_refusal(lang)
 
     # 2. Detect intents and extract catalog search topic (carrying topic from recent history on follow-ups).
-    is_policy_only = (
-        any(k in norm_q for k in (*HOURS_KEYWORDS, *RENEW_KEYWORDS, *RESERVE_KEYWORDS, *RULES_KEYWORDS, *SEARCH_HELP_KEYWORDS))
-        and not any(k in norm_q for k in CATALOG_INTENT_KEYWORDS)
+    has_policy_signal = any(
+        k in norm_q for k in (*HOURS_KEYWORDS, *RENEW_KEYWORDS, *RESERVE_KEYWORDS, *RULES_KEYWORDS, *SEARCH_HELP_KEYWORDS)
     )
-    is_catalog_intent = any(k in norm_q for k in CATALOG_INTENT_KEYWORDS) or _is_followup_query(norm_q) or not is_policy_only
+    has_catalog_signal = any(k in norm_q for k in CATALOG_INTENT_KEYWORDS) or _is_followup_query(norm_q)
+    is_greeting = _is_pure_greeting(norm_q) and not has_policy_signal and not has_catalog_signal
+    is_catalog_intent = has_catalog_signal or (not has_policy_signal and not is_greeting)
 
     policies = repository.fetch_reader_policies(db)
     catalog_rows: list[dict] = []
@@ -402,7 +430,7 @@ def ask_library_assistant(db: Session, payload: ChatAskRequest) -> ChatAskRespon
             catalog_rows = repository.search_public_catalog_for_chat(db, query=topic, doc_type=doc_type, limit=5)
             # Bilingual fallback: map common English subject keywords to Vietnamese terms if 0 hits.
             if not catalog_rows:
-                for en_term, vi_term in EN_TO_VI_SYNONYMS.items():
+                for en_term, vi_term in EN_TO_VI_SYNONYMS:
                     if en_term in topic:
                         catalog_rows = repository.search_public_catalog_for_chat(
                             db,

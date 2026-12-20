@@ -238,6 +238,7 @@ def get_document_detail(db: Session, title_id: int) -> dict | None:
                 t.education_system,
                 t.cohort,
                 t.survey_org,
+                t.report_kind,
                 t.authors_raw,
                 t.supervisor_raw,
                 c.id AS category_id,
@@ -279,6 +280,37 @@ def fetch_public_copies(db: Session, title_id: int) -> list[dict]:
             WHERE bc.title_id = :title_id
               AND bc.status <> 'withdrawn'
             ORDER BY s.code, bc.barcode
+            """
+        ),
+        {"title_id": title_id},
+    ).mappings().all()
+    return [dict(r) for r in rows]
+
+
+def fetch_staff_copies(db: Session, title_id: int) -> list[dict]:
+    # Staff view (M3b): includes withdrawn copies and active borrower name for desk management.
+    rows = db.execute(
+        text(
+            """
+            SELECT
+                bc.id,
+                bc.barcode,
+                s.code AS shelf,
+                bc.circulation_type,
+                bc.status,
+                li.due_at,
+                u.full_name AS borrower_name
+            FROM book_copies bc
+            JOIN shelves s ON s.id = bc.shelf_id
+            LEFT JOIN loan_items li ON li.copy_id = bc.id AND li.status = 'borrowed'
+            LEFT JOIN loans l ON l.id = li.loan_id
+            LEFT JOIN readers rd ON rd.id = l.reader_id
+            LEFT JOIN users u ON u.id = rd.user_id
+            WHERE bc.title_id = :title_id
+            ORDER BY
+                CASE WHEN bc.status = 'withdrawn' THEN 1 ELSE 0 END,
+                s.code,
+                bc.barcode
             """
         ),
         {"title_id": title_id},

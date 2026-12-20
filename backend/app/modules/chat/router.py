@@ -1,3 +1,5 @@
+import ipaddress
+
 from fastapi import APIRouter, Depends, HTTPException, Request
 from sqlalchemy.orm import Session
 
@@ -11,16 +13,28 @@ from backend.app.modules.chat.schemas import ChatAskRequest, ChatAskResponse
 router = APIRouter(prefix="/chat", tags=["chat"])
 
 
+def _is_trusted_proxy_host(host: str) -> bool:
+    """Trust X-Forwarded-For only when peer IP is genuine RFC1918/private or loopback (not public 172.*)."""
+    try:
+        addr = ipaddress.ip_address(host)
+    except ValueError:
+        return False
+    return bool(addr.is_loopback or addr.is_private)
+
+
 def _rate_limit_key(request: Request, user: Principal | None) -> str:
     if user is not None:
         return f"user:{user.id}"
     client_host = request.client.host if request.client else "unknown"
-    if client_host in ("127.0.0.1", "::1") or client_host.startswith(("10.", "172.", "192.168.")):
+    if _is_trusted_proxy_host(client_host):
         xff = request.headers.get("x-forwarded-for", "").strip()
         if xff:
             rightmost = xff.split(",")[-1].strip()
-            if rightmost:
-                return f"ip:{rightmost}"
+            try:
+                normalized_ip = str(ipaddress.ip_address(rightmost))
+                return f"ip:{normalized_ip}"
+            except ValueError:
+                pass
     return f"ip:{client_host}"
 
 

@@ -9,7 +9,7 @@ def _build_system_prompt(lang: ChatLang, context_block: str) -> str:
     lang_label = "Vietnamese" if lang == "vi" else "English"
     return (
         "You are the public assistant for the University Digital Library (120 Yen Lang). "
-        f"Respond concisely and accurately in {lang_label}. "
+        f"Respond concisely and accurately in {lang_label} using plain text without raw Markdown symbols. "
         "STRICT RULES:\n"
         "1. Rely ONLY on the verified library policies and public catalog records provided below.\n"
         "2. NEVER invent book titles, authors, call numbers, IDs, or opening hours not present in the context.\n"
@@ -17,6 +17,44 @@ def _build_system_prompt(lang: ChatLang, context_block: str) -> str:
         "4. If no catalog records match the user's topic, explicitly state that no matching titles were found and suggest using the Catalog Search page (/tra-cuu).\n\n"
         f"VERIFIED PUBLIC CONTEXT:\n{context_block}"
     )
+
+
+def _extract_gemini_text(data: object) -> str:
+    if not isinstance(data, dict):
+        return ""
+    candidates = data.get("candidates")
+    if not isinstance(candidates, list) or not candidates:
+        return ""
+    first = candidates[0]
+    if not isinstance(first, dict):
+        return ""
+    content = first.get("content")
+    if not isinstance(content, dict):
+        return ""
+    parts = content.get("parts")
+    if not isinstance(parts, list):
+        return ""
+    chunks: list[str] = []
+    for part in parts:
+        if isinstance(part, dict) and isinstance(part.get("text"), str):
+            chunks.append(part["text"])
+    return "".join(chunks).strip()
+
+
+def _extract_openai_text(data: object) -> str:
+    if not isinstance(data, dict):
+        return ""
+    choices = data.get("choices")
+    if not isinstance(choices, list) or not choices:
+        return ""
+    first = choices[0]
+    if not isinstance(first, dict):
+        return ""
+    message = first.get("message")
+    if not isinstance(message, dict):
+        return ""
+    content = message.get("content")
+    return content.strip() if isinstance(content, str) else ""
 
 
 def generate_external_reply(
@@ -53,9 +91,10 @@ def generate_external_reply(
                 for item in history
             ]
             contents.append({"role": "user", "parts": [{"text": question}]})
+            # Pass API key via x-goog-api-key header (never in URL query string to prevent log/trace leakage).
             resp = requests.post(
                 url,
-                params={"key": api_key},
+                headers={"x-goog-api-key": api_key, "Content-Type": "application/json"},
                 json={
                     "systemInstruction": {"parts": [{"text": system_prompt}]},
                     "contents": contents,
@@ -65,10 +104,7 @@ def generate_external_reply(
             )
             if resp.status_code >= 400:
                 raise HTTPException(503, "Dịch vụ trợ lý AI tạm gián đoạn. Vui lòng thử lại sau hoặc dùng trang Tra cứu.")
-            data = resp.json()
-            candidates = data.get("candidates") or []
-            parts = (candidates[0].get("content") or {}).get("parts") or [] if candidates else []
-            answer = "".join(str(p.get("text") or "") for p in parts).strip()
+            answer = _extract_gemini_text(resp.json())
             if not answer:
                 raise HTTPException(503, "Dịch vụ trợ lý AI không trả về nội dung hợp lệ.")
             return answer
@@ -89,9 +125,7 @@ def generate_external_reply(
             )
             if resp.status_code >= 400:
                 raise HTTPException(503, "Dịch vụ trợ lý AI tạm gián đoạn. Vui lòng thử lại sau hoặc dùng trang Tra cứu.")
-            data = resp.json()
-            choices = data.get("choices") or []
-            answer = str(((choices[0].get("message") or {}).get("content")) or "").strip() if choices else ""
+            answer = _extract_openai_text(resp.json())
             if not answer:
                 raise HTTPException(503, "Dịch vụ trợ lý AI không trả về nội dung hợp lệ.")
             return answer
@@ -99,7 +133,7 @@ def generate_external_reply(
         raise HTTPException(503, "Nhà cung cấp dịch vụ trợ lý AI chưa được hỗ trợ.")
     except HTTPException:
         raise
-    except (requests.RequestException, ValueError, KeyError, IndexError) as exc:
+    except (requests.RequestException, ValueError, TypeError, KeyError, IndexError, AttributeError) as exc:
         raise HTTPException(
             503,
             "Dịch vụ trợ lý AI tạm gián đoạn. Vui lòng thử lại sau hoặc dùng trang Tra cứu.",
