@@ -285,10 +285,15 @@ Quyền: Khách, Bạn đọc, Thủ thư, Admin (không cần đăng nhập). D
 
 ### Đổi mật khẩu (M1), Trang của Bạn đọc (`/tai-khoan`) & Luồng L3 (M4)
 
-> **Trạng thái: đề xuất từ Frontend (nhánh `feat/fe-complete-scope`), chờ Backend duyệt.**
+> **Trạng thái:** Đổi mật khẩu (M1 — **`Ready`**, Issue #31), Trang của Bạn đọc `/api/v1/reader/*` (**`Ready`**, Issue #52), Nhập Excel L3/M4b (**`Ready`**, Issue #49); riêng chuẩn hoá M4a chờ Issue #53.
 
-- **`POST /api/v1/auth/change-password`** — `{ "current_password": "...", "new_password": "..." }` (`200 OK` / `400`).
-- **Bạn đọc (`/api/v1/reader/*`, Bearer token):** `GET /loans`, `POST /loan-items/{id}/renew`, `GET /reservations`, `DELETE /reservations/{id}`, `GET /fines`, `GET /bookmarks`, `DELETE /bookmarks/{title_id}`, `GET /purchase-requests`, `POST /purchase-requests`, `GET /notifications`, `POST /notifications/{id}/read`.
+- **`POST /api/v1/auth/change-password` (`Ready` — Issue #31)** — `{ "current_password": "...", "new_password": "..." }` (`200 OK` / `400`).
+- **Bạn đọc (`/api/v1/reader/*`, chỉ vai trò `reader`, lọc theo `reader_id` từ Bearer token — `Ready`, Issue #52):**
+  - `GET /loans` (kèm `is_overdue`, `max_renewals`, `has_waiting_holds`, `can_renew`), `GET /loan-history`, `POST /loan-items/{item_id}/renew` (dùng chung logic M5e).
+  - `GET /reservations` (kèm `queue_position`), `POST /reservations` (`201 Created`, khoá `readers` → `titles`), `DELETE /reservations/{reservation_id}` (dùng chung logic M6, tự nhả/gán lại bản `on_hold`).
+  - `GET /fines` (`total_debt`, `items[]`, `payments[]`), `GET /bookmarks`, `POST /bookmarks` (`201 Created`, cho phép cả thẻ `pending`), `DELETE /bookmarks/{title_id}` (`204 No Content`).
+  - `GET /purchase-requests`, `POST /purchase-requests` (nhận `{ title, author, reason }` hoặc `{ requested_title, requested_author, reason }`; tự gộp trùng theo tên chuẩn hoá trả `200 OK` với `merged: true` hoặc `201 Created`, không lộ danh tính bạn đọc khác).
+  - `GET /notifications` (`items[]`, `unread_count`), `POST /notifications/{notification_id}/read`, `POST /notifications/read-all`.
 - **Nhập Excel (L3 / M4b — `Ready`, Issue #49 — Thủ thư/Admin):**
   - `POST /api/v1/catalog/imports` (`multipart/form-data`, field `file`, `.xlsx`/`.csv`, `<= 5 MB`): chuẩn hoá dữ liệu theo bảng tên cột đồng nghĩa (8 sheet `LA`, `LV`, `KL`, `KH`, `KY`, `S-TV`, `HN`, `PGS. Vương Đình Quyền`), tạo `titles`/`authors`/`title_contributors`/`publishers`/`categories`/`book_copies`/`title_field_flags` và lưu `import_batches` + `import_rows`. Response `201 Created`: `{ "id": 1, "file_name": "...", "sha256": "...", "status": "completed", "uploaded_at": "...", "summary": { "imported": 0, "warning": 0, "skipped": 0, "rejected": 0, "copies_created": 0 }, "rows": [{ "row_no": 2, "sheet_name": "LA", "status": "imported | warning | skipped | rejected", "reason": null }] }`. Lỗi: `401`, `403` (bạn đọc không được phép), `409` (trùng `sha256` với lô đã nhập), `413` (> 5 MB), `415` (sai định dạng / file hỏng), `422` (file rỗng / tên không hợp lệ).
   - `GET /api/v1/catalog/imports` (query tuỳ chọn `limit`, `1..100`, mặc định `20`): trả `{ "items": [{ "id": 1, "file_name": "...", "sha256": "...", "status": "completed", "uploaded_at": "...", "summary": { "imported": ..., "warning": ..., "skipped": ..., "rejected": ... } }] }`.
@@ -296,7 +301,7 @@ Quyền: Khách, Bạn đọc, Thủ thư, Admin (không cần đăng nhập). D
 
 #### Bổ sung M1 & M9 – Trang của tôi, Lịch sử mượn, Giữ chỗ & Danh sách đọc
 
-> Trạng thái: đề xuất từ Frontend (Issue #27), Backend chưa làm.
+> **Trạng thái: `Ready`** (M1 trường hồ sơ thẻ & khoá tạm tại Issue #31; toàn bộ 14 endpoint `/api/v1/reader/*` tại Issue #52).
 
 - **Bổ sung trường hồ sơ thẻ ở `POST /api/v1/auth/login` và `GET /api/v1/auth/me` (M1, M2):**
   - `user` bổ sung các trường tuỳ chọn ánh xạ từ `users` và `readers`: `student_code`, `card_no`, `card_expiry` (`YYYY-MM-DD | null`), `is_expired` (boolean tính từ `card_expiry < CURRENT_DATE`), `must_change_password` (boolean).
