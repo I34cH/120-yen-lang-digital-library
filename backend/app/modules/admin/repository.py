@@ -216,7 +216,7 @@ def list_duplicate_pairs(db: Session, entity: str, *, limit: int = 100) -> list[
                 a.full_name AS name,
                 trim(regexp_replace(
                     a.normalized_name,
-                    '^((pgs|gs|ts|ths|ks|cn|ngnd|ngut)[\.\-\s]+)+',
+                    '^((pgs|gs|tskh|ts|ths|gvc|gvcc|ks|cn|bsck|bs|ngnd|ngut)[\.\-\,\;\s]+)+',
                     '',
                     'g'
                 )) AS clean_name,
@@ -253,7 +253,7 @@ def list_duplicate_pairs(db: Session, entity: str, *, limit: int = 100) -> list[
                 p.name,
                 trim(regexp_replace(
                     p.normalized_name,
-                    '^(nha xuat ban|nxb)[\.\-\s]+',
+                    '^(nha xuat ban|nxb)[\.\-\,\;\s]+',
                     '',
                     'g'
                 )) AS clean_name,

@@ -366,7 +366,7 @@ class BatchUpdateRequest(BaseModel):
 
 
 class BatchUpdateResponse(BaseModel):
-    batch_edit_id: UUID
+    batch_edit_id: UUID | None = None
     updated_count: int
 
 

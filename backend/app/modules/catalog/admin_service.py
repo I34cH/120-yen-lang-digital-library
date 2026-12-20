@@ -263,7 +263,7 @@ def update_title(db: Session, title_id: int, payload: UpdateTitleRequest, *, sta
             if f in fields_set:
                 updates[f] = _clean_opt(getattr(payload, f))
 
-        if effective_doc_type not in ACADEMIC_DOC_TYPES:
+        if effective_doc_type is not None and effective_doc_type not in ACADEMIC_DOC_TYPES:
             for f in ACADEMIC_FIELDS:
                 if f in updates and updates[f] is not None:
                     raise HTTPException(
@@ -379,7 +379,7 @@ def delete_title(db: Session, title_id: int) -> None:
         db.execute(text("DELETE FROM title_field_flags WHERE title_id = :tid"), {"tid": title_id})
         db.execute(text("DELETE FROM bookmarks WHERE title_id = :tid"), {"tid": title_id})
         db.execute(text("DELETE FROM title_views WHERE title_id = :tid"), {"tid": title_id})
-        db.execute(text("DELETE FROM catalog_edits WHERE title_id = :tid"), {"tid": title_id})
+        db.execute(text("UPDATE catalog_edits SET title_id = NULL WHERE title_id = :tid"), {"tid": title_id})
         db.execute(text("DELETE FROM titles WHERE id = :tid"), {"tid": title_id})
         db.commit()
     except HTTPException:
@@ -420,7 +420,16 @@ def _apply_single_edit_revert(db: Session, edit_row: dict, *, staff_id: int) -> 
         if old_val is None:
             parsed_val = None
         elif field_name in ("category_id", "publisher_id", "pub_year"):
-            parsed_val = int(old_val)
+            cleaned_old = old_val.strip()
+            try:
+                if not cleaned_old.isascii():
+                    raise ValueError("non-ascii")
+                parsed_val = int(cleaned_old)
+            except ValueError as exc:
+                raise HTTPException(
+                    409,
+                    f"Giá trị lịch sử của trường '{field_name}' không hợp lệ để hoàn tác.",
+                ) from exc
             if field_name == "category_id":
                 ok = db.execute(text("SELECT id FROM categories WHERE id = :id"), {"id": parsed_val}).scalar_one_or_none()
                 if ok is None:
@@ -777,8 +786,11 @@ def create_reference_item(db: Session, entity: str, payload: ReferenceItemPayloa
         return ReferenceItemOut(**dict(row), usage_count=0)
     except IntegrityError as exc:
         db.rollback()
-        if getattr(exc.orig, "sqlstate", None) == "23505":
+        sqlstate = getattr(exc.orig, "sqlstate", None)
+        if sqlstate == "23505":
             raise HTTPException(409, "Mã hoặc tên mục danh mục đã tồn tại.") from exc
+        if sqlstate == "23514":
+            raise HTTPException(422, "Dữ liệu danh mục không hợp lệ theo ràng buộc CSDL.") from exc
         raise
     except Exception:
         db.rollback()
@@ -831,8 +843,11 @@ def update_reference_item(db: Session, entity: str, item_id: int, payload: Refer
         raise
     except IntegrityError as exc:
         db.rollback()
-        if getattr(exc.orig, "sqlstate", None) == "23505":
+        sqlstate = getattr(exc.orig, "sqlstate", None)
+        if sqlstate == "23505":
             raise HTTPException(409, "Mã hoặc tên mục danh mục đã tồn tại.") from exc
+        if sqlstate == "23514":
+            raise HTTPException(422, "Dữ liệu danh mục không hợp lệ theo ràng buộc CSDL.") from exc
         raise
     except Exception:
         db.rollback()
@@ -1051,7 +1066,10 @@ def batch_update_titles(db: Session, payload: BatchUpdateRequest, *, staff_id: i
             updated_titles += 1
 
         db.commit()
-        return BatchUpdateResponse(batch_edit_id=batch_id, updated_count=updated_titles)
+        return BatchUpdateResponse(
+            batch_edit_id=batch_id if updated_titles > 0 else None,
+            updated_count=updated_titles,
+        )
     except HTTPException:
         db.rollback()
         raise

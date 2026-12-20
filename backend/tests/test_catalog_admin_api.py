@@ -618,3 +618,101 @@ def test_admin_duplicates_detection_merge_dedup_and_concurrency(catalog_admin_en
         statuses = sorted([f1.result(), f2.result()])
 
     assert statuses == [200, 404]
+
+
+def test_pr61_review_regressions(catalog_admin_env):
+    """Regressions for PR #61 review (Blocking #1/#2 + nice-to-haves)."""
+    c = catalog_admin_env["client"]
+    db = catalog_admin_env["db"]
+    lib_h = catalog_admin_env["lib_h"]
+    admin_h = catalog_admin_env["admin_h"]
+    lib_id = catalog_admin_env["lib_id"]
+
+    # 1. Blocking #1: No-op batch-update returns updated_count=0 and batch_edit_id=None (prevents 404 on undo).
+    bk_id = c.post(
+        "/api/v1/catalog/titles",
+        headers=lib_h,
+        json={"call_number": "NOOP.01", "doc_type": "book", "title": "Sách năm 2022", "pub_year": 2022},
+    ).json()["id"]
+    before_edits = db.execute(text("SELECT COUNT(*) FROM catalog_edits")).scalar_one()
+    noop_res = c.patch(
+        "/api/v1/catalog/batch-update",
+        headers=lib_h,
+        json={"title_ids": [bk_id], "updates": {"pub_year": 2022}},
+    )
+    assert noop_res.status_code == 200, noop_res.text
+    assert noop_res.json() == {"batch_edit_id": None, "updated_count": 0}
+    assert db.execute(text("SELECT COUNT(*) FROM catalog_edits")).scalar_one() == before_edits
+
+    # 2. Blocking #2: PATCH on legacy title with doc_type IS NULL MUST NOT wipe 5 academic fields.
+    legacy_id = int(
+        db.execute(
+            text(
+                "INSERT INTO titles (call_number, title, doc_type, pub_year, degree_level, education_system, cohort, survey_org, report_kind) "
+                "VALUES ('LEG.01', 'Bản ghi cũ chưa có loại', NULL, 2021, 'Thạc sĩ', 'Chính quy', 'K28', 'ĐHQGHN', 'Đề tài cấp bộ') "
+                "RETURNING id"
+            )
+        ).scalar_one()
+    )
+    db.commit()
+
+    patched = c.patch(
+        f"/api/v1/catalog/titles/{legacy_id}",
+        headers=lib_h,
+        json={"title": "Bản ghi cũ đã sửa tên", "pub_year": 2022},
+    )
+    assert patched.status_code == 200, patched.text
+    p_data = patched.json()
+    assert p_data["doc_type"] is None
+    assert p_data["title"] == "Bản ghi cũ đã sửa tên"
+    assert p_data["pub_year"] == 2022
+    assert p_data["degree_level"] == "Thạc sĩ"
+    assert p_data["education_system"] == "Chính quy"
+    assert p_data["cohort"] == "K28"
+    assert p_data["survey_org"] == "ĐHQGHN"
+    assert p_data["report_kind"] == "Đề tài cấp bộ"
+
+    # 3. Nice-to-have #1: Deleting a title preserves catalog_edits audit trail with title_id = NULL.
+    edit_ids_before = [
+        int(r)
+        for r in db.execute(text("SELECT id FROM catalog_edits WHERE title_id = :tid"), {"tid": legacy_id}).scalars().all()
+    ]
+    assert len(edit_ids_before) == 2
+    assert c.delete(f"/api/v1/catalog/titles/{legacy_id}", headers=lib_h).status_code == 204
+    preserved = db.execute(
+        text("SELECT COUNT(*) FROM catalog_edits WHERE id = ANY(:ids) AND title_id IS NULL"),
+        {"ids": edit_ids_before},
+    ).scalar_one()
+    assert int(preserved) == len(edit_ids_before)
+
+    # 4. Nice-to-have #2: Undo with dirty non-integer old_value returns clean 409 instead of 500 ValueError.
+    dirty_edit_id = int(
+        db.execute(
+            text(
+                "INSERT INTO catalog_edits (title_id, entity_type, entity_id, field_name, old_value, new_value, edited_by) "
+                "VALUES (:tid, 'title', :tid, 'pub_year', 'not-a-year', '2022', :actor) RETURNING id"
+            ),
+            {"tid": bk_id, "actor": lib_id},
+        ).scalar_one()
+    )
+    db.commit()
+    dirty_undo = c.post(f"/api/v1/catalog/edits/{dirty_edit_id}/undo", headers=lib_h)
+    assert dirty_undo.status_code == 409
+
+    # 5. Nice-to-have #4: Extended honorific prefixes (GS.TSKH, GVC) and commas/semicolons in M4c duplicates.
+    a1 = int(
+        db.execute(
+            text("INSERT INTO authors (full_name, normalized_name) VALUES ('Nguyễn Văn Minh', fn_normalize_vi_text('Nguyễn Văn Minh')) RETURNING id")
+        ).scalar_one()
+    )
+    a2 = int(
+        db.execute(
+            text("INSERT INTO authors (full_name, normalized_name) VALUES ('GS.TSKH, GVC; Nguyễn Văn Minh', fn_normalize_vi_text('GS.TSKH, GVC; Nguyễn Văn Minh')) RETURNING id")
+        ).scalar_one()
+    )
+    db.commit()
+    dups = c.get("/api/v1/admin/duplicates?entity=authors", headers=admin_h)
+    assert dups.status_code == 200
+    matched = next(p for p in dups.json()["items"] if {p["source_id"], p["target_id"]} == {a1, a2})
+    assert matched["similarity"] == 1.0
+
