@@ -12,6 +12,10 @@ from backend.app.modules.admin.schemas import (
     AuditLogItemOut,
     AuditLogListResponse,
     CreateStaffRequest,
+    DuplicateListResponse,
+    DuplicatePairOut,
+    MergeDuplicatesRequest,
+    MergeDuplicatesResponse,
     ReaderTypeListResponse,
     ReaderTypePolicyOut,
     StaffItemOut,
@@ -198,3 +202,123 @@ def list_audit_logs(
         date_to=date_to,
     )
     return AuditLogListResponse(items=[AuditLogItemOut(**r) for r in rows])
+
+
+def list_duplicates(db: Session, *, entity: str) -> DuplicateListResponse:
+    rows = repository.list_duplicate_pairs(db, entity)
+    return DuplicateListResponse(
+        items=[
+            DuplicatePairOut(
+                source_id=int(r["source_id"]),
+                source_name=r["source_name"],
+                source_count=int(r["source_count"]),
+                target_id=int(r["target_id"]),
+                target_name=r["target_name"],
+                target_count=int(r["target_count"]),
+                similarity=float(r["similarity"]),
+                overlap_count=int(r["overlap_count"]),
+                sample_titles=list(r["sample_titles"] or []),
+            )
+            for r in rows
+        ]
+    )
+
+
+def merge_duplicates(
+    db: Session,
+    payload: MergeDuplicatesRequest,
+    *,
+    admin_id: int,
+) -> MergeDuplicatesResponse:
+    """Spec M4c: atomic duplicate merge locking both entities in deterministic id ASC order."""
+    if payload.source_id == payload.target_id:
+        raise HTTPException(422, "Không thể gộp một bản ghi với chính nó.")
+
+    entity = payload.entity
+    ids_sorted = sorted([payload.source_id, payload.target_id])
+    table_cfg = {
+        "authors": ("authors", "full_name", "author"),
+        "publishers": ("publishers", "name", "publisher"),
+        "categories": ("categories", "name", "category"),
+    }
+    table, name_col, audit_entity = table_cfg[entity]
+
+    try:
+        locked = db.execute(
+            text(f"SELECT id, {name_col} AS name FROM {table} WHERE id = ANY(:ids) ORDER BY id ASC FOR UPDATE"),
+            {"ids": ids_sorted},
+        ).mappings().all()
+        by_id = {int(r["id"]): r["name"] for r in locked}
+        if payload.source_id not in by_id or payload.target_id not in by_id:
+            raise HTTPException(404, "Không tìm thấy bản ghi nguồn hoặc bản ghi đích để gộp.")
+
+        source_name = by_id[payload.source_id]
+        target_name = by_id[payload.target_id]
+        deduplicated_rows = 0
+
+        if entity == "authors":
+            # Drop rows that would violate PK (title_id, author_id, role) after reassigning source -> target.
+            del_overlap = db.execute(
+                text(
+                    """
+                    DELETE FROM title_contributors src
+                    WHERE src.author_id = :src_id
+                      AND EXISTS (
+                          SELECT 1 FROM title_contributors tgt
+                          WHERE tgt.title_id = src.title_id
+                            AND tgt.author_id = :tgt_id
+                            AND tgt.role = src.role
+                      )
+                    """
+                ),
+                {"src_id": payload.source_id, "tgt_id": payload.target_id},
+            )
+            deduplicated_rows = int(del_overlap.rowcount or 0)
+            upd = db.execute(
+                text("UPDATE title_contributors SET author_id = :tgt_id WHERE author_id = :src_id"),
+                {"tgt_id": payload.target_id, "src_id": payload.source_id},
+            )
+            merged_references = int(upd.rowcount or 0)
+        elif entity == "publishers":
+            upd = db.execute(
+                text("UPDATE titles SET publisher_id = :tgt_id WHERE publisher_id = :src_id"),
+                {"tgt_id": payload.target_id, "src_id": payload.source_id},
+            )
+            merged_references = int(upd.rowcount or 0)
+        else:
+            upd = db.execute(
+                text("UPDATE titles SET category_id = :tgt_id WHERE category_id = :src_id"),
+                {"tgt_id": payload.target_id, "src_id": payload.source_id},
+            )
+            merged_references = int(upd.rowcount or 0)
+
+        db.execute(text(f"DELETE FROM {table} WHERE id = :src_id"), {"src_id": payload.source_id})
+        db.execute(
+            text(
+                """
+                INSERT INTO catalog_edits (title_id, entity_type, entity_id, field_name, old_value, new_value, edited_by)
+                VALUES (NULL, :etype, :eid, 'merge', :old_v, :new_v, :actor)
+                """
+            ),
+            {
+                "etype": audit_entity,
+                "eid": payload.target_id,
+                "old_v": f"#{payload.source_id} {source_name}",
+                "new_v": f"#{payload.target_id} {target_name}",
+                "actor": admin_id,
+            },
+        )
+        db.commit()
+        return MergeDuplicatesResponse(
+            merged_references=merged_references,
+            deduplicated_rows=deduplicated_rows,
+        )
+    except HTTPException:
+        db.rollback()
+        raise
+    except IntegrityError as exc:
+        db.rollback()
+        raise HTTPException(409, "Không thể gộp trùng do xung đột ràng buộc dữ liệu.") from exc
+    except Exception:
+        db.rollback()
+        raise

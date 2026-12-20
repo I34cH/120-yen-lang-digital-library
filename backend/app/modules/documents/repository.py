@@ -30,3 +30,14 @@ def insert_file(db, values):
         "VALUES (:id, :title_id, :kind, :access_level, :original_name, :storage_key, :mime, :size, :sha256, :uploaded_by) "
         f"RETURNING {PUBLIC_COLUMNS}"
     ), values).mappings().one())
+
+
+def soft_delete_file(db, title_id: int, file_id) -> bool:
+    res = db.execute(
+        text(
+            "UPDATE title_files SET deleted_at = clock_timestamp() "
+            "WHERE id = :file_id AND title_id = :title_id AND deleted_at IS NULL"
+        ),
+        {"file_id": file_id, "title_id": title_id},
+    )
+    return (res.rowcount or 0) > 0
