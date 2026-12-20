@@ -11,6 +11,10 @@ from backend.app.modules.admin.schemas import (
     AuditLogListResponse,
     AuditSourceTable,
     CreateStaffRequest,
+    DuplicateEntity,
+    DuplicateListResponse,
+    MergeDuplicatesRequest,
+    MergeDuplicatesResponse,
     ReaderTypeListResponse,
     ReaderTypePolicyOut,
     StaffItemOut,
@@ -88,3 +92,21 @@ def list_audit_logs(
         date_from=date_from,
         date_to=date_to,
     )
+
+
+@router.get("/duplicates", response_model=DuplicateListResponse)
+def list_duplicates(
+    entity: DuplicateEntity = "authors",
+    _admin: Principal = Depends(admin_user),
+    db: Session = Depends(get_db),
+) -> DuplicateListResponse:
+    return service.list_duplicates(db, entity=entity)
+
+
+@router.post("/duplicates/merge", response_model=MergeDuplicatesResponse)
+def merge_duplicates(
+    payload: MergeDuplicatesRequest,
+    admin: Principal = Depends(admin_user),
+    db: Session = Depends(get_db),
+) -> MergeDuplicatesResponse:
+    return service.merge_duplicates(db, payload, admin_id=admin.id)

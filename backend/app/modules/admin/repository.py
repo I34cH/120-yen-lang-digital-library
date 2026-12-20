@@ -203,3 +203,156 @@ def list_audit_logs(
         params,
     ).mappings().all()
     return [dict(r) for r in rows]
+
+
+def list_duplicate_pairs(db: Session, entity: str, *, limit: int = 100) -> list[dict]:
+    """Spec M4c: find near-duplicate authors/publishers/categories via pg_trgm after stripping honorifics."""
+    db.execute(text("SET LOCAL pg_trgm.similarity_threshold = 0.6"))
+
+    if entity == "authors":
+        normalized_cte = r"""
+            SELECT
+                a.id,
+                a.full_name AS name,
+                trim(regexp_replace(
+                    a.normalized_name,
+                    '^((pgs|gs|ts|ths|ks|cn|ngnd|ngut)[\.\-\s]+)+',
+                    '',
+                    'g'
+                )) AS clean_name,
+                COUNT(DISTINCT tc.title_id)::INTEGER AS usage_count
+            FROM authors a
+            LEFT JOIN title_contributors tc ON tc.author_id = a.id
+            GROUP BY a.id
+        """
+        overlap_sql = """
+            (
+                SELECT COUNT(*)::INTEGER
+                FROM title_contributors tc1
+                JOIN title_contributors tc2
+                  ON tc2.title_id = tc1.title_id
+                 AND tc2.role = tc1.role
+                WHERE tc1.author_id = p.source_id
+                  AND tc2.author_id = p.target_id
+            )
+        """
+        sample_sql = """
+            ARRAY(
+                SELECT DISTINCT t.title
+                FROM title_contributors tc
+                JOIN titles t ON t.id = tc.title_id
+                WHERE tc.author_id = p.source_id
+                ORDER BY t.title
+                LIMIT 3
+            )
+        """
+    elif entity == "publishers":
+        normalized_cte = r"""
+            SELECT
+                p.id,
+                p.name,
+                trim(regexp_replace(
+                    p.normalized_name,
+                    '^(nha xuat ban|nxb)[\.\-\s]+',
+                    '',
+                    'g'
+                )) AS clean_name,
+                COUNT(t.id)::INTEGER AS usage_count
+            FROM publishers p
+            LEFT JOIN titles t ON t.publisher_id = p.id
+            GROUP BY p.id
+        """
+        overlap_sql = "0::INTEGER"
+        sample_sql = """
+            ARRAY(
+                SELECT t.title
+                FROM titles t
+                WHERE t.publisher_id = p.source_id
+                ORDER BY t.title
+                LIMIT 3
+            )
+        """
+    elif entity == "categories":
+        normalized_cte = """
+            SELECT
+                c.id,
+                c.name,
+                fn_normalize_vi_text(c.name) AS clean_name,
+                COUNT(t.id)::INTEGER AS usage_count
+            FROM categories c
+            LEFT JOIN titles t ON t.category_id = c.id
+            GROUP BY c.id
+        """
+        overlap_sql = "0::INTEGER"
+        sample_sql = """
+            ARRAY(
+                SELECT t.title
+                FROM titles t
+                WHERE t.category_id = p.source_id
+                ORDER BY t.title
+                LIMIT 3
+            )
+        """
+    else:
+        raise ValueError(f"Unsupported duplicate entity: {entity}")
+
+    sql = f"""
+        WITH normalized AS (
+            {normalized_cte}
+        ),
+        pairs AS (
+            SELECT
+                CASE
+                    WHEN a.usage_count < b.usage_count OR (a.usage_count = b.usage_count AND a.id > b.id) THEN a.id
+                    ELSE b.id
+                END AS source_id,
+                CASE
+                    WHEN a.usage_count < b.usage_count OR (a.usage_count = b.usage_count AND a.id > b.id) THEN a.name
+                    ELSE b.name
+                END AS source_name,
+                CASE
+                    WHEN a.usage_count < b.usage_count OR (a.usage_count = b.usage_count AND a.id > b.id) THEN a.usage_count
+                    ELSE b.usage_count
+                END AS source_count,
+                CASE
+                    WHEN a.usage_count < b.usage_count OR (a.usage_count = b.usage_count AND a.id > b.id) THEN b.id
+                    ELSE a.id
+                END AS target_id,
+                CASE
+                    WHEN a.usage_count < b.usage_count OR (a.usage_count = b.usage_count AND a.id > b.id) THEN b.name
+                    ELSE a.name
+                END AS target_name,
+                CASE
+                    WHEN a.usage_count < b.usage_count OR (a.usage_count = b.usage_count AND a.id > b.id) THEN b.usage_count
+                    ELSE a.usage_count
+                END AS target_count,
+                ROUND(
+                    CASE
+                        WHEN a.clean_name = b.clean_name THEN 1.0::NUMERIC
+                        ELSE similarity(a.clean_name, b.clean_name)::NUMERIC
+                    END,
+                    4
+                )::FLOAT AS similarity
+            FROM normalized a
+            JOIN normalized b ON a.id < b.id
+            WHERE length(a.clean_name) >= 2
+              AND length(b.clean_name) >= 2
+              AND (a.clean_name = b.clean_name OR a.clean_name % b.clean_name)
+            ORDER BY similarity DESC, (a.usage_count + b.usage_count) DESC, a.id ASC
+            LIMIT :limit
+        )
+        SELECT
+            p.source_id,
+            p.source_name,
+            p.source_count,
+            p.target_id,
+            p.target_name,
+            p.target_count,
+            p.similarity,
+            {overlap_sql} AS overlap_count,
+            COALESCE({sample_sql}, ARRAY[]::TEXT[]) AS sample_titles
+        FROM pairs p
+        ORDER BY p.similarity DESC, (p.source_count + p.target_count) DESC, p.target_id ASC
+    """
+    rows = db.execute(text(sql), {"limit": limit}).mappings().all()
+    return [dict(r) for r in rows]

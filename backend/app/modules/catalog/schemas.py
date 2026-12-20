@@ -59,8 +59,9 @@ class CopyHoldingOut(BaseModel):
     barcode: str
     shelf: str
     circulation_type: Literal["lend", "reference"]
-    status: Literal["available", "on_loan", "on_hold", "in_repair", "lost"]
+    status: Literal["available", "on_loan", "on_hold", "in_repair", "lost", "withdrawn"]
     due_at: datetime | None = None
+    borrower_name: str | None = None
 
 
 class DocumentFileOut(BaseModel):
@@ -90,6 +91,7 @@ class DocumentDetailResponse(BaseModel):
     program_type: str | None = None
     cohort: str | None = None
     survey_org: str | None = None
+    report_kind: str | None = None
     cover_url: str | None = None
     categories: list[CategoryOut] = []
     contributors: list[ContributorOut] = []
