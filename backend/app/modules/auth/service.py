@@ -7,6 +7,7 @@ from sqlalchemy.orm import Session
 
 from backend.app.core.security import create_access_token, hash_password, verify_password
 from backend.app.modules.auth import repository
+from backend.app.modules.readers import repository as readers_admin_repo
 from backend.app.modules.auth.schemas import (
     ChangePasswordRequest,
     LoginRequest,
@@ -120,6 +121,17 @@ def login_user(db: Session, payload: LoginRequest) -> LoginResponse:
     repository.reset_login_failures(db, row["id"])
     db.commit()
 
+    if (
+        row.get("reader_id") is not None
+        and row["reader_status"] == "locked"
+        and row.get("reader_locked_until") is not None
+    ):
+        if readers_admin_repo.auto_unlock_expired_readers(db, reader_id=int(row["reader_id"])) > 0:
+            db.commit()
+            refreshed = repository.get_user_profile_by_id(db, row["id"])
+            if refreshed is not None:
+                row = refreshed
+
     token = create_access_token(row["id"])
     return LoginResponse(access_token=token, user=_to_user_profile(row))
 
@@ -128,6 +140,16 @@ def get_current_profile(db: Session, user_id: int) -> UserProfileResponse:
     row = repository.get_user_profile_by_id(db, user_id)
     if row is None or not row["is_active"]:
         raise HTTPException(401, "Account unavailable")
+    if (
+        row.get("reader_id") is not None
+        and row["reader_status"] == "locked"
+        and row.get("reader_locked_until") is not None
+    ):
+        if readers_admin_repo.auto_unlock_expired_readers(db, reader_id=int(row["reader_id"])) > 0:
+            db.commit()
+            refreshed = repository.get_user_profile_by_id(db, user_id)
+            if refreshed is not None:
+                row = refreshed
     return _to_user_profile(row)
 
 

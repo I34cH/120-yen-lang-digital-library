@@ -58,6 +58,18 @@ REQUIRED_PATHS = {
     "/api/v1/reports/reader-behavior",
     "/api/v1/reports/reader-segments",
     "/api/v1/reports/data-quality",
+    "/api/v1/reader/loans",
+    "/api/v1/reader/loan-history",
+    "/api/v1/reader/loan-items/{item_id}/renew",
+    "/api/v1/reader/reservations",
+    "/api/v1/reader/reservations/{reservation_id}",
+    "/api/v1/reader/fines",
+    "/api/v1/reader/bookmarks",
+    "/api/v1/reader/bookmarks/{title_id}",
+    "/api/v1/reader/purchase-requests",
+    "/api/v1/reader/notifications",
+    "/api/v1/reader/notifications/{notification_id}/read",
+    "/api/v1/reader/notifications/read-all",
 }
 
 
