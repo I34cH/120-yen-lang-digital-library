@@ -85,6 +85,7 @@ REQUIRED_PATHS = {
     "/api/v1/reader/notifications",
     "/api/v1/reader/notifications/{notification_id}/read",
     "/api/v1/reader/notifications/read-all",
+    "/api/v1/chat/ask",
 }
 
 

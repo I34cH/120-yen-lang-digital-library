@@ -486,9 +486,9 @@ Quyền: `librarian` hoặc `admin` (`401` chưa đăng nhập, `403` vai trò `
 
 ### Trợ lý hỏi đáp thư viện (Chatbot — Điểm cộng đề cương)
 
-> **Trạng thái: thuộc module M12 trong `docs/feature-spec.md` (Issue #26); Frontend đã gọi, Backend chưa làm.** Cho phép cả Khách và Bạn đọc (gửi kèm Bearer token nếu đã đăng nhập).
+> **Trạng thái: `Ready` (module M12, Issue #56).** Cho phép cả Khách và Bạn đọc (`optional_user`, gửi kèm Bearer token nếu đã đăng nhập). Không lưu hội thoại vào CSDL; chỉ truy vấn dữ liệu công khai (`reader_types`, `titles`, `authors`, `categories`, `v_title_availability`) và luôn từ chối câu hỏi dữ liệu cá nhân kể cả khi đã đăng nhập. Hỗ trợ cấu hình `CHAT_PROVIDER=local | gemini | openai` qua biến môi trường (`backend/.env.example`, không đưa API key vào code).
 
-- **`POST /api/v1/chat/ask`**
-  - Request: `{ "question": "Gợi ý tài liệu về CSDL", "history": [{ "role": "user | assistant", "content": "..." }], "lang": "vi | en" }`
-  - Response `200 OK`: `{ "answer": "...", "sources": [{ "id": 12, "title": "Giáo trình Cơ sở dữ liệu", "call_number": "S-TV.014" }] }`
-  - Lỗi: `422` (câu hỏi rỗng hoặc vượt 500 ký tự), `429` (giới hạn tần suất), `503` (dịch vụ AI tạm gián đoạn).
+- **`POST /api/v1/chat/ask` (`Ready` — Issue #56)**
+  - Request: `{ "question": "Gợi ý tài liệu về CSDL", "history": [{ "role": "user | assistant", "content": "..." }], "lang": "vi | en" }` *(tối đa 500 ký tự; cắt 6 lượt hội thoại gần nhất làm ngữ cảnh)*
+  - Response `200 OK`: `{ "answer": "...", "sources": [{ "id": 12, "title": "Giáo trình Cơ sở dữ liệu", "call_number": "S-TV.014" }] }` *(`sources` luôn được lọc chặt theo đầu tài liệu có thật trong `titles`; trả `[]` nếu không có kết quả phù hợp)*
+  - Lỗi: `422` (câu hỏi rỗng / chỉ khoảng trắng / vượt 500 ký tự / `lang` sai), `429` (giới hạn tần suất sliding-window kèm header `Retry-After`), `503` (dịch vụ AI ngoài thiếu key, quá thời gian chờ hoặc tạm gián đoạn).
