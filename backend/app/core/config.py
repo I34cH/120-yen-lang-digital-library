@@ -36,6 +36,7 @@ class Settings:
     chat_timeout_seconds: float = float(os.getenv("CHAT_TIMEOUT_SECONDS", "15"))
     chat_rate_limit_max_requests: int = int(os.getenv("CHAT_RATE_LIMIT_MAX_REQUESTS", "12"))
     chat_rate_limit_window_seconds: int = int(os.getenv("CHAT_RATE_LIMIT_WINDOW_SECONDS", "60"))
+    trusted_proxy_ips_raw: str = os.getenv("TRUSTED_PROXY_IPS", "127.0.0.1,::1")
     library_opening_hours: str = os.getenv("LIBRARY_OPENING_HOURS", "")
 
     @property

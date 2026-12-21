@@ -1,4 +1,5 @@
 from datetime import date, timedelta
+from types import SimpleNamespace
 from unittest.mock import MagicMock
 
 import pytest
@@ -11,7 +12,11 @@ from backend.app.core.config import Settings
 from backend.app.core.database import get_db
 from backend.app.main import app
 from backend.app.modules.chat.rate_limit import SlidingWindowRateLimiter, chat_rate_limiter
-from backend.app.modules.chat.router import _is_trusted_proxy_host
+from backend.app.modules.chat.router import (
+    _is_trusted_proxy_host,
+    _parse_trusted_proxy_networks,
+    _resolve_client_ip,
+)
 from backend.tests.test_core_schema import core_pg_db  # noqa: F401 - pytest fixture
 from backend.tests.test_title_files_api import SECRET, token
 
@@ -346,17 +351,63 @@ def test_pr62_review_regressions(chat_env):
     assert "/tai-khoan" in pii_en.json()["answer"]
     assert "77777" not in pii_en.text
 
-    # 2. Blocking #2: Accurate RFC1918/loopback proxy IP check (rejects public 172.0/8) + hard LRU cap in rate limiter.
-    assert _is_trusted_proxy_host("127.0.0.1") is True
-    assert _is_trusted_proxy_host("::1") is True
-    assert _is_trusted_proxy_host("10.0.0.5") is True
-    assert _is_trusted_proxy_host("172.16.0.10") is True
-    assert _is_trusted_proxy_host("172.31.255.1") is True
-    assert _is_trusted_proxy_host("192.168.1.20") is True
-    assert _is_trusted_proxy_host("172.0.0.1") is False
-    assert _is_trusted_proxy_host("172.217.16.14") is False
-    assert _is_trusted_proxy_host("8.8.8.8") is False
-    assert _is_trusted_proxy_host("not-an-ip") is False
+    # 2. Blocking #2 + Trusted Proxy review: explicit TRUSTED_PROXY_IPS (IP + CIDR) & hard LRU cap.
+    default_nets = _parse_trusted_proxy_networks("127.0.0.1,::1")
+    assert _is_trusted_proxy_host("127.0.0.1", default_nets) is True
+    assert _is_trusted_proxy_host("::1", default_nets) is True
+    # Private IPs NOT in TRUSTED_PROXY_IPS must NOT be trusted!
+    assert _is_trusted_proxy_host("10.0.0.5", default_nets) is False
+    assert _is_trusted_proxy_host("172.16.0.10", default_nets) is False
+    assert _is_trusted_proxy_host("192.168.1.20", default_nets) is False
+    assert _is_trusted_proxy_host("172.0.0.1", default_nets) is False
+    assert _is_trusted_proxy_host("8.8.8.8", default_nets) is False
+    assert _is_trusted_proxy_host("not-an-ip", default_nets) is False
+
+    cidr_nets = _parse_trusted_proxy_networks("127.0.0.1, 10.10.0.0/24, 172.18.0.5/32")
+    assert _is_trusted_proxy_host("10.10.0.42", cidr_nets) is True
+    assert _is_trusted_proxy_host("172.18.0.5", cidr_nets) is True
+    assert _is_trusted_proxy_host("172.18.0.6", cidr_nets) is False
+    assert _is_trusted_proxy_host("192.168.1.20", cidr_nets) is False
+
+    def _fake_req(peer: str, xff: str | None = None):
+        headers = {"x-forwarded-for": xff} if xff is not None else {}
+        return SimpleNamespace(client=SimpleNamespace(host=peer), headers=headers)
+
+    proxy_cfg = "127.0.0.1, 10.10.0.0/24"
+    # Case A: Request from valid Trusted Proxy with single client IP.
+    assert _resolve_client_ip(_fake_req("10.10.0.1", "203.0.113.9"), proxy_cfg) == "203.0.113.9"
+    # Case B: Request from private IP NOT listed in TRUSTED_PROXY_IPS -> ignore X-Forwarded-For!
+    assert _resolve_client_ip(_fake_req("192.168.1.50", "203.0.113.9"), proxy_cfg) == "192.168.1.50"
+    assert _resolve_client_ip(_fake_req("172.16.0.9", "203.0.113.9"), proxy_cfg) == "172.16.0.9"
+    # Case C: Missing or invalid X-Forwarded-For from valid Trusted Proxy -> fallback to direct peer IP.
+    assert _resolve_client_ip(_fake_req("10.10.0.1", None), proxy_cfg) == "10.10.0.1"
+    assert _resolve_client_ip(_fake_req("10.10.0.1", "   "), proxy_cfg) == "10.10.0.1"
+    assert _resolve_client_ip(_fake_req("10.10.0.1", "not-an-ip"), proxy_cfg) == "10.10.0.1"
+    assert _resolve_client_ip(_fake_req("10.10.0.1", "203.0.113.9, invalid-hop"), proxy_cfg) == "10.10.0.1"
+    # Case D: Multiple IPs in X-Forwarded-For (spoofed leftmost IP & multi-hop trusted proxy chain).
+    assert _resolve_client_ip(_fake_req("10.10.0.1", "1.2.3.4, 198.51.100.7"), proxy_cfg) == "198.51.100.7"
+    assert _resolve_client_ip(_fake_req("10.10.0.1", "1.2.3.4, 198.51.100.7, 10.10.0.2"), proxy_cfg) == "198.51.100.7"
+    assert _resolve_client_ip(_fake_req("10.10.0.1", "10.10.0.3, 10.10.0.2"), proxy_cfg) == "10.10.0.3"
+    # Empty TRUSTED_PROXY_IPS trusts nobody.
+    assert _resolve_client_ip(_fake_req("127.0.0.1", "203.0.113.9"), "") == "127.0.0.1"
+
+    # End-to-end HTTP check: when TRUSTED_PROXY_IPS is empty, rotating X-Forwarded-For CANNOT bypass 429!
+    chat_rate_limiter.reset()
+    monkeypatch.setattr(
+        config,
+        "settings",
+        Settings(
+            jwt_secret=SECRET,
+            chat_provider="local",
+            chat_rate_limit_max_requests=2,
+            chat_rate_limit_window_seconds=60,
+            trusted_proxy_ips_raw="",
+        ),
+    )
+    assert c.post("/api/v1/chat/ask", headers={"X-Forwarded-For": "198.51.100.1"}, json={"question": "Xin chào"}).status_code == 200
+    assert c.post("/api/v1/chat/ask", headers={"X-Forwarded-For": "198.51.100.2"}, json={"question": "Xin chào"}).status_code == 200
+    assert c.post("/api/v1/chat/ask", headers={"X-Forwarded-For": "198.51.100.3"}, json={"question": "Xin chào"}).status_code == 429
+    chat_rate_limiter.reset()
 
     bounded = SlidingWindowRateLimiter(max_keys=5)
     for i in range(25):
