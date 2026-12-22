@@ -21,6 +21,7 @@ import {
   fetchReaderTabData,
   readHistoryState,
   readReaderTab,
+  resolveActiveTabState,
 } from "./readerApi.js";
 import "../auth/auth.css";
 import "./reader.css";
@@ -89,7 +90,7 @@ export default function ReaderPortalPage() {
   const cardState = getReaderCardState(user);
   const cardNotice = cardState && cardState !== "active" ? CARD_NOTICE_META[cardState] : null;
 
-  const [state, setState] = useState({ status: "loading" });
+  const [state, setState] = useState({ status: "loading", tab: activeTab });
   const [attempt, setAttempt] = useState(0);
   const [busyKey, setBusyKey] = useState("");
   const tabsNavRef = useRef(null);
@@ -137,15 +138,15 @@ export default function ReaderPortalPage() {
 
   useEffect(() => {
     const controller = new AbortController();
-    setState({ status: "loading" });
+    setState({ status: "loading", tab: activeTab });
     fetchReaderTabData(activeTab, token, {
       signal: controller.signal,
       historyParams: activeTab === "history" ? historyState : undefined,
     })
-      .then((data) => setState({ status: "ready", data: data || {} }))
+      .then((data) => setState({ status: "ready", tab: activeTab, data: data || {} }))
       .catch((error) => {
         if (error.name !== "AbortError") {
-          setState({ status: "error", message: t(classifyReaderError(error, "load")) });
+          setState({ status: "error", tab: activeTab, message: t(classifyReaderError(error, "load")) });
         }
       });
     return () => controller.abort();
@@ -183,10 +184,11 @@ export default function ReaderPortalPage() {
     }
   }
 
-  const items = Array.isArray(state.data?.items) ? state.data.items : [];
-  const payments = Array.isArray(state.data?.payments) ? state.data.payments : [];
+  const viewState = resolveActiveTabState(state, activeTab);
+  const items = Array.isArray(viewState.data?.items) ? viewState.data.items : [];
+  const payments = Array.isArray(viewState.data?.payments) ? viewState.data.payments : [];
   const unreadCount = activeTab === "notifications" ? items.filter((item) => !item.is_read).length : 0;
-  const totalDebt = Number(state.data?.total_debt || 0);
+  const totalDebt = Number(viewState.data?.total_debt || 0);
 
   return (
     <div className="wrap reader-page">
@@ -266,18 +268,18 @@ export default function ReaderPortalPage() {
         aria-labelledby={`reader-tab-${activeTab}`}
         className="reader-tabs__panel"
       >
-        {state.status === "loading" && <Loading rows={3} />}
-        {state.status === "error" && (
-          <ErrorState title={t("reader.err.title")} message={state.message} onRetry={() => setAttempt((n) => n + 1)} />
+        {viewState.status === "loading" && <Loading rows={3} />}
+        {viewState.status === "error" && (
+          <ErrorState title={t("reader.err.title")} message={viewState.message} onRetry={() => setAttempt((n) => n + 1)} />
         )}
 
-        {state.status === "ready" && activeTab === "loans" && (
+        {viewState.status === "ready" && activeTab === "loans" && (
           <ReaderLoansTab items={items} user={user} token={token} busyKey={busyKey} runAction={runAction} t={t} />
         )}
 
-        {state.status === "ready" && activeTab === "history" && (
+        {viewState.status === "ready" && activeTab === "history" && (
           <ReaderHistoryTab
-            data={state.data}
+            data={viewState.data}
             statusFilter={historyState.status}
             page={historyState.page}
             onFilterChange={(nextStatus) => updateHistoryParams({ status: nextStatus, page: 1 })}
@@ -285,7 +287,7 @@ export default function ReaderPortalPage() {
           />
         )}
 
-        {state.status === "ready" && activeTab === "holds" && (
+        {viewState.status === "ready" && activeTab === "holds" && (
           <ReaderHoldsTab
             items={items}
             token={token}
@@ -296,19 +298,19 @@ export default function ReaderPortalPage() {
           />
         )}
 
-        {state.status === "ready" && activeTab === "fines" && (
+        {viewState.status === "ready" && activeTab === "fines" && (
           <ReaderFinesTab items={items} totalDebt={totalDebt} payments={payments} t={t} />
         )}
 
-        {state.status === "ready" && activeTab === "bookmarks" && (
+        {viewState.status === "ready" && activeTab === "bookmarks" && (
           <ReaderBookmarksTab items={items} token={token} busyKey={busyKey} runAction={runAction} t={t} />
         )}
 
-        {state.status === "ready" && activeTab === "requests" && (
+        {viewState.status === "ready" && activeTab === "requests" && (
           <ReaderRequestsTab items={items} onCreated={() => setAttempt((n) => n + 1)} />
         )}
 
-        {state.status === "ready" && activeTab === "notifications" && (
+        {viewState.status === "ready" && activeTab === "notifications" && (
           <ReaderNotificationsTab
             items={items}
             unreadCount={unreadCount}
