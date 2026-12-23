@@ -270,23 +270,25 @@ def create_own_purchase_request(
     user_id: int,
     payload: CreateReaderPurchaseRequestPayload,
 ) -> tuple[ReaderPurchaseRequestOut, bool]:
-    """Reuse shared M10 auto-merge logic without leaking another reader's identity."""
+    """Reuse shared M10 auto-merge logic without leaking another reader's identity or private reason."""
     reader = _require_reader(db, user_id)
+    reader_id = int(reader["reader_id"])
     item, merged = purchase_requests_service.create_or_merge_purchase_request(
         db,
         source_type="reader",
         requested_title=payload.resolved_title,
         requested_author=payload.resolved_author,
         reason=payload.reason,
-        reader_id=int(reader["reader_id"]),
+        reader_id=reader_id,
         handled_by=None,
     )
+    safe_reason = item.reason if (not merged or item.reader_id == reader_id) else None
     out = ReaderPurchaseRequestOut(
         id=item.id,
         source_type=item.source_type,
         requested_title=item.requested_title,
         requested_author=item.requested_author,
-        reason=item.reason,
+        reason=safe_reason,
         supporter_count=item.supporter_count,
         status=item.status,
         reject_reason=item.reject_reason,
