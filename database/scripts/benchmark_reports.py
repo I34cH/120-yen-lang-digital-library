@@ -19,6 +19,7 @@ import json
 import os
 import statistics
 import sys
+import textwrap
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from uuid import uuid4
@@ -323,6 +324,71 @@ def _collect_scan_nodes(plan: dict, out: list[str]) -> None:
         _collect_scan_nodes(child, out)
 
 
+BUSINESS_TABLES = (
+    "roles",
+    "users",
+    "reader_types",
+    "faculties",
+    "shelves",
+    "categories",
+    "publishers",
+    "authors",
+    "titles",
+    "title_contributors",
+    "book_copies",
+    "copy_status_history",
+    "title_files",
+    "readers",
+    "reader_status_history",
+    "loans",
+    "loan_items",
+    "loan_renewals",
+    "reservations",
+    "fines",
+    "fine_payments",
+    "notifications",
+    "import_batches",
+    "import_rows",
+    "title_field_flags",
+    "catalog_edits",
+    "search_logs",
+    "title_views",
+    "bookmarks",
+    "purchase_requests",
+)
+
+
+def _collect_pg_environment(conn) -> dict[str, str]:
+    version = str(conn.execute(text("SELECT version()")).scalar_one())
+    settings: dict[str, str] = {"version": version}
+    for param in (
+        "shared_buffers",
+        "work_mem",
+        "effective_cache_size",
+        "random_page_cost",
+        "max_parallel_workers_per_gather",
+    ):
+        settings[param] = str(conn.execute(text(f"SHOW {param}")).scalar_one())
+    return settings
+
+
+def _collect_table_counts(conn) -> dict[str, int]:
+    counts: dict[str, int] = {}
+    for tbl in BUSINESS_TABLES:
+        counts[tbl] = int(conn.execute(text(f'SELECT COUNT(*) FROM "{tbl}"')).scalar_one())
+    return counts
+
+
+def _serialize_params(params: dict) -> dict[str, object]:
+    out: dict[str, object] = {}
+    for k, v in params.items():
+        if isinstance(v, datetime):
+            out[k] = v.isoformat()
+        else:
+            out[k] = v
+    return out
+
+
 def _explain_query(conn, sql: str, params: dict, *, runs: int = 3) -> dict:
     times: list[float] = []
     last_plan: dict = {}
@@ -331,6 +397,10 @@ def _explain_query(conn, sql: str, params: dict, *, runs: int = 3) -> dict:
         doc = raw[0] if isinstance(raw, list) else json.loads(raw)[0]
         times.append(float(doc["Execution Time"]))
         last_plan = doc
+    plan_lines = [
+        str(row[0])
+        for row in conn.execute(text(f"EXPLAIN (ANALYZE, BUFFERS, FORMAT TEXT) {sql}"), params).fetchall()
+    ]
     plan_root = last_plan["Plan"]
     scans: list[str] = []
     _collect_scan_nodes(plan_root, scans)
@@ -341,6 +411,7 @@ def _explain_query(conn, sql: str, params: dict, *, runs: int = 3) -> dict:
         "shared_read": int(plan_root.get("Shared Read Blocks", 0)),
         "actual_rows": int(plan_root.get("Actual Rows", 0)),
         "scans": scans,
+        "plan_text": "\n".join(plan_lines),
     }
 
 
@@ -524,6 +595,10 @@ def run_benchmark(
         now_utc = datetime.now(timezone.utc)
         queries = _build_queries(now_utc, meta["sample_reader_id"])
 
+        with engine.connect() as conn:
+            pg_env = _collect_pg_environment(conn)
+            table_counts = _collect_table_counts(conn)
+
         # Phase 1: Drop the 4 performance indexes strictly inside the temp schema and measure BEFORE
         with engine.connect().execution_options(isolation_level="AUTOCOMMIT") as conn:
             for idx_name, _ in BENCHMARK_INDEXES:
@@ -557,17 +632,30 @@ def run_benchmark(
                     "name": q["name"],
                     "index": q["index"],
                     "target_table": q["target_table"],
+                    "sql": textwrap.dedent(q["sql"]).strip(),
+                    "params": _serialize_params(q["params"]),
                     "before_ms": b["execution_ms"],
                     "after_ms": a["execution_ms"],
+                    "before_planning_ms": b["planning_ms"],
+                    "after_planning_ms": a["planning_ms"],
                     "speedup_x": speedup,
                     "before_blocks": b["shared_hit"] + b["shared_read"],
                     "after_blocks": a["shared_hit"] + a["shared_read"],
+                    "before_shared_hit": b["shared_hit"],
+                    "before_shared_read": b["shared_read"],
+                    "after_shared_hit": a["shared_hit"],
+                    "after_shared_read": a["shared_read"],
                     "before_scans": b["scans"],
                     "after_scans": a["scans"],
+                    "before_plan_text": b["plan_text"],
+                    "after_plan_text": a["plan_text"],
                     "rows": a["actual_rows"],
                 }
             )
         return {
+            "measured_at_utc": now_utc.isoformat(),
+            "pg_environment": pg_env,
+            "table_counts": table_counts,
             "dataset": {
                 "titles": num_titles,
                 "book_copies": num_copies,
@@ -600,7 +688,7 @@ def _pick_target_scan(scans: list[str], target_table: str, index_name: str) -> s
     return ", ".join(scans[:2])
 
 
-def _format_markdown(report: dict) -> str:
+def _format_markdown(report: dict, *, include_plans: bool = False) -> str:
     ds = report["dataset"]
     lines = [
         f"Dataset: {ds['titles']:,} titles | {ds['book_copies']:,} copies | {ds['readers']:,} readers | "
@@ -617,6 +705,25 @@ def _format_markdown(report: dict) -> str:
             f"| {r['id']}: {r['name']} | `{r['index']}` | {r['before_ms']:.2f} | {r['after_ms']:.2f} | "
             f"**{r['speedup_x']:.1f}x** | {r['before_blocks']:,} -> {r['after_blocks']:,} | {b_scan} -> {a_scan} |"
         )
+    if include_plans:
+        lines.append("")
+        for r in report["results"]:
+            lines.extend(
+                [
+                    f"### {r['id']}: {r['name']}",
+                    "",
+                    "#### Before index",
+                    "```text",
+                    r["before_plan_text"],
+                    "```",
+                    "",
+                    "#### After index",
+                    "```text",
+                    r["after_plan_text"],
+                    "```",
+                    "",
+                ]
+            )
     return "\n".join(lines)
 
 
@@ -632,6 +739,7 @@ def main() -> None:
     parser.add_argument("--search-logs", type=int, default=200000)
     parser.add_argument("--fines", type=int, default=9000)
     parser.add_argument("--runs", type=int, default=3)
+    parser.add_argument("--include-plans", action="store_true")
     parser.add_argument("--json", action="store_true", dest="as_json")
     args = parser.parse_args()
 
@@ -653,7 +761,7 @@ def main() -> None:
     if args.as_json:
         print(json.dumps(report, ensure_ascii=False, indent=2))
     else:
-        print(_format_markdown(report))
+        print(_format_markdown(report, include_plans=args.include_plans))
 
 
 if __name__ == "__main__":
