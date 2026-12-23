@@ -29,6 +29,15 @@ class Settings:
     storage_region: str = os.getenv("STORAGE_REGION", "us-east-1")
     storage_backend: str = os.getenv("STORAGE_BACKEND", "s3")
     storage_local_root: str = os.getenv("STORAGE_LOCAL_ROOT", "local/title-files")
+    chat_provider: str = os.getenv("CHAT_PROVIDER", "local").strip().lower()
+    chat_api_key: str = os.getenv("CHAT_API_KEY", "")
+    chat_model: str = os.getenv("CHAT_MODEL", "")
+    chat_api_base_url: str = os.getenv("CHAT_API_BASE_URL", "")
+    chat_timeout_seconds: float = float(os.getenv("CHAT_TIMEOUT_SECONDS", "15"))
+    chat_rate_limit_max_requests: int = int(os.getenv("CHAT_RATE_LIMIT_MAX_REQUESTS", "12"))
+    chat_rate_limit_window_seconds: int = int(os.getenv("CHAT_RATE_LIMIT_WINDOW_SECONDS", "60"))
+    trusted_proxy_ips_raw: str = os.getenv("TRUSTED_PROXY_IPS", "127.0.0.1,::1")
+    library_opening_hours: str = os.getenv("LIBRARY_OPENING_HOURS", "")
 
     @property
     def cors_origins(self) -> list[str]:

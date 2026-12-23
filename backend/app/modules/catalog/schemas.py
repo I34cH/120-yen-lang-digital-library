@@ -59,8 +59,9 @@ class CopyHoldingOut(BaseModel):
     barcode: str
     shelf: str
     circulation_type: Literal["lend", "reference"]
-    status: Literal["available", "on_loan", "on_hold", "in_repair", "lost"]
+    status: Literal["available", "on_loan", "on_hold", "in_repair", "lost", "withdrawn"]
     due_at: datetime | None = None
+    borrower_name: str | None = None
 
 
 class DocumentFileOut(BaseModel):
@@ -90,9 +91,46 @@ class DocumentDetailResponse(BaseModel):
     program_type: str | None = None
     cohort: str | None = None
     survey_org: str | None = None
+    report_kind: str | None = None
     cover_url: str | None = None
     categories: list[CategoryOut] = []
     contributors: list[ContributorOut] = []
     availability: AvailabilityOut
     copies: list[CopyHoldingOut] = []
     files: list[DocumentFileOut] = []
+
+
+ImportRowStatus = Literal["imported", "warning", "skipped", "rejected"]
+ImportBatchStatus = Literal["processing", "completed", "failed"]
+
+
+class ImportSummaryOut(BaseModel):
+    imported: int = 0
+    warning: int = 0
+    skipped: int = 0
+    rejected: int = 0
+    copies_created: int = 0
+
+
+class ImportRowOut(BaseModel):
+    row_no: int
+    sheet_name: str
+    status: ImportRowStatus
+    reason: str | None = None
+
+
+class ImportBatchOut(BaseModel):
+    id: int
+    file_name: str
+    sha256: str
+    status: ImportBatchStatus
+    uploaded_at: datetime
+    summary: ImportSummaryOut
+
+
+class ImportBatchCreateResponse(ImportBatchOut):
+    rows: list[ImportRowOut] = []
+
+
+class ImportBatchListResponse(BaseModel):
+    items: list[ImportBatchOut] = []
