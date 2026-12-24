@@ -521,10 +521,12 @@ def test_reader_purchase_requests_accepts_both_payloads_and_merges_safely(reader
     assert body1["merged"] is False
     assert body1["supporter_count"] == 1
     assert body1["requested_title"] == "Clean Architecture"
+    assert body1["reason"] == "Học phần Thiết kế PM"
     assert "reader_id" not in body1
     assert "reader_name" not in body1
 
-    # Duplicate normalized title with alternate field names {requested_title, requested_author} auto-merges -> 200 without leaking R1's identity.
+    # Duplicate normalized title with alternate field names {requested_title, requested_author}
+    # auto-merges -> 200 without leaking R1's identity or private reason (Issue #65).
     r2_merge = c.post(
         "/api/v1/reader/purchase-requests",
         headers=r2["headers"],
@@ -535,14 +537,29 @@ def test_reader_purchase_requests_accepts_both_payloads_and_merges_safely(reader
     assert body2["id"] == body1["id"]
     assert body2["merged"] is True
     assert body2["supporter_count"] == 2
+    assert body2["reason"] is None
+    assert "Học phần Thiết kế PM" not in r2_merge.text
     assert "reader_id" not in body2
     assert "reader_name" not in body2
+
+    # Same original creator re-submitting keeps their own reason intact.
+    r1_dup = c.post(
+        "/api/v1/reader/purchase-requests",
+        headers=r1["headers"],
+        json={"title": "CLEAN ARCHITECTURE", "author": "Robert C. Martin", "reason": "Nhắc lại"},
+    )
+    assert r1_dup.status_code == 200
+    assert r1_dup.json()["merged"] is True
+    assert r1_dup.json()["supporter_count"] == 3
+    assert r1_dup.json()["reason"] == "Học phần Thiết kế PM"
 
     # Blank title rejected with 422.
     assert c.post("/api/v1/reader/purchase-requests", headers=r1["headers"], json={"title": "   "}).status_code == 422
 
-    # List isolation: R1 sees own request; R2 does not see R1's private list.
-    assert len(c.get("/api/v1/reader/purchase-requests", headers=r1["headers"]).json()["items"]) == 1
+    # List isolation: R1 sees own request with intact reason; R2 does not see R1's private list.
+    r1_list = c.get("/api/v1/reader/purchase-requests", headers=r1["headers"]).json()["items"]
+    assert len(r1_list) == 1
+    assert r1_list[0]["reason"] == "Học phần Thiết kế PM"
     assert len(c.get("/api/v1/reader/purchase-requests", headers=r2["headers"]).json()["items"]) == 0
 
 

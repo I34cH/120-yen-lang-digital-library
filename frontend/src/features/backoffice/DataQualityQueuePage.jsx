@@ -10,6 +10,7 @@ import {
   batchUpdateTitles,
   fetchQualityQueue,
   flagTitleField,
+  summarizeBatchUpdateResult,
   undoBatchEdit,
   validateBatchUpdate,
 } from "./curationApi.js";
@@ -106,11 +107,14 @@ export default function DataQualityQueuePage() {
         { title_ids: selected, updates: { [batchField]: valuePayload } },
         token
       );
-      const count = selected.length;
-      if (res?.batch_edit_id) {
-        setLastBatch({ id: res.batch_edit_id, count });
+      const summary = summarizeBatchUpdateResult(res, selected.length);
+      if (summary.batchEditId) {
+        setLastBatch({ id: summary.batchEditId, count: summary.updatedCount });
       }
-      notify({ kind: "success", title: t("ops.quality.batchApplied", { count }) });
+      notify({
+        kind: summary.toastKind,
+        title: t(summary.titleKey, { count: summary.updatedCount }),
+      });
       setBatchValue("");
       setPreviewOpen(false);
       setAttempt((n) => n + 1);
