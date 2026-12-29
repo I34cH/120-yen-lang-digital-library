@@ -4,6 +4,7 @@ import { readReaderTab, validateSuggestionForm } from "../src/features/reader/re
 import {
   MAX_IMPORT_BYTES,
   buildQualityQueuePath,
+  summarizeBatchUpdateResult,
   validateImportFile,
 } from "../src/features/backoffice/curationApi.js";
 
@@ -43,5 +44,35 @@ test("buildQualityQueuePath omits empty filters and serializes active ones", () 
   assert.equal(
     buildQualityQueuePath({ doc_type: "thesis", missing_field: "supervisor", max_score: "70" }),
     "/api/v1/catalog/quality-queue?doc_type=thesis&missing_field=supervisor&max_score=70"
+  );
+});
+
+test("summarizeBatchUpdateResult uses server updated_count and handles no-op batches cleanly", () => {
+  assert.deepEqual(
+    summarizeBatchUpdateResult({ batch_edit_id: "batch-1", updated_count: 2 }, 5),
+    {
+      updatedCount: 2,
+      batchEditId: "batch-1",
+      toastKind: "success",
+      titleKey: "ops.quality.batchApplied",
+    }
+  );
+  assert.deepEqual(
+    summarizeBatchUpdateResult({ batch_edit_id: null, updated_count: 0 }, 4),
+    {
+      updatedCount: 0,
+      batchEditId: null,
+      toastKind: "info",
+      titleKey: "ops.quality.batchNoOp",
+    }
+  );
+  assert.deepEqual(
+    summarizeBatchUpdateResult({ batch_edit_id: "batch-2" }, 3),
+    {
+      updatedCount: 3,
+      batchEditId: "batch-2",
+      toastKind: "success",
+      titleKey: "ops.quality.batchApplied",
+    }
   );
 });

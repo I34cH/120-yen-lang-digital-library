@@ -107,11 +107,13 @@ export default function ReaderRequestsTab({ items, onCreated }) {
                 </tr>
               </thead>
               <tbody>
-                {items.map((row) => {
+                {items.map((row, index) => {
                   const statusMeta = getRequestStatusMeta(row.status);
                   const note = row.reject_reason || row.staff_note || "";
+                  const rowKey =
+                    row.id ?? `${row.requested_title || row.title || "request"}-${row.created_at || index}`;
                   return (
-                    <tr key={row.id}>
+                    <tr key={rowKey}>
                       <td data-label={t("reader.requests.bookTitle")}>
                         <div className="reader-cell-title">
                           <span>{row.requested_title || row.title}</span>

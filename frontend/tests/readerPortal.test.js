@@ -14,6 +14,7 @@ import {
   isLoanOverdue,
   readHistoryState,
   readReaderTab,
+  resolveActiveTabState,
 } from "../src/features/reader/readerApi.js";
 
 test("readReaderTab supports all 7 M9 tabs including history and falls back safely", () => {
@@ -21,6 +22,32 @@ test("readReaderTab supports all 7 M9 tabs including history and falls back safe
     assert.equal(readReaderTab(new URLSearchParams(`tab=${tab}`)), tab);
   }
   assert.equal(readReaderTab(new URLSearchParams("tab=invalid")), "loans");
+});
+
+test("resolveActiveTabState hides stale previous-tab items during fast tab switches", () => {
+  const bookmarksReady = {
+    status: "ready",
+    tab: "bookmarks",
+    data: { items: [{ title_id: 101, title: "Sách A" }] },
+  };
+  assert.deepEqual(resolveActiveTabState(bookmarksReady, "bookmarks"), {
+    status: "ready",
+    data: bookmarksReady.data,
+    message: "",
+  });
+  assert.deepEqual(resolveActiveTabState(bookmarksReady, "requests"), {
+    status: "loading",
+    data: null,
+    message: "",
+  });
+  assert.deepEqual(
+    resolveActiveTabState({ status: "error", tab: "requests", message: "Lỗi tải" }, "requests"),
+    { status: "error", data: null, message: "Lỗi tải" }
+  );
+  assert.deepEqual(
+    resolveActiveTabState({ status: "error", tab: "bookmarks", message: "Lỗi tải" }, "requests"),
+    { status: "loading", data: null, message: "" }
+  );
 });
 
 test("readHistoryState and buildLoanHistoryPath handle status filtering and pagination cleanly", () => {

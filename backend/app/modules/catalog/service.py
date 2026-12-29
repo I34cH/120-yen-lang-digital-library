@@ -129,7 +129,8 @@ def get_public_document_detail(
         raise HTTPException(404, "Document not found")
 
     contributors_map = repository.fetch_contributors_by_title_ids(db, [title_id])
-    copies = repository.fetch_public_copies(db, title_id)
+    is_staff = user is not None and user.role in ("librarian", "admin")
+    copies = repository.fetch_staff_copies(db, title_id) if is_staff else repository.fetch_public_copies(db, title_id)
     files_rows = repository.fetch_active_title_files(db, title_id)
 
     repository.log_title_view(db, title_id=title_id, user_id=user.id if user else None)
@@ -180,6 +181,7 @@ def get_public_document_detail(
         program_type=row["education_system"],
         cohort=row["cohort"],
         survey_org=row["survey_org"],
+        report_kind=row.get("report_kind"),
         cover_url=cover_url,
         categories=categories,
         contributors=_resolve_contributors(

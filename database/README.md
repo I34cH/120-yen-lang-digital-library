@@ -29,3 +29,11 @@ Chạy `python -m database.scripts.setup_sample_demo --apply` từ root sau khi 
 - `database/seeds/001_sample_data.sql` nạp dữ liệu nền phát triển (`reader_types`, `faculties`, `shelves`, `categories`), không chứa mật khẩu hay dữ liệu cá nhân thật.
 - Khi khởi tạo mới bằng `compose.yaml` (`--profile with-db`), `001`–`005` và `001_sample_data.sql` được mount tự động. **Nếu đã có volume Docker cũ từ trước**, áp dụng thủ công các migration còn thiếu — đặc biệt là `005_pending_reader_nullable_card.sql` (cùng `004_core_library_schema.sql` và `seeds/001_sample_data.sql` nếu chưa chạy), ví dụ:
   `psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f database/migrations/005_pending_reader_nullable_card.sql`.
+
+## Nạp danh mục thực từ Excel/CSV (M4a/M4b) & nối 120 bộ file mẫu
+
+- Script CLI `database/scripts/import_catalog_excel.py` dùng chung parser với API `POST /api/v1/catalog/imports` (hỗ trợ 8 sheet `LA`, `LV`, `KL`, `KH`, `KY`, `S-TV`, `HN`, `PGS. Vương Đình Quyền` và CSV, giữ nguyên dữ liệu gốc vào `*_raw` / `source_metadata`, gắn cờ `title_field_flags` cho các dòng cần hậu kiểm và tự tạo bản sao vật lý `book_copies`).
+- Kiểm tra trước không ghi DB (dry-run):
+  `python -m database.scripts.import_catalog_excel --file "local/[Bản chuẩn] DANH MỤC TƯ LIỆU KHOA.xlsx"`
+- Nạp thật vào PostgreSQL (idempotent theo SHA-256 & `call_number`) và tự động gắn 280 tệp số mẫu của 120 tài liệu khớp `call_number`:
+  `python -m database.scripts.import_catalog_excel --file "local/[Bản chuẩn] DANH MỤC TƯ LIỆU KHOA.xlsx" --apply --create-service-uploader --with-sample-files`

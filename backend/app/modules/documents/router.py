@@ -36,6 +36,22 @@ def upload(
     return upload_file(db, storage, title_id, kind, access, validated, data, user.id)
 
 
+@router.delete("/catalog/titles/{title_id}/files/{file_id}", status_code=204)
+def soft_delete_title_file(
+    title_id: Annotated[int, Path(gt=0, le=9_223_372_036_854_775_807)],
+    file_id: UUID,
+    _user: Principal = Depends(staff_user),
+    db: Session = Depends(get_db),
+) -> Response:
+    """Spec M3c: soft-delete a digital file attached to a title (sets deleted_at without removing object)."""
+    deleted = repository.soft_delete_file(db, title_id, file_id)
+    if not deleted:
+        db.rollback()
+        raise HTTPException(404, "Không tìm thấy tệp số cần xoá.")
+    db.commit()
+    return Response(status_code=204)
+
+
 def _serve_file_download(
     file_id: UUID,
     expected_title_id: int | None,

@@ -882,6 +882,7 @@ export default {
   "ops.quality.applyBatch": "Xác nhận áp dụng lô",
   "ops.quality.applying": "Đang cập nhật…",
   "ops.quality.batchApplied": "Đã cập nhật hàng loạt {count} tài liệu",
+  "ops.quality.batchNoOp": "Không có tài liệu nào thay đổi (các bản ghi đã có giá trị này)",
   "ops.quality.undoLastBatch": "Hoàn tác lô vừa sửa ({count} tài liệu)",
   "ops.quality.undoBatchSuccess": "Đã hoàn tác lô sửa hàng loạt",
   "ops.quality.loadErr": "Chưa tải được hàng đợi chuẩn hoá",

@@ -883,6 +883,7 @@ export default {
   "ops.quality.applyBatch": "Apply batch update",
   "ops.quality.applying": "Updating…",
   "ops.quality.batchApplied": "Updated {count} titles in batch",
+  "ops.quality.batchNoOp": "No titles changed (selected records already have this value)",
   "ops.quality.undoLastBatch": "Undo last batch ({count} titles)",
   "ops.quality.undoBatchSuccess": "Batch edit reverted",
   "ops.quality.loadErr": "Could not load data quality queue",

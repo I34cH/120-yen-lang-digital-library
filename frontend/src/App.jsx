@@ -72,7 +72,7 @@ export default function App() {
           <Route
             path="thu-thu"
             element={
-              <ProtectedRoute allowedRoles={STAFF_ROLES}>
+              <ProtectedRoute allowedRoles={STAFF_ROLES} standalone>
                 <BackofficeLayout />
               </ProtectedRoute>
             }

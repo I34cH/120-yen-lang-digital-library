@@ -61,6 +61,27 @@ export function fetchQualityQueue(filters, token, options) {
   return apiRequest(buildQualityQueuePath(filters), { token, ...options });
 }
 
+export function summarizeBatchUpdateResult(res, selectedCount = 0) {
+  const parsed = Number(res?.updated_count);
+  const hasServerCount = Number.isInteger(parsed) && parsed >= 0;
+  const updatedCount = hasServerCount ? parsed : Math.max(0, Number(selectedCount) || 0);
+  const batchEditId = updatedCount > 0 && res?.batch_edit_id ? res.batch_edit_id : null;
+  if (updatedCount === 0) {
+    return {
+      updatedCount: 0,
+      batchEditId: null,
+      toastKind: "info",
+      titleKey: "ops.quality.batchNoOp",
+    };
+  }
+  return {
+    updatedCount,
+    batchEditId,
+    toastKind: "success",
+    titleKey: "ops.quality.batchApplied",
+  };
+}
+
 export function batchUpdateTitles({ title_ids, updates }, token) {
   return apiRequest("/api/v1/catalog/batch-update", {
     method: "PATCH",

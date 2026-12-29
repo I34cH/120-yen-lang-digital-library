@@ -10,6 +10,23 @@ export function readReaderTab(searchParams) {
   return READER_TABS.includes(tab) ? tab : "loans";
 }
 
+// Guard against rendering a previous tab's cached items for one frame during fast tab switches.
+export function resolveActiveTabState(state, activeTab) {
+  if (!state || state.status === "loading") {
+    return { status: "loading", data: null, message: "" };
+  }
+  if (state.tab !== activeTab) {
+    return { status: "loading", data: null, message: "" };
+  }
+  if (state.status === "error") {
+    return { status: "error", data: null, message: state.message || "" };
+  }
+  if (state.status === "ready") {
+    return { status: "ready", data: state.data || {}, message: "" };
+  }
+  return { status: "loading", data: null, message: "" };
+}
+
 export function readHistoryState(searchParams) {
   const rawStatus = searchParams.get("history_status");
   const status = HISTORY_STATUSES.includes(rawStatus) ? rawStatus : "all";

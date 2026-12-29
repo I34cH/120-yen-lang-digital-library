@@ -26,7 +26,7 @@ export default function PageBand({
               width={imageWidth}
               height={imageHeight}
               alt={imageAlt}
-              fetchPriority="high"
+              fetchpriority="high"
             />
           </div>
           <div className="band__scrim" aria-hidden="true" />
