@@ -94,15 +94,6 @@
   --btn-active-bg: #000000;
   --btn-active-fg: #ffffff;
 
-  /* Backward-compatibility aliases for Phase 2 modules (auth, reader, backoffice, reports) */
-  --cern-orange: var(--accent-btn);
-  --cern-orange-hover: var(--accent-btn-hover);
-  --cern-steel: var(--accent);
-  --cern-steel-soft: var(--accent-soft);
-  --cern-steel-line: var(--accent-line);
-  --footer-upper-bg: var(--footer-bg);
-  --footer-lower-bg: var(--footer-bar-bg);
-
   /* === 5-Level Availability Badges (Spec 5.6: Green, Amber, Blue, Red, Neutral) === */
   --badge-available-bg: #e6f5ec;
   --badge-available-fg: #13542d;
