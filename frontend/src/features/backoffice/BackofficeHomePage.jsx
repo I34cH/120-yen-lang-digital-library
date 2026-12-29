@@ -3,6 +3,7 @@ import { Link } from "react-router";
 import { apiRequest } from "../../core/apiClient.js";
 import { useAuth } from "../../core/auth/AuthContext.jsx";
 import { useLanguage } from "../../core/i18n/LanguageContext.jsx";
+import AnimatedNumber from "../../shared/components/AnimatedNumber.jsx";
 import { ErrorState, Loading } from "../../shared/components/States.jsx";
 import { formatVnd } from "../borrowing/borrowingApi.js";
 import "./adminWorkspace.css";
@@ -76,7 +77,9 @@ export default function BackofficeHomePage() {
               </span>
               <span className="s1-kpi__arrow" aria-hidden="true">→</span>
             </span>
-            <span className="s1-kpi__value">{Number(kpis.active_loans ?? 0).toLocaleString(locale)}</span>
+            <span className="s1-kpi__value">
+              <AnimatedNumber value={kpis.active_loans ?? 0} format={(n) => n.toLocaleString(locale)} />
+            </span>
             <span className="s1-kpi__sub">
               {t("bo.home.kpi.todayFlow", {
                 loans: Number(kpis.loans_today ?? 0).toLocaleString(locale),
@@ -93,7 +96,9 @@ export default function BackofficeHomePage() {
               </span>
               <span className="s1-kpi__arrow" aria-hidden="true">→</span>
             </span>
-            <span className="s1-kpi__value">{Number(kpis.overdue_items ?? 0).toLocaleString(locale)}</span>
+            <span className="s1-kpi__value">
+              <AnimatedNumber value={kpis.overdue_items ?? 0} format={(n) => n.toLocaleString(locale)} />
+            </span>
             <span className="s1-kpi__sub">{t("bo.home.kpi.overdueAction")}</span>
           </Link>
 
@@ -105,7 +110,9 @@ export default function BackofficeHomePage() {
               </span>
               <span className="s1-kpi__arrow" aria-hidden="true">→</span>
             </span>
-            <span className="s1-kpi__value">{formatVnd(kpis.unpaid_fines_total ?? 0)}</span>
+            <span className="s1-kpi__value">
+              <AnimatedNumber value={kpis.unpaid_fines_total ?? 0} format={formatVnd} />
+            </span>
             <span className="s1-kpi__sub">{t("bo.home.kpi.unpaidFinesSub")}</span>
           </Link>
 
@@ -117,7 +124,9 @@ export default function BackofficeHomePage() {
               </span>
               <span className="s1-kpi__arrow" aria-hidden="true">→</span>
             </span>
-            <span className="s1-kpi__value">{Number(kpis.ready_holds ?? 0).toLocaleString(locale)}</span>
+            <span className="s1-kpi__value">
+              <AnimatedNumber value={kpis.ready_holds ?? 0} format={(n) => n.toLocaleString(locale)} />
+            </span>
             <span className="s1-kpi__sub">
               {t("bo.home.kpi.waitingHolds", { count: Number(kpis.waiting_holds ?? 0).toLocaleString(locale) })}
             </span>
@@ -131,7 +140,9 @@ export default function BackofficeHomePage() {
               </span>
               <span className="s1-kpi__arrow" aria-hidden="true">→</span>
             </span>
-            <span className="s1-kpi__value">{Number(kpis.pending_readers ?? 0).toLocaleString(locale)}</span>
+            <span className="s1-kpi__value">
+              <AnimatedNumber value={kpis.pending_readers ?? 0} format={(n) => n.toLocaleString(locale)} />
+            </span>
             <span className="s1-kpi__sub">
               {t("bo.home.kpi.newRequests", { count: Number(kpis.new_purchase_requests ?? 0).toLocaleString(locale) })}
             </span>
@@ -145,7 +156,9 @@ export default function BackofficeHomePage() {
               </span>
               <span className="s1-kpi__arrow" aria-hidden="true">→</span>
             </span>
-            <span className="s1-kpi__value">{Number(kpis.avg_quality_score ?? 0)}%</span>
+            <span className="s1-kpi__value">
+              <AnimatedNumber value={kpis.avg_quality_score ?? 0} suffix="%" />
+            </span>
             <span className="s1-kpi__sub">
               {t("bo.home.kpi.incompleteTitles", { count: Number(kpis.incomplete_titles ?? 0).toLocaleString(locale) })}
             </span>

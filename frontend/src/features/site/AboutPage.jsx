@@ -63,9 +63,10 @@ export default function AboutPage() {
       <PageBand
         title={t("about.title")}
         lead={t("about.lead")}
-        image="/media/about.webp"
-        imageSrcSet="/media/about-640.webp 640w, /media/about.webp 1200w"
-        imageAlt={t("media.about.alt")}
+        image="/media/about-tudelft.webp"
+        imageSrcSet="/media/about-tudelft-640.webp 640w, /media/about-tudelft.webp 1200w"
+        imageAlt={t("media.aboutBanner.alt")}
+        imageFocus="center"
         imageWidth={1200}
         imageHeight={800}
       />
@@ -73,7 +74,7 @@ export default function AboutPage() {
       {/* 1. Unified Patron Privileges (2x2 grid + concise guest access note) */}
       <section className="section">
         <div className="wrap">
-          <article className="audience-card audience-card--single">
+          <article className="audience-card audience-card--single" data-reveal="">
             <header className="audience-card__head">
               <h2>{t("about.who.reader.title")}</h2>
               <p className="audience-card__sub">{t("about.who.reader.badge")}</p>
@@ -128,7 +129,7 @@ export default function AboutPage() {
             </div>
           </div>
 
-          <ul className="collection-guide">
+          <ul className="collection-guide" data-reveal="" data-reveal-stagger="">
             {COLLECTION_GUIDE.map((row) => (
               <li key={row.type}>
                 <Link className="collection-guide__row" to={`/tra-cuu?doc_type=${row.type}`}>
@@ -161,7 +162,7 @@ export default function AboutPage() {
       <section className="section">
         <div className="wrap">
           <h2 className="section-title">{t("about.mission.title")}</h2>
-          <ul className="missions">
+          <ul className="missions" data-reveal="" data-reveal-stagger="">
             {MISSIONS.map((item) => (
               <li key={item}>
                 <h3>{t(`about.mission.${item}.title`)}</h3>

@@ -4,6 +4,7 @@ import { apiRequest } from "../../core/apiClient.js";
 import { useAuth } from "../../core/auth/AuthContext.jsx";
 import { useLanguage } from "../../core/i18n/LanguageContext.jsx";
 import { EmptyState, ErrorState } from "../../shared/components/States.jsx";
+import { useDocumentTitle } from "../../shared/hooks/useDocumentTitle.js";
 import DocumentCirculationBox from "./DocumentCirculationBox.jsx";
 import DocumentCover from "./DocumentCover.jsx";
 import DocumentDetailTabs from "./DocumentDetailTabs.jsx";
@@ -79,6 +80,7 @@ export default function DocumentDetailPage() {
   }
 
   const doc = state.status === "ready" ? state.doc : null;
+  useDocumentTitle(doc ? doc.title : t("detail.current"));
   const typeLabel = doc
     ? DOC_TYPES.includes(doc.doc_type)
       ? t(`docType.${doc.doc_type}`)

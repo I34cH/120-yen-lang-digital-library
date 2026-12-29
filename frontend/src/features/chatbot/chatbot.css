@@ -214,7 +214,7 @@
   margin: 0 0 0.8rem;
   font-size: 0.78rem;
   line-height: 1.45;
-  color: var(--text-muted);
+  color: var(--muted);
 }
 
 .chat-prompts {

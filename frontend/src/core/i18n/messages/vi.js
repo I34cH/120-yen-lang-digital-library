@@ -16,6 +16,7 @@ export default {
   "nav.logout": "Đăng xuất",
   "nav.account": "Tài khoản",
   "nav.backoffice": "Quản lý",
+  "nav.backToTop": "Lên đầu trang",
   "lang.switchToEn": "Chuyển sang tiếng Anh",
   "lang.switchToVi": "Chuyển sang tiếng Việt",
   "theme.light": "Sáng",
@@ -24,9 +25,11 @@ export default {
   "theme.switchToLight": "Chuyển sang giao diện sáng",
 
   "media.hero.alt": "Không gian nhiều tầng sáng thoáng của thư viện hiện đại với giá sách mở và giếng trời",
-  "media.study.alt": "Phòng đọc nhiều tầng với các dãy bàn gỗ và kệ sách bao quanh",
   "media.collection.alt": "Kệ gỗ lưu trữ sách chuyên khảo và giáo trình học thuật xếp theo ký hiệu",
   "media.about.alt": "Phòng đọc vòm sắt cổ điển với đèn bàn và hai tầng giá sách nghiên cứu",
+  "media.aboutBanner.alt": "Khuôn viên thư viện đại học hiện đại với mái cỏ xanh và tháp nón kính đón sáng tự nhiên",
+  "media.contact.alt": "Thủ thư nhiệt tình hướng dẫn sinh viên tra cứu tài liệu và giải đáp thắc mắc ngay tại quầy hỗ trợ thư viện",
+  "media.services.alt": "Phòng đọc mái vòm lớn với các bàn tự học và hệ thống cột kiến trúc cổ điển của thư viện đại học",
 
   "docType.book": "Sách & Giáo trình",
   "docType.dissertation": "Luận án tiến sĩ",
@@ -41,9 +44,9 @@ export default {
   "docTypeDesc.proceedings": "Kỷ yếu hội thảo chuyên ngành, đọc tại chỗ.",
   "docTypeDesc.research_report": "Báo cáo đề tài khoa học của giảng viên và sinh viên.",
 
-  "home.hero.title": "Tìm sách, luận văn và tài liệu số",
+  "home.hero.title": "Chào mừng đến với Thư viện",
   "home.hero.lead":
-    "Tra cứu tài liệu in và bản số của khoa. Xem bản còn và mã kệ trước khi đến.",
+    "Thư viện và kho lưu trữ học thuật của khoa. Đội ngũ thủ thư luôn sẵn sàng hỗ trợ bạn tìm kiếm, khai thác và nghiên cứu tài liệu.",
   "home.hero.browse": "Xem toàn bộ danh mục",
   "home.quick.newest": "Mới bổ sung",
   "home.quick.mostLoaned": "Mượn nhiều",
@@ -52,6 +55,9 @@ export default {
   "home.search.placeholder": "Tên sách, tác giả hoặc ký hiệu xếp giá",
   "home.search.placeholderShort": "Tên sách, tác giả, ký hiệu",
   "home.search.submit": "Tìm kiếm",
+  "search.recent": "Tìm gần đây:",
+  "search.recentClear": "Xoá lịch sử",
+  "search.shortcutHint": "Nhấn / để tìm nhanh",
   "home.services.allLink": "Xem quy định & dịch vụ",
 
   "home.types.title": "Khám phá theo loại tài liệu",
@@ -403,15 +409,9 @@ export default {
   "chat.err.unavailable": "Trợ lý tạm gián đoạn. Bạn có thể dùng trang Tra cứu để tìm sách ngay.",
   "chat.err.searchLink": "Mở trang Tra cứu",
 
-  "footer.tagline": "Tra cứu sách, luận văn và tài liệu số của khoa.",
-  "footer.aboutCol": "Giới thiệu",
-  "footer.helpCol": "Hỗ trợ bạn đọc",
-  "footer.libraryCol": "Thông tin thư viện",
+  "footer.aboutCol": "Khám phá",
   "footer.collectionsCol": "Danh mục tài liệu",
-  "footer.faq": "Câu hỏi thường gặp",
-  "footer.rules": "Quy định mượn trả & giữ chỗ",
-  "footer.deskLink": "Hỗ trợ trực tiếp tại quầy",
-  "footer.credit": "© 2026 Thư viện Khoa. Cổng tra cứu sách và tài liệu số.",
+  "footer.credit": "© 2026 Thư viện. Cổng tra cứu sách và tài liệu số.",
 
   // pha2-ban-doc
   "auth.login.showPassword": "Hiện mật khẩu",

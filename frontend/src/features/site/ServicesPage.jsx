@@ -33,9 +33,10 @@ export default function ServicesPage() {
       <PageBand
         title={t("services.title")}
         lead={t("services.lead")}
-        image="/media/study.webp"
-        imageSrcSet="/media/study-640.webp 640w, /media/study.webp 1200w"
-        imageAlt={t("media.study.alt")}
+        image="/media/services-mit.webp"
+        imageSrcSet="/media/services-mit-640.webp 640w, /media/services-mit.webp 1200w"
+        imageAlt={t("media.services.alt")}
+        imageFocus="low"
         imageWidth={1200}
         imageHeight={800}
       />
@@ -56,7 +57,7 @@ export default function ServicesPage() {
             </ul>
           </nav>
 
-          <div className="services__list">
+          <div className="services__list" data-reveal="" data-reveal-stagger="">
             {SERVICES.map((service, idx) => {
               const target = isAuthenticated ? (isStaff ? "/thu-thu" : service.toReader) : service.toGuest;
               return (

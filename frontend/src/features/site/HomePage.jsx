@@ -3,6 +3,7 @@ import { Link, useNavigate } from "react-router";
 import { useAuth } from "../../core/auth/AuthContext.jsx";
 import { useLanguage } from "../../core/i18n/LanguageContext.jsx";
 import { DOC_TYPES } from "../catalog/docTypes.js";
+import { clearRecentSearches, readRecentSearches, saveRecentSearch } from "../catalog/recentSearches.js";
 import "./site.css";
 
 const STEPS = ["1", "2", "3"];
@@ -156,11 +157,17 @@ export default function HomePage() {
   const { isAuthenticated } = useAuth();
   const navigate = useNavigate();
   const isNarrow = useIsNarrow(640);
+  const [recent, setRecent] = useState(() => readRecentSearches());
 
   function handleSearch(event) {
     event.preventDefault();
     const keyword = new FormData(event.currentTarget).get("q").trim();
+    if (keyword) setRecent(saveRecentSearch(keyword));
     navigate(keyword ? `/tra-cuu?q=${encodeURIComponent(keyword)}` : "/tra-cuu");
+  }
+
+  function handleClearRecent() {
+    setRecent(clearRecentSearches());
   }
 
   return (
@@ -201,11 +208,34 @@ export default function HomePage() {
                   autoComplete="off"
                   placeholder={isNarrow ? t("home.search.placeholderShort") : t("home.search.placeholder")}
                 />
+                <kbd className="search-bar__kbd" title={t("search.shortcutHint")} aria-hidden="true">
+                  /
+                </kbd>
                 <button type="submit" className="search-bar__btn">
                   {t("home.search.submit")}
                 </button>
               </form>
             </search>
+
+            {recent.length > 0 && (
+              <div className="recent-searches recent-searches--hero">
+                <span className="recent-searches__label">{t("search.recent")}</span>
+                <div className="recent-searches__list">
+                  {recent.map((term) => (
+                    <Link
+                      key={term}
+                      className="recent-searches__chip"
+                      to={`/tra-cuu?q=${encodeURIComponent(term)}`}
+                    >
+                      {term}
+                    </Link>
+                  ))}
+                </div>
+                <button type="button" className="recent-searches__clear" onClick={handleClearRecent}>
+                  {t("search.recentClear")}
+                </button>
+              </div>
+            )}
 
             <div className="hero__quick" aria-label={t("home.types.title")}>
               {QUICK_LINKS.map((item) => (
@@ -222,12 +252,12 @@ export default function HomePage() {
       {/* 2. Browse by Material Type */}
       <section className="section" id="collections">
         <div className="wrap">
-          <div className="section__head">
+          <div className="section__head" data-reveal="">
             <h2 className="section-title">{t("home.types.title")}</h2>
             <p>{t("home.types.lead")}</p>
           </div>
 
-          <ul className="collection-directory">
+          <ul className="collection-directory" data-reveal="" data-reveal-stagger="">
             {DOC_TYPES.map((type) => (
               <li key={type}>
                 <Link className="collection-item" to={`/tra-cuu?doc_type=${type}`}>
@@ -253,16 +283,16 @@ export default function HomePage() {
       {/* 3. Asymmetric Editorial Band: 3-Step Workflow + Faculty Archive Spotlight */}
       <section className="section section--mist">
         <div className="wrap home-editorial">
-          <div className="home-editorial__steps">
+          <div className="home-editorial__steps" data-reveal="">
             <div className="section__head">
               <h2 className="section-title">{t("home.steps.title")}</h2>
             </div>
 
-            <ol className="steps-ruled">
+            <ol className="steps-ruled" data-reveal="" data-reveal-stagger="">
               {STEPS.map((step) => (
                 <li key={step} className="steps-ruled__item">
                   <span className="steps-ruled__no tabular" aria-hidden="true">
-                    0{step}
+                    {step}
                   </span>
                   <div>
                     <h3>{t(`home.steps.${step}.title`)}</h3>
@@ -285,7 +315,7 @@ export default function HomePage() {
             </div>
           </div>
 
-          <aside className="home-editorial__aside">
+          <aside className="home-editorial__aside" data-reveal="">
             <div className="home-editorial__media">
               <img
                 src="/media/about.webp"

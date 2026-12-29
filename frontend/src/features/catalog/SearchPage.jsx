@@ -3,6 +3,7 @@ import { Link, useSearchParams } from "react-router";
 import { apiRequest } from "../../core/apiClient.js";
 import { useAuth } from "../../core/auth/AuthContext.jsx";
 import { useLanguage } from "../../core/i18n/LanguageContext.jsx";
+import AnimatedNumber from "../../shared/components/AnimatedNumber.jsx";
 import { EmptyState, ErrorState, Loading } from "../../shared/components/States.jsx";
 import AvailabilityBadge from "./AvailabilityBadge.jsx";
 import DocumentCover from "./DocumentCover.jsx";
@@ -10,6 +11,7 @@ import PageControls from "./PageControls.jsx";
 import SearchFacets from "./SearchFacets.jsx";
 import { PAGE_SIZE, SORT_OPTIONS, buildSearchPath, readFilters, toSearchParams } from "./catalogApi.js";
 import { DOC_TYPES } from "./docTypes.js";
+import { clearRecentSearches, readRecentSearches, saveRecentSearch } from "./recentSearches.js";
 import "./catalog.css";
 
 const NO_FILTERS = { doc_type: "", year_from: "", year_to: "", available_only: false };
@@ -40,6 +42,7 @@ export default function SearchPage() {
   const [attempt, setAttempt] = useState(0);
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [viewMode, setViewMode] = useState("list");
+  const [recent, setRecent] = useState(() => readRecentSearches());
   const [isNarrow, setIsNarrow] = useState(() =>
     typeof window !== "undefined" && window.matchMedia("(max-width: 640px)").matches
   );
@@ -67,13 +70,23 @@ export default function SearchPage() {
     return () => controller.abort();
   }, [requestPath, attempt, token]);
 
+  useEffect(() => {
+    if (filters.q) setRecent(saveRecentSearch(filters.q));
+  }, [filters.q]);
+
   function update(changes) {
     setSearchParams(toSearchParams({ ...filters, page: 1, ...changes }));
   }
 
   function handleKeyword(event) {
     event.preventDefault();
-    update({ q: new FormData(event.currentTarget).get("q").trim() });
+    const keyword = new FormData(event.currentTarget).get("q").trim();
+    if (keyword) setRecent(saveRecentSearch(keyword));
+    update({ q: keyword });
+  }
+
+  function handleClearRecent() {
+    setRecent(clearRecentSearches());
   }
 
   const chips = [
@@ -110,11 +123,35 @@ export default function SearchPage() {
                 defaultValue={filters.q}
                 placeholder={isNarrow ? t("search.placeholderShort") : t("search.placeholder")}
               />
+              <kbd className="search-bar__kbd" title={t("search.shortcutHint")} aria-hidden="true">
+                /
+              </kbd>
               <button type="submit" className="search-bar__btn">
                 {t("search.submit")}
               </button>
             </form>
           </search>
+
+          {recent.length > 0 && (
+            <div className="recent-searches">
+              <span className="recent-searches__label">{t("search.recent")}</span>
+              <div className="recent-searches__list">
+                {recent.map((term) => (
+                  <button
+                    key={term}
+                    type="button"
+                    className="recent-searches__chip"
+                    onClick={() => update({ q: term })}
+                  >
+                    {term}
+                  </button>
+                ))}
+              </div>
+              <button type="button" className="recent-searches__clear" onClick={handleClearRecent}>
+                {t("search.recentClear")}
+              </button>
+            </div>
+          )}
 
           <div className="literature-search-band__links">
             <Link to="/dich-vu">{t("search.guideLink")}</Link>
@@ -171,7 +208,9 @@ export default function SearchPage() {
               <p className="results__count" role="status">
                 {result.status === "ready" && (
                   <>
-                    <span className="results__total">{result.total.toLocaleString()}</span>
+                    <span className="results__total">
+                      <AnimatedNumber value={result.total} format={(n) => n.toLocaleString()} />
+                    </span>
                     <span>{filters.q ? t("search.countUnitFor", { q: filters.q }) : t("search.countUnit")}</span>
                   </>
                 )}
