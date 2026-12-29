@@ -157,7 +157,7 @@ export default function LibraryChatbotWidget() {
         className={open ? "chat-fab is-active" : "chat-fab"}
         aria-expanded={open}
         aria-controls="library-assistant-panel"
-        aria-label={open ? t("chat.close") : t("chat.open")}
+        aria-label={`${t("chat.fabLabel")} — ${open ? t("chat.close") : t("chat.open")}`}
         title={open ? t("chat.close") : t("chat.open")}
         onClick={() => (open ? closePanel() : setOpen(true))}
       >

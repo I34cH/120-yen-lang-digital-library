@@ -11,7 +11,7 @@ export default function LanguageSwitch() {
       type="button"
       className="lang-toggle"
       data-lang={lang}
-      aria-label={actionLabel}
+      aria-label={`VI | EN — ${actionLabel}`}
       title={actionLabel}
       onClick={() => setLang(nextLang)}
     >

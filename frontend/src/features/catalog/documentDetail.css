@@ -140,7 +140,7 @@
 .literature-panel__cover .doc-cover__year {
   font-size: 0.78rem;
   font-weight: 600;
-  opacity: 0.82;
+  opacity: 1;
 }
 
 .literature-panel__summary {

@@ -7,14 +7,16 @@ export default function ThemeSwitch() {
   const { t } = useLanguage();
   const { theme, toggleTheme } = useTheme();
   const isDark = theme === "dark";
+  const visibleLabel = isDark ? t("theme.dark") : t("theme.light");
+  const actionLabel = isDark ? t("theme.switchToLight") : t("theme.switchToDark");
 
   return (
     <button
       type="button"
       className="theme-switch"
       aria-pressed={isDark}
-      aria-label={isDark ? t("theme.switchToLight") : t("theme.switchToDark")}
-      title={isDark ? t("theme.switchToLight") : t("theme.switchToDark")}
+      aria-label={`${visibleLabel} — ${actionLabel}`}
+      title={actionLabel}
       onClick={toggleTheme}
     >
       {isDark ? (
