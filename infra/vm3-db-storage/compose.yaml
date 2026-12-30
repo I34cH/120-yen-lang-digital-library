@@ -14,7 +14,6 @@ services:
       - "5432:5432"
     volumes:
       - postgres_data:/var/lib/postgresql/data
-      - ./backups:/backups
       # Mount tường minh 5 migration tiến + seed nền: tuyệt đối không mount *_rollback.sql.
       - ../../database/migrations/001_init.sql:/docker-entrypoint-initdb.d/001_init.sql:ro
       - ../../database/migrations/002_title_files.sql:/docker-entrypoint-initdb.d/002_title_files.sql:ro

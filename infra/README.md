@@ -38,28 +38,36 @@ Theo yêu cầu Project cuối kỳ (Mục V & III.6), hệ thống hoàn chỉn
 - Cổng quản trị MinIO `9001` đã bind cố định `127.0.0.1:9001:9001` trong `infra/vm3-db-storage/compose.yaml`.
 - Dữ liệu trên **VM 3** lưu trong Docker named volume bền vững (`postgres_data`, `minio_data`) — khởi động lại container hoặc VM không mất dữ liệu.
 
-### Gợi ý cấu hình tường lửa `ufw` (Ubuntu/Debian) hoặc Security Group tương đương
+### Cấu hình tường lửa (Lưu ý quan trọng về Docker và `ufw`)
+
+> **Cảnh báo:** Docker chèn rule `DNAT`/`FORWARD` trước chuỗi `INPUT` của `ufw` ([Docker and UFW](https://docs.docker.com/engine/network/packet-filtering-firewalls/#docker-and-ufw)), nên **chỉ bật `ufw` sẽ KHÔNG chặn được các cổng do Docker publish (`5432`, `9000`, `8000`)**.
+
+- **Trường hợp 1 — Triển khai trên Cloud (AWS / GCP / DigitalOcean / Vultr / Azure):**
+  Cấu hình **Cloud Firewall / Security Group** ở lớp mạng ngoài VM theo đúng bảng trên (VM 1 mở `80, 443`; VM 2 chỉ mở `8000` từ `<VM1_IP>/32`; VM 3 chỉ mở `5432, 9000` từ `<VM2_IP>/32`). Khi dùng Cloud Security Group làm lớp chặn chính, không dựa vào `ufw` để chặn cổng Docker.
+- **Trường hợp 2 — VM tự quản / local VM không có Cloud Firewall:**
+  Kết hợp `ufw` (bảo vệ cổng host như SSH) với chuỗi **`DOCKER-USER`** của `iptables` và lưu bền vững qua reboot:
 
 ```bash
-# Trên VM 3 (chỉ nhận 5432 & 9000 từ IP nội bộ của VM 2)
-sudo ufw default deny incoming
-sudo ufw allow OpenSSH
-sudo ufw allow from <VM2_IP> to any port 5432 proto tcp
-sudo ufw allow from <VM2_IP> to any port 9000 proto tcp
-sudo ufw enable && sudo ufw status verbose
+# Tìm tên card mạng đi về VM đối diện (vd: eth0, ens33, enp0s3)
+ip -o route get <VM2_IP>
 
-# Trên VM 2 (chỉ nhận 8000 từ IP nội bộ của VM 1)
-sudo ufw default deny incoming
-sudo ufw allow OpenSSH
-sudo ufw allow from <VM1_IP> to any port 8000 proto tcp
-sudo ufw enable && sudo ufw status verbose
+# Trên VM 3: chặn mọi kết nối mới vào 5432, 9000 không đến từ <VM2_IP>
+sudo ufw default deny incoming && sudo ufw allow OpenSSH && sudo ufw enable
+sudo iptables -I DOCKER-USER -i <CARD_MANG> -p tcp -m conntrack --ctstate NEW \
+  -m multiport --dports 5432,9000 ! -s <VM2_IP> -j DROP
 
-# Trên VM 1 (mở HTTP/HTTPS cho người dùng)
-sudo ufw default deny incoming
-sudo ufw allow OpenSSH
-sudo ufw allow 80/tcp
-sudo ufw allow 443/tcp
-sudo ufw enable && sudo ufw status verbose
+# Trên VM 2: chặn mọi kết nối mới vào 8000 không đến từ <VM1_IP>
+sudo ufw default deny incoming && sudo ufw allow OpenSSH && sudo ufw enable
+sudo iptables -I DOCKER-USER -i <CARD_MANG> -p tcp -m conntrack --ctstate NEW \
+  --dport 8000 ! -s <VM1_IP> -j DROP
+
+# Trên VM 1: mở HTTP/HTTPS
+sudo ufw default deny incoming && sudo ufw allow OpenSSH
+sudo ufw allow 80/tcp && sudo ufw allow 443/tcp && sudo ufw enable
+
+# Lưu rule iptables bền vững qua reboot trên cả VM 2 và VM 3 (Ubuntu/Debian):
+sudo apt-get update && sudo apt-get install -y iptables-persistent
+sudo netfilter-persistent save
 ```
 
 ---
@@ -72,6 +80,7 @@ sudo ufw enable && sudo ufw status verbose
 cd infra/vm3-db-storage
 cp .env.example .env
 # Sửa .env: đặt POSTGRES_PASSWORD và MINIO_ROOT_PASSWORD mạnh (KHÔNG commit .env)
+# Lưu ý: tránh dùng &, ;, $, dấu cách, dấu nháy trong mật khẩu.
 
 docker compose up -d
 docker compose ps
@@ -79,7 +88,7 @@ docker compose ps
 
 - Khi khởi tạo volume `postgres_data` lần đầu, `compose.yaml` tự động chạy tường minh 5 file migration tiến (`001`–`005`) và dữ liệu nền `database/seeds/001_sample_data.sql` (tuyệt đối không mount các file `*_rollback.sql`).
 - Nếu tái sử dụng volume PostgreSQL cũ chưa có migration mới, áp dụng thủ công theo hướng dẫn tại [database/README.md](../database/README.md).
-- MinIO dùng image công khai non-root `cgr.dev/chainguard/minio:latest` (do `minio/minio` đã bị gỡ khỏi Docker Hub). Kiểm tra sẵn sàng qua `curl -fsS http://127.0.0.1:9000/minio/health/live`, sau đó khởi tạo bucket Object Storage (`digital-library-files`, idempotent — bắt buộc trước khi tải tệp PDF/ảnh bìa lên MinIO):
+- MinIO dùng image công khai non-root `cgr.dev/chainguard/minio:latest` (do `minio/minio` đã bị gỡ khỏi Docker Hub). Kiểm tra sẵn sàng và khởi tạo bucket Object Storage (`digital-library-files`, idempotent — bắt buộc trước khi tải tệp PDF/ảnh bìa lên MinIO):
 
 ```bash
 curl -fsS http://127.0.0.1:9000/minio/health/live
@@ -132,20 +141,23 @@ docker compose run --rm \
   -v "$(pwd)/../../local:/app/local:ro" \
   backend python -m database.scripts.import_catalog_excel \
   --file "/app/local/[Bản chuẩn] DANH MỤC TƯ LIỆU KHOA.xlsx" \
-  --apply --create-service-uploader --with-sample-files
+  --apply --create-service-uploader --with-sample-files \
+  --manifest "/app/local/sample-files/manifest.csv"
 
 # Tạo tài khoản demo (admin / librarian / reader) với mật khẩu đặt qua biến môi trường
 docker compose run --rm \
   -e DEV_USER_PASSWORD="<MAT_KHAU_MANH>" \
   -v "$(pwd)/../../database:/app/database:ro" \
   backend python -m database.scripts.create_dev_user \
-  --email admin@library.local --full-name "Quản trị thư viện" --role admin
+  --email admin@library.local --full-name "Quản trị thư viện" --role admin \
+  --password-env DEV_USER_PASSWORD
 ```
 
 ### Bước 4 — Dựng VM 1 (`infra/vm1-frontend/`)
 
-**Chế độ HTTP (mạng nội bộ / trước khi cấp SSL):**
+**Chế độ HTTP (mạng nội bộ hoặc bước đệm trước khi xin SSL Let's Encrypt):**
 ```bash
+sudo mkdir -p /var/www/certbot
 cd infra/vm1-frontend
 cp nginx.conf.example nginx.conf
 # Thay <VM2_IP> trong nginx.conf bằng IP nội bộ của VM 2
@@ -156,22 +168,29 @@ curl -fsS http://127.0.0.1/healthz
 
 **Chế độ HTTPS + Tên miền (Cloud, điểm cộng Mục IX.2):**
 1. Trỏ bản ghi DNS `A` của `<DOMAIN>` về Public IP của VM 1.
-2. Cấp chứng chỉ Let's Encrypt trên VM 1 (vd: `certbot certonly --webroot -w /var/www/certbot -d <DOMAIN>`).
+2. Trong khi Nginx HTTP đang chạy (đã mở `/.well-known/acme-challenge/` và mount `/var/www/certbot`), cấp chứng chỉ Let's Encrypt trên VM 1:
+   ```bash
+   sudo certbot certonly --webroot -w /var/www/certbot -d <DOMAIN>
+   ```
 3. Copy `nginx.https.conf.example` → `nginx.conf`, thay `<DOMAIN>` và `<VM2_IP>`.
-4. Bỏ comment cổng `443:443` và 2 volume `/etc/letsencrypt`, `/var/www/certbot` trong `infra/vm1-frontend/compose.yaml`, sau đó chạy `docker compose up -d --build`.
+4. Bỏ comment cổng `443:443` và dòng volume `/etc/letsencrypt:/etc/letsencrypt:ro` trong `infra/vm1-frontend/compose.yaml`, sau đó chạy `docker compose up -d --build`.
 
 ---
 
-## 3. Kiểm thử Backup / Restore & độ bền dữ liệu trên VM 3 (Mục III.6)
+## 3. Kiểm thử Backup / Restore (DB + MinIO files) & độ bền dữ liệu trên VM 3 (Mục III.6)
 
 ```bash
 cd infra/vm3-db-storage
+set -a; source .env; set +a
 
-# 1. Tạo bản sao lưu .dump định dạng custom vào ./backups/
+# 1. Tạo đồng thời bản sao lưu PostgreSQL (.dump) và toàn bộ tệp MinIO (_files.tar.gz)
+#    trong ./backups/ với quyền 0600 (umask 077)
 bash backup.sh
 
-# 2. Khôi phục sang database thử nghiệm riêng (mặc định: ${POSTGRES_DB}_restore_test)
-#    restore.sh tự validate tên DB, chặn ghi đè POSTGRES_DB và in bảng đếm dòng đối chiếu.
+# 2. Khôi phục sang database thử nghiệm riêng (${POSTGRES_DB}_restore_test)
+#    và bucket MinIO thử nghiệm riêng (${MINIO_BUCKET}-restore-test).
+#    restore.sh tự validate định dạng tên, chặn ghi đè DB/bucket chính,
+#    tự phát hiện file _files.tar.gz cùng dấu thời gian và in đối chiếu số dòng/object.
 bash restore.sh ./backups/<POSTGRES_DB>_<TIMESTAMP>.dump
 
 # 3. Kiểm chứng độ bền dữ liệu sau restart container (hoặc reboot VM 3)
@@ -180,10 +199,19 @@ docker exec digital_library_postgres \
   psql -U "${POSTGRES_USER}" -d "${POSTGRES_DB}" \
   -c "SELECT COUNT(*) AS titles FROM titles; SELECT COUNT(*) AS copies FROM book_copies; SELECT COUNT(*) AS files FROM title_files;"
 
-# 4. Dọn database thử nghiệm sau khi đã lưu minh chứng
+# 4. Dọn database & bucket thử nghiệm sau khi đã lưu minh chứng
 docker exec digital_library_postgres \
   psql -U "${POSTGRES_USER}" -d postgres \
   -c "DROP DATABASE IF EXISTS \"${POSTGRES_DB}_restore_test\";"
+MC_CLEAN_VOL="minio_clean_$$"
+docker volume create "${MC_CLEAN_VOL}" >/dev/null
+docker run --rm --network container:digital_library_storage -v "${MC_CLEAN_VOL}:/home/nonroot" \
+  cgr.dev/chainguard/minio-client:latest --config-dir /home/nonroot/.mc \
+  alias set local http://127.0.0.1:9000 "${MINIO_ROOT_USER}" "${MINIO_ROOT_PASSWORD}" >/dev/null
+docker run --rm --network container:digital_library_storage -v "${MC_CLEAN_VOL}:/home/nonroot" \
+  cgr.dev/chainguard/minio-client:latest --config-dir /home/nonroot/.mc \
+  rb --force "local/${MINIO_BUCKET:-digital-library-files}-restore-test"
+docker volume rm -f "${MC_CLEAN_VOL}" >/dev/null
 ```
 
 ---
@@ -193,5 +221,5 @@ docker exec digital_library_postgres \
 - [ ] 03 VM có hệ điều hành khách và địa chỉ IP riêng (`ip a` / bảng instance Cloud).
 - [ ] Từ máy ngoài và từ VM 1 **không thể** kết nối tới `<VM3_IP>:5432`, `<VM3_IP>:9000`, `<VM3_IP>:9001` và `<VM2_IP>:8000` (từ ngoài).
 - [ ] Truy cập trình duyệt qua VM 1 chạy thông suốt: đăng nhập, tra cứu 3.400 tài liệu, tải PDF từ MinIO, mượn/trả L1/L2, báo cáo thống kê và Chatbot M12 (VI/EN).
-- [ ] Đã chạy thành công `backup.sh`, `restore.sh` sang DB thử nghiệm và restart VM 3 không mất dữ liệu.
+- [ ] Đã chạy thành công `backup.sh` (cả `.dump` và `_files.tar.gz`), `restore.sh` sang DB + bucket thử nghiệm và restart VM 3 không mất dữ liệu.
 - [ ] *(Tuỳ chọn Cloud +0,75đ)* Tên miền hoạt động, chuyển hướng `HTTP → HTTPS` không lỗi mixed content, và workflow CI/CD auto-deploy thành công.
