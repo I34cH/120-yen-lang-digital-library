@@ -37,6 +37,11 @@ server {
         expires -1;
     }
 
+    location = /healthz {
+        access_log off;
+        return 200 "ok\n";
+    }
+
     location / {
         try_files $uri $uri/ /index.html;
     }
