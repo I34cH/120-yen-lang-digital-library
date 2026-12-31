@@ -23,6 +23,11 @@ server {
     add_header Permissions-Policy "camera=(), microphone=(), geolocation=()" always;
     add_header Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self';" always;
 
+    # Cho phép Certbot / Let's Encrypt xác thực tên miền trước khi chuyển sang nginx.https.conf.example.
+    location ^~ /.well-known/acme-challenge/ {
+        root /var/www/certbot;
+    }
+
     location ~ /\. {
         deny all;
         return 404;
@@ -35,6 +40,11 @@ server {
 
     location = /index.html {
         expires -1;
+    }
+
+    location = /healthz {
+        access_log off;
+        return 200 "ok\n";
     }
 
     location / {
