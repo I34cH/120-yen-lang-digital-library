@@ -15,12 +15,12 @@ Hệ thống được tách thành ba lớp độc lập để triển khai trê
 | Trang công khai, điều hướng, song ngữ & sáng/tối | *(tài nguyên tĩnh & API công khai)* | `site/` |
 | M1 (Xác thực, đăng ký, đổi mật khẩu, phân quyền) | `auth/` | `auth/` |
 | M2 (Quản lý bạn đọc, thẻ, gia hạn/khoá/đóng thẻ) | `readers/` | `backoffice/` |
-| M3a/b/d, M4a/b (Tra cứu công khai, biên mục, nhập Excel, hàng đợi chuẩn hoá) | `catalog/` | `catalog/`, `backoffice/` |
+| M3a/b/d, M4a/b, M9 (phần tra cứu công khai, biên mục, nhập Excel, hàng đợi chuẩn hoá) | `catalog/` | `catalog/`, `backoffice/` |
 | M3c (Lưu trữ, kiểm tra magic bytes & phân quyền tải tệp số) | `documents/` | `catalog/`, `backoffice/` |
 | M5 / L1–L2 (Mượn, đọc tại chỗ, trả, gia hạn, báo mất) | `borrowing/` | `borrowing/` |
 | M6 (Đặt giữ chỗ và phân bổ hàng chờ `SKIP LOCKED`) | `reservations/` | `backoffice/`, `reader/` |
 | M7 (Phiếu phạt, thu nhiều lần, miễn phạt, hoàn tiền) | `fines/` | `backoffice/`, `borrowing/` |
-| M8, M9 (Cổng bạn đọc `/tai-khoan`, danh sách đọc, thông báo) | `reader/` | `reader/` |
+| M8, M9 (phần trang bạn đọc `/tai-khoan`, danh sách đọc, thông báo) | `reader/` | `reader/` |
 | M10 (Đề xuất mua sách và gộp trùng đề xuất) | `purchase_requests/` | `backoffice/`, `reader/` |
 | M4c, M11 (Gộp trùng danh mục, tài khoản nhân viên, chính sách `reader_types`, nhật ký) | `admin/` | `backoffice/` |
 | M10 (14 báo cáo lưu thông, hành vi & chất lượng S1–S7, B1–B6, Q1) | `reports/` | `reports/` |

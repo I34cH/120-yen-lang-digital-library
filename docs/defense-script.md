@@ -1,6 +1,6 @@
 # Kịch bản trình diễn 15 phút và phân công bảo vệ cuối kỳ
 
-Tài liệu điều phối buổi bảo vệ Project cuối kỳ cho nhóm **120 YÊN LÃNG** (học phần Cơ sở dữ liệu Web và Hệ thống thông tin), phục vụ đồng bộ với bộ slide Beamer tại [report/slides/main.tex](../report/slides/main.tex) và báo cáo LaTeX tại [report/main.tex](../report/main.tex).
+Tài liệu điều phối buổi bảo vệ Project cuối kỳ cho nhóm **120 YÊN LÃNG** (học phần Cơ sở dữ liệu Web và Hệ thống thông tin), phục vụ đồng bộ với bộ slide Beamer tại `report/slides/main.tex` và báo cáo LaTeX tại `report/main.tex` (bổ sung ở Đợt 2 của Issue #66, PR #75).
 
 ---
 
@@ -21,7 +21,7 @@ Tài liệu điều phối buổi bảo vệ Project cuối kỳ cho nhóm **120
 
 1. Kiểm tra trạng thái chạy sống trên cả ba máy ảo:
    - VM 3: `docker compose ps` (PostgreSQL 16 và MinIO `healthy`), xác nhận số bản ghi `titles = 3.400`, `book_copies = 3.351`, `title_files = 280`.
-   - VM 2: `curl -fsS http://<VM2_IP>:8000/health` trả `{"status":"ok"}`.
+   - VM 2: `curl -fsS http://<VM2_IP>:8000/health` trả `{"status":"ok","service":"digital-library-api"}` và `curl -fsS "http://<VM2_IP>:8000/api/v1/documents?limit=1"` xác nhận kết nối PostgreSQL hoạt động.
    - VM 1: truy cập địa chỉ web (HTTP/HTTPS), kiểm tra `GET /api/v1/documents?limit=1` đi qua Nginx reverse proxy và xác nhận từ VM 1 không mở được cổng `5432` hay `9000` sang VM 3.
 2. Mở sẵn bốn cửa sổ hoặc hồ sơ trình duyệt tách biệt (tránh lẫn JWT giữa các vai trò):
    - Cửa sổ ẩn danh: Khách (trình diễn tra cứu, tải tệp `public`, chặn tệp `member` và Chatbot M12).
@@ -44,7 +44,7 @@ Theo yêu cầu học phần, mỗi thành viên cần nắm vững phần nghi�
 
 - **Phạm vi nắm chính:** Kiến trúc mạng 03 VM, luồng phát hành `develop -> staging -> main`, cấu hình biến môi trường, kiểm soát proxy `TRUSTED_PROXY_IPS` và quy tắc tường lửa `DOCKER-USER` / Security Group.
 - **SQL và kiểm thử cần giải thích trôi chảy:**
-  - Truy vấn kiểm tra sức khoẻ kết nối DB ở `/health` và kiểm tra áp dụng chuỗi migration `schema_migrations` (`001`–`005`).
+  - Kiểm tra tiến trình API sống ở `/health` (`{"status":"ok","service":"digital-library-api"}`), kiểm tra kết nối PostgreSQL qua `GET /api/v1/documents?limit=1` và truy vấn bảng `schema_migrations` (`001`–`005`, cập nhật thêm `006` khi PR #77 hợp nhất).
   - Cách kiểm chứng cách ly mạng (VM 1 gọi được VM 2 cổng `8000`, bị chặn khi kết nối trực tiếp tới VM 3 cổng `5432`/`9000`; MinIO Console `9001` chỉ nghe trên `127.0.0.1`).
   - Cơ chế duyệt `X-Forwarded-For` từ phải sang trái theo danh sách `TRUSTED_PROXY_IPS` trong `backend/app/modules/chat/router.py` để ngăn vượt ngưỡng `429`.
 
