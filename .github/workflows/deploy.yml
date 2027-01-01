@@ -1,0 +1,254 @@
+name: Deploy 3-VM
+
+on:
+  workflow_run:
+    workflows: ["CI"]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: "Branch, tag, or commit SHA to deploy"
+        required: true
+        default: "main"
+        type: string
+      target:
+        description: "Which VMs to deploy (never touches VM 3 data)"
+        required: true
+        default: "all"
+        type: choice
+        options:
+          - all
+          - backend
+          - frontend
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-3vm-production
+  cancel-in-progress: false
+
+jobs:
+  preflight:
+    runs-on: ubuntu-latest
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success')
+    outputs:
+      ready: ${{ steps.check.outputs.ready }}
+      deploy_ref: ${{ steps.check.outputs.deploy_ref }}
+      deploy_backend: ${{ steps.check.outputs.deploy_backend }}
+      deploy_frontend: ${{ steps.check.outputs.deploy_frontend }}
+    steps:
+      - name: Validate secrets and deploy target
+        id: check
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          INPUT_REF: ${{ github.event.inputs.ref }}
+          INPUT_TARGET: ${{ github.event.inputs.target }}
+          WORKFLOW_RUN_SHA: ${{ github.event.workflow_run.head_sha }}
+          HAS_VM1_HOST: ${{ secrets.VM1_HOST != '' }}
+          HAS_VM2_HOST: ${{ secrets.VM2_HOST != '' }}
+          HAS_DEPLOY_USER: ${{ secrets.DEPLOY_USER != '' }}
+          HAS_DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY != '' }}
+        run: |
+          set -euo pipefail
+          TARGET="${INPUT_TARGET:-all}"
+          DEPLOY_BACKEND="true"
+          DEPLOY_FRONTEND="true"
+          if [ "${TARGET}" = "backend" ]; then
+            DEPLOY_FRONTEND="false"
+          elif [ "${TARGET}" = "frontend" ]; then
+            DEPLOY_BACKEND="false"
+          fi
+
+          if [ "${EVENT_NAME}" = "workflow_dispatch" ]; then
+            DEPLOY_REF="${INPUT_REF:-main}"
+          else
+            DEPLOY_REF="${WORKFLOW_RUN_SHA:-main}"
+          fi
+
+          if [[ ! "${DEPLOY_REF}" =~ ^[A-Za-z0-9][A-Za-z0-9._/-]*$ ]] || [[ "${DEPLOY_REF}" == *".."* ]]; then
+            echo "::error::Invalid deploy ref '${DEPLOY_REF}'."
+            exit 1
+          fi
+
+          MISSING=()
+          [ "${HAS_DEPLOY_USER}" = "true" ] || MISSING+=("DEPLOY_USER")
+          [ "${HAS_DEPLOY_SSH_KEY}" = "true" ] || MISSING+=("DEPLOY_SSH_KEY")
+          if [ "${DEPLOY_BACKEND}" = "true" ] && [ "${HAS_VM2_HOST}" != "true" ]; then
+            MISSING+=("VM2_HOST")
+          fi
+          if [ "${DEPLOY_FRONTEND}" = "true" ] && [ "${HAS_VM1_HOST}" != "true" ]; then
+            MISSING+=("VM1_HOST")
+          fi
+
+          if [ "${#MISSING[@]}" -gt 0 ]; then
+            MSG="Missing required GitHub Actions secrets for 3-VM deploy: ${MISSING[*]}. See infra/README.md section 4."
+            if [ "${EVENT_NAME}" = "workflow_dispatch" ]; then
+              echo "::error::${MSG}"
+              exit 1
+            fi
+            echo "::notice::Skipping automatic deploy: ${MSG}"
+            echo "ready=false" >> "${GITHUB_OUTPUT}"
+            exit 0
+          fi
+
+          echo "ready=true" >> "${GITHUB_OUTPUT}"
+          echo "deploy_ref=${DEPLOY_REF}" >> "${GITHUB_OUTPUT}"
+          echo "deploy_backend=${DEPLOY_BACKEND}" >> "${GITHUB_OUTPUT}"
+          echo "deploy_frontend=${DEPLOY_FRONTEND}" >> "${GITHUB_OUTPUT}"
+
+  deploy-vm2-backend:
+    needs: preflight
+    if: needs.preflight.outputs.ready == 'true' && needs.preflight.outputs.deploy_backend == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Deploy Backend (FastAPI) on VM 2
+        env:
+          VM_HOST: ${{ secrets.VM2_HOST }}
+          DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
+          DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          DEPLOY_SSH_PORT: ${{ secrets.DEPLOY_SSH_PORT }}
+          VM_KNOWN_HOSTS: ${{ secrets.VM2_KNOWN_HOSTS }}
+          DEPLOY_REPO_DIR: ${{ secrets.DEPLOY_REPO_DIR }}
+          DEPLOY_REF: ${{ needs.preflight.outputs.deploy_ref }}
+        run: |
+          set -euo pipefail
+          umask 077
+          SSH_PORT="${DEPLOY_SSH_PORT:-22}"
+          REPO_DIR="${DEPLOY_REPO_DIR:-~/120-yen-lang-digital-library}"
+          KEY_FILE="${RUNNER_TEMP}/deploy_vm2_key"
+          KNOWN_HOSTS_FILE="${RUNNER_TEMP}/vm2_known_hosts"
+          printf '%s\n' "${DEPLOY_SSH_KEY}" > "${KEY_FILE}"
+          chmod 600 "${KEY_FILE}"
+
+          SSH_OPTS=(-i "${KEY_FILE}" -p "${SSH_PORT}" -o BatchMode=yes -o ConnectTimeout=15)
+          if [ -n "${VM_KNOWN_HOSTS}" ]; then
+            printf '%s\n' "${VM_KNOWN_HOSTS}" > "${KNOWN_HOSTS_FILE}"
+            SSH_OPTS+=(-o StrictHostKeyChecking=yes -o "UserKnownHostsFile=${KNOWN_HOSTS_FILE}")
+          else
+            echo "::notice::VM2_KNOWN_HOSTS secret not set; using StrictHostKeyChecking=accept-new."
+            SSH_OPTS+=(-o StrictHostKeyChecking=accept-new -o "UserKnownHostsFile=${KNOWN_HOSTS_FILE}")
+          fi
+
+          ssh "${SSH_OPTS[@]}" "${DEPLOY_USER}@${VM_HOST}" bash -s -- "${REPO_DIR}" "${DEPLOY_REF}" <<'REMOTE_EOF'
+          set -euo pipefail
+          REPO_DIR="${1/#\~/$HOME}"
+          TARGET_REF="$2"
+          cd "${REPO_DIR}"
+          git fetch --prune --tags origin
+          if git show-ref --verify --quiet "refs/remotes/origin/${TARGET_REF}"; then
+            git checkout --force "${TARGET_REF}"
+            git reset --hard "origin/${TARGET_REF}"
+          else
+            git checkout --force "${TARGET_REF}"
+          fi
+          cd infra/vm2-backend
+          docker compose up -d --build
+          for i in $(seq 1 30); do
+            if curl -fsS http://127.0.0.1:8000/health >/dev/null 2>&1; then
+              echo "VM 2 Backend healthy at commit $(git rev-parse --short HEAD)"
+              exit 0
+            fi
+            sleep 2
+          done
+          docker compose logs --tail 50 backend
+          echo "ERROR: VM 2 Backend failed healthcheck." >&2
+          exit 1
+          REMOTE_EOF
+      - name: Clean up SSH key
+        if: always()
+        run: rm -f "${RUNNER_TEMP}/deploy_vm2_key" "${RUNNER_TEMP}/vm2_known_hosts"
+
+  deploy-vm1-frontend:
+    needs: [preflight, deploy-vm2-backend]
+    if: >-
+      always() &&
+      needs.preflight.outputs.ready == 'true' &&
+      needs.preflight.outputs.deploy_frontend == 'true' &&
+      (needs.deploy-vm2-backend.result == 'success' || needs.deploy-vm2-backend.result == 'skipped')
+    runs-on: ubuntu-latest
+    steps:
+      - name: Deploy Frontend (Nginx + React) on VM 1
+        env:
+          VM_HOST: ${{ secrets.VM1_HOST }}
+          DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
+          DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          DEPLOY_SSH_PORT: ${{ secrets.DEPLOY_SSH_PORT }}
+          VM_KNOWN_HOSTS: ${{ secrets.VM1_KNOWN_HOSTS }}
+          DEPLOY_REPO_DIR: ${{ secrets.DEPLOY_REPO_DIR }}
+          DEPLOY_REF: ${{ needs.preflight.outputs.deploy_ref }}
+        run: |
+          set -euo pipefail
+          umask 077
+          SSH_PORT="${DEPLOY_SSH_PORT:-22}"
+          REPO_DIR="${DEPLOY_REPO_DIR:-~/120-yen-lang-digital-library}"
+          KEY_FILE="${RUNNER_TEMP}/deploy_vm1_key"
+          KNOWN_HOSTS_FILE="${RUNNER_TEMP}/vm1_known_hosts"
+          printf '%s\n' "${DEPLOY_SSH_KEY}" > "${KEY_FILE}"
+          chmod 600 "${KEY_FILE}"
+
+          SSH_OPTS=(-i "${KEY_FILE}" -p "${SSH_PORT}" -o BatchMode=yes -o ConnectTimeout=15)
+          if [ -n "${VM_KNOWN_HOSTS}" ]; then
+            printf '%s\n' "${VM_KNOWN_HOSTS}" > "${KNOWN_HOSTS_FILE}"
+            SSH_OPTS+=(-o StrictHostKeyChecking=yes -o "UserKnownHostsFile=${KNOWN_HOSTS_FILE}")
+          else
+            echo "::notice::VM1_KNOWN_HOSTS secret not set; using StrictHostKeyChecking=accept-new."
+            SSH_OPTS+=(-o StrictHostKeyChecking=accept-new -o "UserKnownHostsFile=${KNOWN_HOSTS_FILE}")
+          fi
+
+          ssh "${SSH_OPTS[@]}" "${DEPLOY_USER}@${VM_HOST}" bash -s -- "${REPO_DIR}" "${DEPLOY_REF}" <<'REMOTE_EOF'
+          set -euo pipefail
+          REPO_DIR="${1/#\~/$HOME}"
+          TARGET_REF="$2"
+          cd "${REPO_DIR}"
+          git fetch --prune --tags origin
+          if git show-ref --verify --quiet "refs/remotes/origin/${TARGET_REF}"; then
+            git checkout --force "${TARGET_REF}"
+            git reset --hard "origin/${TARGET_REF}"
+          else
+            git checkout --force "${TARGET_REF}"
+          fi
+          cd infra/vm1-frontend
+          docker compose up -d --build
+          for i in $(seq 1 30); do
+            if curl -fsS http://127.0.0.1/healthz >/dev/null 2>&1; then
+              echo "VM 1 Frontend healthy at commit $(git rev-parse --short HEAD)"
+              exit 0
+            fi
+            sleep 2
+          done
+          docker compose logs --tail 50 frontend
+          echo "ERROR: VM 1 Frontend failed healthcheck." >&2
+          exit 1
+          REMOTE_EOF
+      - name: Clean up SSH key
+        if: always()
+        run: rm -f "${RUNNER_TEMP}/deploy_vm1_key" "${RUNNER_TEMP}/vm1_known_hosts"
+
+  smoke-verify:
+    needs: [preflight, deploy-vm2-backend, deploy-vm1-frontend]
+    if: >-
+      always() &&
+      needs.preflight.outputs.ready == 'true' &&
+      (needs.deploy-vm2-backend.result == 'success' || needs.deploy-vm2-backend.result == 'skipped') &&
+      (needs.deploy-vm1-frontend.result == 'success' || needs.deploy-vm1-frontend.result == 'skipped')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.preflight.outputs.deploy_ref }}
+      - name: Run public 3-VM smoke verification
+        env:
+          SITE_URL: ${{ secrets.SITE_URL }}
+          DEPLOY_MIN_TITLES: ${{ vars.DEPLOY_MIN_TITLES }}
+        run: |
+          set -euo pipefail
+          if [ -z "${SITE_URL}" ]; then
+            echo "::notice::SITE_URL secret not configured; skipping external smoke test."
+            exit 0
+          fi
+          MIN_TITLES="${DEPLOY_MIN_TITLES:-1}"
+          bash infra/verify-3vm.sh --site-url "${SITE_URL}" --min-titles "${MIN_TITLES}"
