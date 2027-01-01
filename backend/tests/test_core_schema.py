@@ -15,6 +15,7 @@ MIGRATIONS = (
     "003_sample_catalog.sql",
     "004_core_library_schema.sql",
     "005_pending_reader_nullable_card.sql",
+    "006_reader_debt_per_fine.sql",
 )
 
 EXPECTED_TABLES = {
@@ -222,6 +223,7 @@ def test_core_schema_tables_views_constraints_and_rollback(core_pg_db: Session) 
     db.rollback()
 
     # 5. Fine trigger syncs partial -> paid, blocks overpayment, and updates v_reader_debt
+    assert db.execute(text("SELECT debt_total FROM v_reader_debt WHERE reader_id = :rid"), {"rid": reader_id}).scalar_one() == 0
     fine_id = db.execute(
         text("INSERT INTO fines (reader_id, loan_item_id, type, amount) VALUES (:rid, :liid, 'late', 50000) RETURNING id"),
         {"rid": reader_id, "liid": loan_item_id},
@@ -259,6 +261,44 @@ def test_core_schema_tables_views_constraints_and_rollback(core_pg_db: Session) 
     assert db.execute(text("SELECT status FROM fines WHERE id = :fid"), {"fid": fine_id}).scalar_one() == "paid"
     assert db.execute(text("SELECT debt_total FROM v_reader_debt WHERE reader_id = :rid"), {"rid": reader_id}).scalar_one() == 0
 
+    # 5b. Migration 006: debt is computed per fine (waived/refunded fines and their payments are excluded)
+    def _fine(amount: int) -> int:
+        return db.execute(
+            text("INSERT INTO fines (reader_id, loan_item_id, type, amount) VALUES (:rid, :liid, 'late', :amt) RETURNING id"),
+            {"rid": reader_id, "liid": loan_item_id, "amt": amount},
+        ).scalar_one()
+
+    def _pay(fid: int, kind: str, amount: int, receipt: str) -> None:
+        db.execute(
+            text(
+                "INSERT INTO fine_payments (fine_id, kind, amount, method, receipt_no, processed_by) "
+                "VALUES (:fid, :kind, :amt, 'cash', :rc, :sid)"
+            ),
+            {"fid": fid, "kind": kind, "amt": amount, "rc": receipt, "sid": staff_id},
+        )
+
+    waived_fine = _fine(50000)
+    _pay(waived_fine, "payment", 40000, "PT-W01")
+    db.execute(
+        text("UPDATE fines SET status = 'waived', waive_reason = 'Miễn phần còn lại', waived_by = :sid, waived_at = now() WHERE id = :fid"),
+        {"fid": waived_fine, "sid": staff_id},
+    )
+    _fine(60000)
+    db.commit()
+    assert db.execute(text("SELECT debt_total FROM v_reader_debt WHERE reader_id = :rid"), {"rid": reader_id}).scalar_one() == 60000
+
+    _pay(_fine(20000), "payment", 10000, "PT-P01")
+    _pay(fine_id, "refund", 50000, "PT-R01")
+    db.commit()
+    assert db.execute(text("SELECT status FROM fines WHERE id = :fid"), {"fid": fine_id}).scalar_one() == "refunded"
+    debt_row = db.execute(text("SELECT * FROM v_reader_debt WHERE reader_id = :rid"), {"rid": reader_id}).mappings().one()
+    assert (debt_row["total_charged"], debt_row["total_paid"], debt_row["total_refunded"], debt_row["debt_total"]) == (
+        130000,
+        100000,
+        50000,
+        70000,
+    )
+
     # 6. Verify migration 005 constraints (pending allows null card/type/faculty, active rejects nulls) & rollback
     pending_uid = db.execute(
         text(
@@ -295,11 +335,23 @@ def test_core_schema_tables_views_constraints_and_rollback(core_pg_db: Session) 
 
     engine = db.get_bind()
     with engine.connect().execution_options(isolation_level="AUTOCOMMIT") as conn:
+        _exec_sql_file(conn, Path("database/migrations/006_reader_debt_per_fine_rollback.sql"))
+    # Rolling back 006 restores the 004 formula (payments of waived/refunded fines are subtracted again)
+    assert db.execute(text("SELECT debt_total FROM v_reader_debt WHERE reader_id = :rid"), {"rid": reader_id}).scalar_one() == 30000
+    assert db.execute(text("SELECT count(*) FROM schema_migrations WHERE version = '006'")).scalar_one() == 0
+    db.commit()
+    with engine.connect().execution_options(isolation_level="AUTOCOMMIT") as conn:
+        _exec_sql_file(conn, Path("database/migrations/006_reader_debt_per_fine.sql"))
+    assert db.execute(text("SELECT debt_total FROM v_reader_debt WHERE reader_id = :rid"), {"rid": reader_id}).scalar_one() == 70000
+    db.commit()
+    with engine.connect().execution_options(isolation_level="AUTOCOMMIT") as conn:
+        _exec_sql_file(conn, Path("database/migrations/006_reader_debt_per_fine_rollback.sql"))
         _exec_sql_file(conn, Path("database/migrations/005_pending_reader_nullable_card_rollback.sql"))
         _exec_sql_file(conn, Path("database/migrations/004_core_library_schema_rollback.sql"))
-    assert db.execute(text("SELECT count(*) FROM schema_migrations WHERE version IN ('004', '005')")).scalar_one() == 0
+    assert db.execute(text("SELECT count(*) FROM schema_migrations WHERE version IN ('004', '005', '006')")).scalar_one() == 0
     db.commit()
     with engine.connect().execution_options(isolation_level="AUTOCOMMIT") as conn:
         _exec_sql_file(conn, Path("database/migrations/004_core_library_schema.sql"))
         _exec_sql_file(conn, Path("database/migrations/005_pending_reader_nullable_card.sql"))
-    assert db.execute(text("SELECT count(*) FROM schema_migrations WHERE version IN ('004', '005')")).scalar_one() == 2
+        _exec_sql_file(conn, Path("database/migrations/006_reader_debt_per_fine.sql"))
+    assert db.execute(text("SELECT count(*) FROM schema_migrations WHERE version IN ('004', '005', '006')")).scalar_one() == 3

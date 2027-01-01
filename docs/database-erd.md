@@ -14,6 +14,7 @@
   - `003_sample_catalog.sql`: Bổ sung `users.account_key` và metadata trích xuất mẫu cho `titles`.
   - `004_core_library_schema.sql`: Mở rộng `users`, `titles`, `title_views`; tạo đủ 25 bảng còn lại, 3 Views, Partial Unique Indexes, Performance Indexes (`unaccent`, `pg_trgm`) và Triggers/Functions vòng đời.
   - `005_pending_reader_nullable_card.sql`: Cho phép `readers.reader_type_id`, `faculty_id`, `card_no` là `NULL` chỉ khi `status = 'pending'` (khớp luồng tự đăng ký M1 và duyệt gán thẻ tại quầy M2), đồng thời thêm unique index không phân biệt hoa/thường `users (lower(email)) WHERE email IS NOT NULL`.
+  - `006_reader_debt_per_fine.sql`: Sửa `v_reader_debt.debt_total` tính theo từng phiếu phạt, bỏ phiếu `waived`/`refunded` cùng tiền đã thu của chúng.
 - **Quy tắc toàn vẹn xoá:** Mọi khóa ngoại nghiệp vụ dùng `ON DELETE RESTRICT`. Không xoá cứng bản ghi đã phát sinh giao dịch; dùng đóng thẻ (`readers.status = 'closed'`), thanh lý (`book_copies.status = 'withdrawn'`), hoặc xoá mềm (`title_files.deleted_at`).
 
 ---
@@ -456,4 +457,4 @@ erDiagram
 - **Views:**
   - `v_title_availability`: tính `total`, `lend_total`, `lend_available`, `out_of_service`, `earliest_due_at`, `waiting_count`, `shelves`.
   - `v_title_quality`: tính mảng trường thiếu `missing_fields` và điểm đầy đủ `completeness_score` (0–100%) cho cả 6 `doc_type`, bỏ qua trường đã đánh dấu `unknown` trong `title_field_flags`.
-  - `v_reader_debt`: tính tổng nợ còn lại (`debt_total`) của từng `reader_id`.
+  - `v_reader_debt`: tính tổng nợ còn lại (`debt_total`) của từng `reader_id` = tổng `GREATEST(amount - tổng fine_payments kind = 'payment' của phiếu đó, 0)` trên các phiếu có `status` khác `waived`, `refunded` (migration `006`); bạn đọc chưa có phiếu phạt được `0`.
