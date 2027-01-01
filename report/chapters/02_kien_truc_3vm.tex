@@ -1,0 +1,91 @@
+\chapter{Kiến trúc hệ thống và triển khai ba máy ảo}
+
+\section{Kiến trúc ba tầng tách biệt}
+
+Nhằm tách rõ trách nhiệm giữa tầng trình bày, tầng xử lý nghiệp vụ và tầng lưu trữ dữ liệu, đồng thời đáp ứng yêu cầu triển khai bắt buộc trên ba máy ảo độc lập có hệ điều hành khách và địa chỉ IP riêng, hệ thống được phân tách thành ba nút dịch vụ như minh hoạ tại Hình~\ref{fig:arch-3vm}. Thiết kế phân tầng này vừa giới hạn bề mặt tấn công mạng (giao diện không bao giờ nhìn thấy cổng cơ sở dữ liệu), vừa cho phép mở rộng hoặc cập nhật ứng dụng mà không làm gián đoạn dữ liệu đang lưu trên máy ảo thứ ba.
+
+\begin{figure}[H]
+  \centering
+  \begin{tikzpicture}[
+    node distance=1.15cm and 0.8cm,
+    box/.style={
+      rectangle, draw=NavyPrimary, line width=0.9pt, rounded corners=3pt,
+      fill=BoxFill, text width=11.6cm, align=left, inner sep=8pt, font=\small
+    },
+    client/.style={
+      rectangle, draw=CrimsonAccent, line width=0.9pt, rounded corners=3pt,
+      fill=CrimsonAccent!7, text width=7.2cm, align=center, inner sep=6pt, font=\small\bfseries
+    },
+    arrow/.style={-{Stealth[length=2.8mm]}, line width=1pt, color=NavyPrimary},
+    blockarrow/.style={-{Stealth[length=2.5mm]}, dashed, line width=0.9pt, color=CrimsonAccent}
+  ]
+    \node[client] (user) {Trình duyệt người dùng (Khách, Bạn đọc, Thủ thư, Quản trị viên)};
+
+    \node[box, below=1.0cm of user] (vm1) {%
+      \textbf{\color{NavyPrimary}VM 1 -- Tầng giao diện và Reverse Proxy} (\texttt{infra/vm1-frontend/})\\
+      React 18 + Vite 7 + CSS thuần đóng gói tĩnh sau Nginx; phục vụ song ngữ VI/EN, sáng/tối,
+      chuyển tiếp \texttt{/api/*} sang VM 2, chặn tệp ẩn (\texttt{/.env} trả 404), hỗ trợ Certbot TLS/HTTPS.
+    };
+
+    \node[box, below=1.15cm of vm1] (vm2) {%
+      \textbf{\color{NavyPrimary}VM 2 -- Tầng nghiệp vụ REST API} (\texttt{infra/vm2-backend/})\\
+      Python 3.12 + FastAPI + SQLAlchemy 2.0 + \texttt{psycopg} v3 (12 module dưới \texttt{/api/v1});
+      xác thực JWT HS256/bcrypt, phân quyền theo vai trò, transaction đa bảng, Chatbot M12.
+    };
+
+    \node[box, below=1.15cm of vm2] (vm3) {%
+      \textbf{\color{NavyPrimary}VM 3 -- Tầng CSDL và Lưu trữ tệp số} (\texttt{infra/vm3-db-storage/})\\
+      PostgreSQL 16 (volume \texttt{postgres\_data}, 28 bảng nghiệp vụ + 3 Views) và MinIO S3
+      (\texttt{cgr.dev/chainguard/minio}, volume \texttt{minio\_data}); \texttt{backup.sh} và \texttt{restore.sh} nguyên tử.
+    };
+
+    \draw[arrow] (user) -- node[right, font=\footnotesize, xshift=4pt] {HTTP/HTTPS (80, 443) -- công khai} (vm1);
+    \draw[arrow] (vm1) -- node[right, font=\footnotesize, xshift=4pt] {\texttt{/api/*} tới \texttt{<VM2\_IP>:8000} -- mạng nội bộ} (vm2);
+    \draw[arrow] (vm2) -- node[right, font=\footnotesize, xshift=4pt] {SQL (5432) và MinIO S3 API (9000) -- chỉ cho phép từ VM 2} (vm3);
+
+    \draw[blockarrow] (vm1.east) to[bend left=36]
+      node[right, font=\footnotesize\color{CrimsonAccent}, align=left, text width=2.4cm]
+      {Chặn kết nối trực tiếp 5432/9000} (vm3.east);
+  \end{tikzpicture}
+  \caption{Sơ đồ kiến trúc ba lớp và ranh giới truyền thông trên ba máy ảo độc lập}
+  \label{fig:arch-3vm}
+\end{figure}
+
+Lớp giao diện trên VM 1 được xây dựng hoàn toàn bằng React 18, Vite 7 và CSS thuần \cite{react18docs}, tách tám nhóm tính năng (\texttt{site}, \texttt{catalog}, \texttt{auth}, \texttt{reader}, \texttt{borrowing}, \texttt{reports}, \texttt{backoffice}, \texttt{chatbot}) và dùng duy nhất hàm gọi chuẩn hoá tại \texttt{apiClient.js}. Lớp ứng dụng trên VM 2 sử dụng FastAPI \cite{fastapidocs} và SQLAlchemy 2.0 \cite{sqlalchemy20docs}, nhóm 12 phân hệ nghiệp vụ theo mô hình bốn tệp (\texttt{router.py}, \texttt{schemas.py}, \texttt{service.py}, \texttt{repository.py}). Toàn bộ hàm xử lý đồng bộ truy vấn PostgreSQL được khai báo dạng \texttt{def} để FastAPI tự động điều phối trên threadpool thay vì làm nghẽn vòng lặp sự kiện bất đồng bộ.
+
+\section{Quy tắc mạng, tường lửa và bảo mật tầng web}
+
+Chính sách mở cổng giữa ba máy ảo tuân theo nguyên tắc đặc quyền tối thiểu như tổng hợp ở Bảng~\ref{tab:vm-firewall}. Riêng cổng giao diện quản trị MinIO (\texttt{9001}) được gán cố định trên địa chỉ vòng lặp cục bộ \texttt{127.0.0.1:9001:9001}, đảm bảo không bao giờ lộ ra ngoài mạng nội bộ hay Internet.
+
+\begin{table}[H]
+  \centering
+  \caption{Ma trận phân vùng mạng và quy tắc tường lửa trên ba máy ảo}
+  \label{tab:vm-firewall}
+  \small
+  \begin{tabularx}{\textwidth}{L{2.8cm} C{2.3cm} L{3.6cm} Y}
+    \toprule
+    \textbf{Máy ảo} & \textbf{Cổng lắng nghe} & \textbf{Nguồn được phép} & \textbf{Kiểm soát bổ sung} \\
+    \midrule
+    VM 1 (Frontend) & \texttt{80}, \texttt{443} & Công khai / mạng trình diễn & Chuyển hướng HTTP sang HTTPS, HSTS, phục vụ \texttt{/.well-known/acme-challenge/} cho Certbot \\
+    VM 2 (Backend) & \texttt{8000} & Chỉ \texttt{<VM1\_IP>/32} & Cấu hình \texttt{TRUSTED\_PROXY\_IPS} khớp IP của VM 1 để xác định IP khách chống giả mạo \texttt{X-Forwarded-For} \\
+    VM 3 (DB, MinIO) & \texttt{5432}, \texttt{9000} & Chỉ \texttt{<VM2\_IP>/32} & Cổng \texttt{9001} chỉ gắn \texttt{127.0.0.1}; mật khẩu và khoá S3 lưu trong \texttt{.env} cục bộ không đưa lên Git \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+Một rủi ro vận hành quan trọng khi triển khai container Docker trên máy chủ Linux là Docker chèn quy tắc chuyển hướng \texttt{DNAT} và \texttt{FORWARD} trước chuỗi \texttt{INPUT} của \texttt{ufw} \cite{dockerufwdocs}. Trong thử nghiệm giả lập mạng ba nút bằng Docker-in-Docker, việc chỉ bật \texttt{ufw} không ngăn được VM 1 kết nối trực tiếp tới cổng 5432 của PostgreSQL và cổng 9000 của MinIO trên VM 3. Do đó, quy trình triển khai tách rõ hai kịch bản: trên hạ tầng đám mây, sử dụng Cloud Security Group hoặc Firewall ở lớp mạng ngoài máy ảo theo đúng Bảng~\ref{tab:vm-firewall}; trên máy ảo tự quản chạy Ubuntu 24.04 hoặc Debian 12, bổ sung quy tắc chặn vào chuỗi \texttt{DOCKER-USER} trong tệp \texttt{/etc/ufw/after.rules} rồi nạp lại \texttt{ufw} thay vì cài \texttt{iptables-persistent} (vốn xung đột và gỡ bỏ \texttt{ufw}).
+
+Ở tầng ứng dụng web trên VM 1, cấu hình Nginx áp dụng bộ tiêu đề bảo mật theo khuyến nghị OWASP \cite{owaspheaders} gồm \texttt{X-Content-Type-Options: nosniff}, \texttt{X-Frame-Options: DENY}, \texttt{Referrer-Policy: strict-origin-when-cross-origin} và chính sách \texttt{Content-Security-Policy} khoá chặt \texttt{script-src 'self'} (mã khởi tạo chế độ sáng/tối được tách ra tệp tĩnh \texttt{theme-init.js} để không dùng inline script). Mọi đường dẫn tệp ẩn bắt đầu bằng dấu chấm (như \texttt{/.env}, \texttt{/.git}) bị từ chối với mã 404, ngoại trừ đường dẫn xác thực chứng chỉ ACME của Certbot. Ở tầng xác thực API trên VM 2, phiên đăng nhập sử dụng mã thông báo JWT chuẩn RFC 7519 \cite{rfc7519jwt} ký bằng thuật toán HS256 với bí mật tối thiểu 32 byte, kết hợp băm mật khẩu bcrypt và cơ chế khoá tạm 15 phút sau 5 lần nhập sai liên tiếp.
+
+\section{Đóng gói, tích hợp liên tục và kiểm chứng triển khai}
+
+Quá trình phát triển áp dụng nhánh ba tầng \texttt{develop} $\rightarrow$ \texttt{staging} $\rightarrow$ \texttt{main}. Mọi Pull Request vào \texttt{develop} phải vượt qua quy trình kiểm thử tự động GitHub Actions gồm ba tác vụ độc lập: kiểm thử Backend với PostgreSQL 16 (\texttt{pytest}), kiểm thử và đóng gói Frontend (\texttt{node --test} và \texttt{vite build}), cùng kiểm tra cấu hình Docker Compose. Ngoài ra, nhóm đã chuẩn bị quy trình triển khai tự động trên nhánh \texttt{main} (chỉ cập nhật tuần tự VM 2 rồi VM 1, giữ nguyên phân vùng dữ liệu trên VM 3) cùng kịch bản kiểm chứng đầu cuối tự động kiểm tra đồng thời tiêu đề bảo mật Nginx, điểm cuối \texttt{/api/health}, số lượng đầu tài liệu trên PostgreSQL, tải tệp số công khai từ MinIO (200), chặn tệp thành viên (401), an toàn Chatbot M12 và trạng thái đóng cổng nội bộ.
+
+Hình~\ref{fig:vm3-live-proof} dành vị trí bổ sung ảnh chụp màn hình và nhật ký kiểm chứng sau khi hoàn tất cấp phát ba máy chủ ảo đám mây cùng tên miền HTTPS chính thức.
+
+\begin{figure}[H]
+  \centering
+  \ScreenshotPlaceholder{Kết quả triển khai trực tiếp trên 03 máy ảo đám mây và HTTPS}{Chèn ảnh chụp trình duyệt truy cập tên miền HTTPS trên VM 1, kết quả \texttt{docker compose ps} trên ba IP riêng biệt và log kiểm chứng tường lửa chặn VM 1 kết nối cổng 5432/9000 của VM 3.}
+  \caption{Minh chứng vận hành thực tế trên ba máy ảo độc lập và tên miền HTTPS}
+  \label{fig:vm3-live-proof}
+\end{figure}

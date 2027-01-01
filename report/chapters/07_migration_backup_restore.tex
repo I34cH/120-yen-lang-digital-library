@@ -1,0 +1,43 @@
+\chapter{Chuyển đổi lược đồ, sao lưu và khôi phục dữ liệu}
+
+\section{Chuỗi chuyển đổi lược đồ có phiên bản và hoàn tác}
+
+Mọi thay đổi cấu trúc cơ sở dữ liệu được quản lý bằng câu lệnh SQL thuần đánh số tuần tự trong thư mục \texttt{database/migrations/}, đi kèm bảng ghi nhận phiên bản \texttt{schema\_migrations} và tệp hoàn tác (\texttt{*\_rollback.sql}) tương ứng cho từng bước. Các tệp đã hợp nhất không bị sửa ngược; mọi điều chỉnh phát sinh đều tạo thành phiên bản mới để bảo đảm tính nhất quán giữa máy phát triển và máy chủ triển khai. Chi tiết năm phiên bản lược đồ được trình bày tại Bảng~\ref{tab:migrations-list}.
+
+\begin{table}[H]
+  \centering
+  \caption{Chuỗi năm phiên bản chuyển đổi lược đồ PostgreSQL và kịch bản hoàn tác}
+  \label{tab:migrations-list}
+  \small
+  \begin{tabularx}{\textwidth}{C{1.1cm} L{4.6cm} Y}
+    \toprule
+    \textbf{Phiên bản} & \textbf{Tệp chuyển đổi tiến và hoàn tác} & \textbf{Phạm vi thay đổi trên cơ sở dữ liệu} \\
+    \midrule
+    \texttt{001} & \texttt{001\_init.sql} / \texttt{\_rollback.sql} & Khởi tạo bảng theo dõi \texttt{schema\_migrations} và phần mở rộng \texttt{pgcrypto} \\
+    \texttt{002} & \texttt{002\_title\_files.sql} / \texttt{\_rollback.sql} & Khởi tạo khung ban đầu \texttt{roles}, \texttt{users}, \texttt{titles}, \texttt{title\_files}, \texttt{title\_views} cho phân hệ tệp số M3c \\
+    \texttt{003} & \texttt{003\_sample\_catalog.sql} / \texttt{\_rollback.sql} & Bổ sung \texttt{users.account\_key} và các trường siêu dữ liệu trích xuất từ bộ 120 tài liệu PDF mẫu \\
+    \texttt{004} & \texttt{004\_core\_library\_schema.sql} / \texttt{\_rollback.sql} & Mở rộng \texttt{users}, \texttt{titles}, \texttt{title\_views}; tạo đủ 25 bảng nghiệp vụ còn lại, 3 khung nhìn, chỉ mục một phần, 4 chỉ mục hiệu năng (\texttt{unaccent}, \texttt{pg\_trgm}) và hàm/trigger vòng đời \\
+    \texttt{005} & \texttt{005\_pending\_reader\_nullable\_card.sql} / \texttt{\_rollback.sql} & Nới lỏng \texttt{readers.card\_no}, \texttt{reader\_type\_id}, \texttt{faculty\_id} cho phép \texttt{NULL} chỉ khi \texttt{status = 'pending'} (tương thích luồng tự đăng ký M1); thêm chỉ mục duy nhất \texttt{lower(email)} \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+Trong kịch bản chuyển đổi trên dữ liệu đã tồn tại, quá trình nhập danh mục thực tế từ tám trang tính Excel (\texttt{import\_catalog\_excel.py} và API M4b) giữ nguyên chuỗi gốc \texttt{authors\_raw}, \texttt{supervisor\_raw}, \texttt{pub\_year\_raw} cùng toàn bộ dòng nguồn JSONB trong \texttt{import\_rows}, đồng thời tách tự động danh sách tác giả và giảng viên hướng dẫn sang bảng chuẩn hoá \texttt{authors} và \texttt{title\_contributors} với vai trò tương ứng (\texttt{author}, \texttt{supervisor}, \texttt{editor}). Mỗi dòng dữ liệu được bọc trong một \texttt{SAVEPOINT} độc lập để một dòng lỗi không làm hỏng toàn bộ lô nhập. Khi chạy trên tệp danh mục gốc 3.472 dòng, hệ thống nạp thành công 3.400 đầu tài liệu (814 bản ghi đầy đủ, 2.586 bản ghi cảnh báo thiếu trường đưa vào hàng đợi chuẩn hoá), sinh 3.351 bản sao vật lý, từ chối đúng 72 dòng trống tên và nối đủ 280 tệp số mẫu cho 120 đầu tài liệu theo ký hiệu xếp giá; chạy lặp lại trên cùng tệp không tạo bản ghi trùng.
+
+\section{Sao lưu và khôi phục đồng bộ cơ sở dữ liệu cùng kho tệp số}
+
+Do các tệp PDF và ảnh bìa được lưu trong kho đối tượng MinIO trên VM 3 trong khi PostgreSQL chỉ lưu siêu dữ liệu cùng khoá đối tượng \texttt{storage\_key}, việc chỉ sao lưu riêng cơ sở dữ liệu bằng \texttt{pg\_dump} sẽ làm mất toàn bộ tệp số nếu phân vùng lưu trữ MinIO gặp sự cố. Để khắc phục, hai kịch bản \texttt{backup.sh} và \texttt{restore.sh} trong \texttt{infra/vm3-db-storage/} thực hiện sao lưu và khôi phục đồng bộ cả hai lớp dữ liệu theo các yêu cầu bảo mật sau:
+
+\begin{enumerate}[leftmargin=1.5em]
+  \item \textbf{Sao lưu nguyên tử và bảo vệ quyền tệp:} Kịch bản \texttt{backup.sh} đặt \texttt{umask 077} ngay từ đầu để mọi bản sao lưu sinh ra đều mang quyền \texttt{0600} (chỉ chủ sở hữu đọc được, tránh lộ chuỗi băm mật khẩu \texttt{password\_hash}). Mỗi lần chạy tạo một cặp tệp đồng bộ theo dấu thời gian UTC gồm \texttt{<db>\_<ts>.dump} (định dạng nén \texttt{pg\_dump -Fc}) và \texttt{<db>\_<ts>\_files.tar.gz} (đồng bộ từ bucket MinIO bằng \texttt{mc mirror} qua image \texttt{cgr.dev/chainguard/minio-client}).
+  \item \textbf{Đọc biến môi trường an toàn với ký tự đặc biệt:} Cả hai kịch bản sử dụng hàm phân tích tệp \texttt{.env} an toàn thay vì lệnh \texttt{source} trực tiếp, tránh lỗi cú pháp shell khi mật khẩu chứa ký tự \texttt{\&} hoặc \texttt{\$}.
+  \item \textbf{Khôi phục ba pha khắc phục lỗi \texttt{search\_path} trên PostgreSQL 16:} Kể từ các bản cập nhật bảo mật mới của PostgreSQL, \texttt{pg\_restore} tự động đặt \texttt{search\_path = ''} trong phiên khôi phục, dẫn tới lỗi không tìm thấy hàm \texttt{unaccent(text)} bên trong biểu thức chỉ mục \texttt{idx\_titles\_title\_trgm} khi tạo chỉ mục sau khi nạp dữ liệu. Kịch bản \texttt{restore.sh} xử lý triệt để vấn đề này mà không cần chỉnh sửa tệp migration cũ đã hợp nhất bằng quy trình khôi phục ba pha:
+  \begin{itemize}[leftmargin=1.2em]
+    \item Pha 1 (\texttt{--section=pre-data}): dựng lại phần mở rộng, bảng, hàm và khung nhìn.
+    \item Pha 2 (\texttt{--section=data}): nạp toàn bộ dữ liệu bản ghi vào các bảng.
+    \item Pha 3 (\texttt{--section=post-data} kèm \texttt{PGOPTIONS='-c search\_path=public'}): dựng lại khoá ngoại, trigger và chỉ mục GIN \texttt{pg\_trgm} sử dụng \texttt{unaccent}.
+  \end{itemize}
+  \item \textbf{Hàng rào chặn ghi đè hệ thống đang vận hành:} Kịch bản \texttt{restore.sh} bắt buộc chỉ định tên cơ sở dữ liệu đích và tên bucket đích thử nghiệm độc lập; mọi thao tác truyền trùng tên \texttt{POSTGRES\_DB} hoặc \texttt{MINIO\_BUCKET} đang chạy đều bị từ chối ngay trước khi thực thi.
+\end{enumerate}
+
+Trong kiểm thử khôi phục thực tế trên container Docker VM 3 với mật khẩu chứa ký tự \texttt{\&} và \texttt{\$}, quy trình \texttt{backup.sh} tạo đủ tệp \texttt{.dump} và \texttt{\_files.tar.gz} mang quyền \texttt{0600}, còn \texttt{restore.sh} khôi phục hoàn chỉnh sang cơ sở dữ liệu phụ và bucket thử nghiệm với toàn bộ 3.400 đầu tài liệu cùng mã băm SHA-256 khớp tuyệt đối trên 280/280 tệp số.

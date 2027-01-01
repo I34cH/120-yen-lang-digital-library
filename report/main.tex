@@ -1,0 +1,274 @@
+\documentclass[12pt,a4paper,oneside]{report}
+
+% =====================================================================
+% KHUNG THONG TIN BAO CAO (Chinh sua truc tiep cac dong duoi day)
+% =====================================================================
+\newcommand{\UniversityName}{[TÊN TRƯỜNG ĐẠI HỌC]}
+\newcommand{\FacultyName}{[TÊN KHOA / VIỆN ĐÀO TẠO]}
+\newcommand{\ProgramName}{Ngành Khoa học dữ liệu}
+\newcommand{\CourseName}{Cơ sở dữ liệu Web và Hệ thống thông tin}
+\newcommand{\InstructorName}{[HỌC HÀM, HỌC VỊ VÀ HỌ TÊN GIẢNG VIÊN HƯỚNG DẪN]}
+\newcommand{\GroupName}{Nhóm 120 YÊN LÃNG}
+\newcommand{\ReportTitle}{Hệ thống Quản lý Thư viện Số cho Trường Đại học}
+\newcommand{\AcademicYear}{Học kỳ I, Năm học 2026--2027}
+\newcommand{\SubmissionDate}{[Tháng 01 năm 2027]}
+\newcommand{\RepoURL}{https://github.com/I34cH/120-yen-lang-digital-library}
+\newcommand{\DemoURL}{[ĐIỀN ĐỊA CHỈ TÊN MIỀN / HTTPS SAU KHI TRIỂN KHAI 3 VM]}
+
+% =====================================================================
+% TUONG THICH KEP OVERLEAF (pdfLaTeX mac dinh va XeLaTeX / LuaLaTeX)
+% =====================================================================
+\usepackage{iftex}
+\ifPDFTeX
+  \usepackage[utf8]{inputenc}
+  \usepackage[T5]{fontenc}
+  \usepackage[vietnamese]{babel}
+\else
+  \usepackage{fontspec}
+  \usepackage[vietnamese]{babel}
+  \setmainfont{Liberation Serif}
+  \setsansfont{Liberation Sans}
+  \setmonofont{Liberation Mono}[Scale=0.88]
+\fi
+
+% =====================================================================
+% BO CUC TRANG, BANG BIEU, DO HOA VA MA NGUON
+% =====================================================================
+\usepackage[top=2.5cm,bottom=2.5cm,left=3.0cm,right=2.0cm]{geometry}
+\usepackage{setspace}
+\onehalfspacing
+\setlength{\parindent}{0.8cm}
+\setlength{\parskip}{4pt}
+\emergencystretch=2em
+
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{longtable}
+\usepackage{array}
+\usepackage{multirow}
+\usepackage{makecell}
+\usepackage{xcolor}
+\usepackage{fancyhdr}
+\usepackage{titlesec}
+\usepackage{caption}
+\usepackage{float}
+\usepackage{enumitem}
+\usepackage{listings}
+\usepackage{tikz}
+\usetikzlibrary{babel,arrows.meta,positioning,shapes.geometric,fit,backgrounds,calc}
+
+\usepackage[
+  unicode=true,
+  colorlinks=true,
+  linkcolor=NavyPrimary,
+  citecolor=NavyPrimary,
+  urlcolor=NavyPrimary
+]{hyperref}
+
+% =====================================================================
+% BANG MAU HOC THUAT VA DINH DANG TIEU DE
+% =====================================================================
+\definecolor{NavyPrimary}{RGB}{24,48,88}
+\definecolor{CrimsonAccent}{RGB}{156,36,44}
+\definecolor{SlateMuted}{RGB}{82,94,110}
+\definecolor{CodeBg}{RGB}{247,248,250}
+\definecolor{CodeBorder}{RGB}{210,216,224}
+\definecolor{BoxFill}{RGB}{244,247,252}
+
+\titleformat{\chapter}[display]
+  {\normalfont\Large\bfseries\color{NavyPrimary}}
+  {\chaptername\ \thechapter}{6pt}{\LARGE}
+\titlespacing*{\chapter}{0pt}{-10pt}{18pt}
+
+\titleformat{\section}
+  {\normalfont\large\bfseries\color{NavyPrimary}}
+  {\thesection}{0.6em}{}
+\titleformat{\subsection}
+  {\normalfont\normalsize\bfseries\color{NavyPrimary!90!black}}
+  {\thesubsection}{0.6em}{}
+
+\captionsetup{
+  font=small,
+  labelfont={bf,color=NavyPrimary},
+  skip=6pt
+}
+
+% Header & Footer
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small\color{SlateMuted}\nouppercase{\leftmark}}
+\fancyhead[R]{\small\color{SlateMuted}\GroupName}
+\fancyfoot[C]{\small\thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+\renewcommand{\footrulewidth}{0pt}
+\fancypagestyle{plain}{
+  \fancyhf{}
+  \fancyfoot[C]{\small\thepage}
+  \renewcommand{\headrulewidth}{0pt}
+}
+
+% Dam bao tieu de Muc luc / Tai lieu tham khao day du tieng Viet
+\AtBeginDocument{%
+  \renewcommand{\contentsname}{Mục lục}%
+  \renewcommand{\listfigurename}{Danh sách hình vẽ}%
+  \renewcommand{\listtablename}{Danh sách bảng biểu}%
+  \renewcommand{\bibname}{Tài liệu tham khảo}%
+  \renewcommand{\figurename}{Hình}%
+  \renewcommand{\tablename}{Bảng}%
+}
+
+% Dinh dang khoi ma SQL / Bash / YAML (su dung ASCII thuan trong lstlisting)
+\lstdefinestyle{sqlstyle}{
+  language=SQL,
+  basicstyle=\ttfamily\footnotesize,
+  backgroundcolor=\color{CodeBg},
+  frame=single,
+  rulecolor=\color{CodeBorder},
+  keywordstyle=\bfseries\color{NavyPrimary},
+  commentstyle=\itshape\color{SlateMuted},
+  stringstyle=\color{CrimsonAccent},
+  breaklines=true,
+  breakatwhitespace=true,
+  columns=fullflexible,
+  keepspaces=true,
+  showstringspaces=false,
+  numbers=left,
+  numberstyle=\tiny\color{SlateMuted},
+  numbersep=8pt,
+  xleftmargin=14pt,
+  aboveskip=8pt,
+  belowskip=8pt,
+  morekeywords={FILTER,LATERAL,OVER,PARTITION,RANK,LAG,WITH,RETURNING,ILIKE,ESCAPE,CONFLICT,NOTHING,GIN,SIMILARITY,WORD_SIMILARITY,UNACCENT,JSONB,NUMERIC,TIMESTAMPTZ,ARRAY,EXISTS,SKIP,LOCKED,FOR,UPDATE}
+}
+\lstset{style=sqlstyle}
+
+% Khung cho anh chup man hinh 3 VM thuc te (thay bang \includegraphics khi co anh)
+\newcommand{\ScreenshotPlaceholder}[2]{%
+  \begin{tikzpicture}
+    \node[
+      draw=NavyPrimary!60,
+      dashed,
+      rounded corners=3pt,
+      fill=BoxFill,
+      text width=0.92\linewidth,
+      minimum height=3.4cm,
+      align=center,
+      inner sep=10pt
+    ] {
+      {\bfseries\color{NavyPrimary} [Khung chờ ảnh minh hoạ: #1]}\\[6pt]
+      {\small\color{SlateMuted} #2}\\[4pt]
+      {\scriptsize\ttfamily\color{SlateMuted} Thay khối này bằng \textbackslash includegraphics[width=0.92\textbackslash linewidth]\{figures/<ten\_anh>.png\}}
+    };
+  \end{tikzpicture}%
+}
+
+\newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
+\newcolumntype{C}[1]{>{\centering\arraybackslash}p{#1}}
+\newcolumntype{R}[1]{>{\raggedleft\arraybackslash}p{#1}}
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+
+\begin{document}
+
+% =====================================================================
+% TRANG BIA CHINH
+% =====================================================================
+\begin{titlepage}
+  \begin{tikzpicture}[remember picture,overlay]
+    \draw[line width=1.6pt,color=NavyPrimary]
+      ($(current page.north west)+(1.8cm,-1.8cm)$)
+      rectangle
+      ($(current page.south east)+(-1.8cm,1.8cm)$);
+    \draw[line width=0.5pt,color=NavyPrimary!70]
+      ($(current page.north west)+(2.0cm,-2.0cm)$)
+      rectangle
+      ($(current page.south east)+(-2.0cm,2.0cm)$);
+  \end{tikzpicture}
+
+  \centering
+  \vspace*{0.5cm}
+  {\large\bfseries\UniversityName\par}
+  \vspace{0.2cm}
+  {\normalsize\bfseries\FacultyName\par}
+  \vspace{0.15cm}
+  {\normalsize\ProgramName\par}
+
+  \vspace{1.6cm}
+  {\large\bfseries BÁO CÁO ĐỒ ÁN CUỐI KỲ\par}
+  \vspace{0.3cm}
+  {\normalsize Học phần: \CourseName\par}
+
+  \vspace{1.4cm}
+  \rule{0.78\linewidth}{1.2pt}\par
+  \vspace{0.45cm}
+  {\LARGE\bfseries\color{NavyPrimary}\ReportTitle\par}
+  \vspace{0.45cm}
+  \rule{0.78\linewidth}{1.2pt}\par
+
+  \vspace{1.5cm}
+  \begin{tabular}{L{4.6cm} L{8.6cm}}
+    \textbf{Giảng viên hướng dẫn:} & \InstructorName \\[6pt]
+    \textbf{Nhóm thực hiện:}       & \GroupName \\[6pt]
+    \textbf{Thành viên nhóm:}      & Trần Quang Ngọc -- MSSV 23001542 (Trưởng nhóm) \\
+                                   & Hoàng Phi Hùng -- MSSV 23001522 \\
+                                   & Lê Thái Hùng Anh -- MSSV 23001494 \\
+                                   & Nguyễn Văn Bách -- MSSV 23001499 \\[8pt]
+    \textbf{Kho mã nguồn:}         & \url{\RepoURL} \\[6pt]
+    \textbf{Địa chỉ trình diễn:}   & \DemoURL \\
+  \end{tabular}
+
+  \vfill
+  {\normalsize \AcademicYear\par}
+  \vspace{0.2cm}
+  {\normalsize\bfseries Hà Nội, \SubmissionDate\par}
+  \vspace{0.6cm}
+\end{titlepage}
+
+% =====================================================================
+% PHAN DAU (TOM TAT, MUC LUC, DANH SACH HINH & BANG)
+% =====================================================================
+\pagenumbering{roman}
+
+\chapter*{Tóm tắt đồ án}
+\addcontentsline{toc}{chapter}{Tóm tắt đồ án}
+
+Đồ án xây dựng một hệ thống quản lý thư viện số phục vụ hoạt động biên mục, lưu thông tài liệu in, lưu trữ tệp số hoá và phân tích hành vi bạn đọc trong môi trường đại học. Từ bộ danh mục tư liệu thực tế gồm tám bảng tính Excel với 3.472 dòng (chứa nhiều khiếm khuyết về năm xuất bản, tác giả, ký hiệu xếp giá và trường rỗng), nhóm thiết kế lược đồ quan hệ chuẩn hoá 3NF/BCNF trên PostgreSQL 16 gồm 28 bảng nghiệp vụ, 3 bảng hệ thống, 3 khung nhìn tính động (\texttt{v\_title\_availability}, \texttt{v\_title\_quality}, \texttt{v\_reader\_debt}) và chuỗi 5 tệp chuyển đổi lược đồ có kịch bản hoàn tác đi kèm.
+
+Hệ thống được cài đặt theo kiến trúc ba tầng tách biệt gồm giao diện React 18 sau Nginx (máy ảo 1), dịch vụ REST API bằng FastAPI và SQLAlchemy 2.0 (máy ảo 2), cùng PostgreSQL 16 và kho lưu trữ đối tượng MinIO (máy ảo 3). Toàn bộ quy tắc kiểm soát quyền truy cập theo bốn vai trò (Khách, Bạn đọc, Thủ thư, Quản trị viên) và tính toàn vẹn nghiệp vụ được thực thi ở tầng máy chủ. Các thao tác ghi đa bảng như mượn, trả, phân bổ hàng chờ giữ chỗ, thu phạt và gộp trùng danh mục chạy trọn vẹn trong một giao dịch có thứ tự khoá dòng nhất quán kết hợp chỉ mục duy nhất một phần để ngăn tranh chấp đồng thời.
+
+Kết quả đo hiệu năng trên tập dữ liệu sinh 425.521 bản ghi nghiệp vụ (gồm 130.000 dòng chi tiết mượn và 200.000 lượt tìm kiếm) cho thấy bốn chỉ mục hiệu năng giúp tăng tốc truy vấn từ 4,5 lần đến 55,9 lần theo trung vị năm lượt đo và cắt giảm tới 99,2\% số khối bộ nhớ đệm phải đọc. Ở phần mở rộng, trợ lý hỏi đáp thư viện (module M12) được kiểm chứng qua 19 ca thử nghiệm trên 3.400 đầu tài liệu, bảo đảm trích dẫn khớp nguyên văn cơ sở dữ liệu, không bịa nguồn ngoài danh mục và từ chối truy cập dữ liệu cá nhân ngay cả khi yêu cầu đi kèm mã thông báo xác thực hợp lệ.
+
+\tableofcontents
+\clearpage
+\listoffigures
+\addcontentsline{toc}{chapter}{Danh sách hình vẽ}
+\clearpage
+\listoftables
+\addcontentsline{toc}{chapter}{Danh sách bảng biểu}
+\clearpage
+
+% =====================================================================
+% NOI DUNG CHINH (9 CHUONG)
+% =====================================================================
+\pagenumbering{arabic}
+
+\input{chapters/01_tong_quan_bai_toan}
+\input{chapters/02_kien_truc_3vm}
+\input{chapters/03_thiet_ke_csdl}
+\input{chapters/04_truy_van_sql}
+\input{chapters/05_benchmark_hieu_nang}
+\input{chapters/06_transaction_concurrency}
+\input{chapters/07_migration_backup_restore}
+\input{chapters/08_kiem_chung_chatbot_m12}
+\input{chapters/09_kiem_thu_han_che_ket_luan}
+
+% =====================================================================
+% TAI LIEU THAM KHAO
+% =====================================================================
+\clearpage
+\addcontentsline{toc}{chapter}{Tài liệu tham khảo}
+\bibliographystyle{plain}
+\bibliography{references}
+
+\end{document}

@@ -1,0 +1,390 @@
+\chapter{Các truy vấn SQL nghiệp vụ và báo cáo}
+
+\section{Tổng quan mười một truy vấn trọng tâm}
+
+Toàn bộ tầng truy xuất dữ liệu trong hệ thống sử dụng câu lệnh SQL thuần có tham số hoá thông qua SQLAlchemy 2.0, tuyệt đối không nối chuỗi dữ liệu người dùng vào câu lệnh để phòng ngừa tấn công SQL Injection và kiểm soát chính xác kế hoạch thực thi của PostgreSQL 16. Mười một truy vấn SQL đại diện (vượt yêu cầu tối thiểu 8 truy vấn) bao phủ tìm kiếm không dấu gần đúng, kiểm tra điều kiện lưu thông, các báo cáo thống kê lưu thông, hành vi, chất lượng dữ liệu và phát hiện bản ghi trùng lặp. Mối liên hệ giữa từng truy vấn, mô đun cài đặt và kỹ thuật SQL trọng tâm được tổng hợp tại Bảng~\ref{tab:sql-queries-overview}.
+
+\begin{table}[H]
+  \centering
+  \caption{Tổng hợp 11 truy vấn SQL nghiệp vụ và báo cáo trọng tâm trong hệ thống}
+  \label{tab:sql-queries-overview}
+  \small
+  \begin{tabularx}{\textwidth}{C{0.9cm} L{4.2cm} C{1.5cm} Y}
+    \toprule
+    \textbf{STT} & \textbf{Nghiệp vụ / Báo cáo} & \textbf{Mô đun} & \textbf{Kỹ thuật SQL nổi bật} \\
+    \midrule
+    1 & Tra cứu công khai đa tiêu chí & M9 & \texttt{v\_title\_availability}, \texttt{pg\_trgm} (\texttt{word\_similarity}), \texttt{ESCAPE}, phân trang \\
+    2 & Kiểm tra điều kiện mượn (L1) & M5a & \texttt{SELECT ... FOR UPDATE}, \texttt{v\_reader\_debt}, truy vấn con kiểm tra quá hạn \\
+    3 & Lượt mượn theo tháng, loại, khoa (S2) & M10 & \texttt{date\_trunc} theo múi giờ VN, \texttt{JOIN} 5 bảng, \texttt{GROUP BY} \\
+    4 & Quá hạn kèm tổng nợ bạn đọc (S3) & M10 & CTE phân trang trước, \texttt{LEFT JOIN LATERAL}, chỉ mục một phần \\
+    5 & Top tài liệu mượn nhiều theo chủ đề (S4) & M10 & CTE tổng hợp kết hợp hàm cửa sổ \texttt{RANK() OVER (PARTITION BY ...)} \\
+    6 & Tài liệu ngủ đông trên 2 năm (S6) & M10 & \texttt{EXISTS} kết hợp \texttt{NOT EXISTS} và tổng hợp mảng mã kệ \\
+    7 & Tài liệu cầu vượt cung (S7) & M10 & CTE bốn nhánh tổng hợp mượn, giữ chỗ, lượt xem trên số bản \\
+    8 & Từ khoá tìm kiếm biến động theo kỳ (B1) & M10 & \texttt{GROUP BY} theo kỳ kết hợp hàm cửa sổ \texttt{LAG()} đối chiếu kỳ liền trước \\
+    9 & Phân nhóm hành vi bạn đọc (B6) & M10 & CTE kết hợp \texttt{COUNT ... FILTER} và biểu thức phân loại \texttt{CASE} \\
+    10 & Chất lượng biên mục và tiến độ tuần (Q1) & M4/M10 & Khung nhìn \texttt{v\_title\_quality} kết hợp CTE trên \texttt{catalog\_edits} \\
+    11 & Phát hiện tác giả trùng lặp (M4c) & M4c & \texttt{regexp\_replace} lược học hàm, \texttt{similarity()} và phép tự kết (self-join) \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\section{Nhóm truy vấn tra cứu và kiểm soát lưu thông}
+
+\subsection{Truy vấn 1 -- Tra cứu công khai không dấu gần đúng có lọc và phân trang}
+
+Truy vấn tra cứu công khai trong phân hệ danh mục kết hợp chuẩn hoá bỏ dấu tiếng Việt \texttt{fn\_normalize\_vi\_text}, so khớp mờ \texttt{word\_similarity} của \texttt{pg\_trgm} \cite{postgresql16pgtrgm} và khung nhìn \texttt{v\_title\_availability} để xếp hạng độ liên quan theo ký hiệu xếp giá, nhan đề và tác giả. Ký tự đại diện \texttt{\%} và \texttt{\_} trong từ khoá được thoát bằng \texttt{ESCAPE} trước khi truyền vào tham số \texttt{:q\_like}.
+
+\begin{lstlisting}[caption={Truy vấn tra cứu công khai kết hợp pg\_trgm và v\_title\_availability}]
+SELECT
+    t.id, t.doc_type, t.call_number, t.title, t.pub_year,
+    vta.total AS avail_total,
+    vta.lend_available AS avail_lend_available,
+    vta.earliest_due_at, vta.waiting_count, vta.shelves,
+    (
+        CASE WHEN lower(t.call_number) = lower(:q) THEN 3.0 ELSE 0.0 END
+        + CASE WHEN fn_normalize_vi_text(t.title)
+               LIKE '%' || fn_normalize_vi_text(:q_like) || '%' ESCAPE '\'
+               THEN 1.5 ELSE 0.0 END
+        + word_similarity(fn_normalize_vi_text(:q), fn_normalize_vi_text(t.title))
+    ) AS relevance_score
+FROM titles t
+JOIN v_title_availability vta ON vta.title_id = t.id
+WHERE (
+    fn_normalize_vi_text(t.title) LIKE '%' || fn_normalize_vi_text(:q_like) || '%' ESCAPE '\'
+    OR word_similarity(fn_normalize_vi_text(:q), fn_normalize_vi_text(t.title)) >= 0.6
+    OR lower(t.call_number) LIKE '%' || lower(:q_like) || '%' ESCAPE '\'
+    OR EXISTS (
+        SELECT 1 FROM title_contributors tc
+        JOIN authors a ON a.id = tc.author_id
+        WHERE tc.title_id = t.id
+          AND (fn_normalize_vi_text(a.full_name) LIKE '%' || fn_normalize_vi_text(:q_like) || '%' ESCAPE '\'
+               OR word_similarity(fn_normalize_vi_text(:q), a.normalized_name) >= 0.6)
+    )
+)
+  AND (:doc_type IS NULL OR t.doc_type = :doc_type)
+  AND (:available_only = FALSE OR vta.lend_available > 0)
+ORDER BY relevance_score DESC, t.pub_year DESC NULLS LAST, t.id DESC
+LIMIT :limit OFFSET :offset;
+\end{lstlisting}
+
+\subsection{Truy vấn 2 -- Kiểm tra điều kiện mượn và khoá hồ sơ bạn đọc trong luồng L1}
+
+Trước khi ghi phiếu mượn, hệ thống khoá hàng hồ sơ bạn đọc tương ứng bằng \texttt{FOR UPDATE}, đồng thời đối chiếu bốn điều kiện bắt buộc: trạng thái thẻ hoạt động chưa hết hạn, không còn bản sao quá hạn, số bản đang mượn nhỏ hơn \texttt{max\_items} và tổng nợ từ \texttt{v\_reader\_debt} không vượt quá \texttt{max\_debt}.
+
+\begin{lstlisting}[caption={Truy vấn khoá hồ sơ bạn đọc và tổng hợp điều kiện mượn L1}]
+SELECT
+    rd.id AS reader_id, rd.status AS card_status, rd.card_expiry,
+    rt.max_items, rt.loan_days, rt.max_debt,
+    COALESCE(vd.debt_total, 0) AS debt_total,
+    (
+        SELECT COUNT(*)::INTEGER
+        FROM loan_items li
+        JOIN loans l ON l.id = li.loan_id
+        WHERE l.reader_id = rd.id AND li.status = 'borrowed'
+    ) AS active_loans_count,
+    EXISTS (
+        SELECT 1
+        FROM loan_items li
+        JOIN loans l ON l.id = li.loan_id
+        WHERE l.reader_id = rd.id
+          AND li.status = 'borrowed'
+          AND li.due_at < :now_utc
+    ) AS has_overdue
+FROM readers rd
+JOIN reader_types rt ON rt.id = rd.reader_type_id
+LEFT JOIN v_reader_debt vd ON vd.reader_id = rd.id
+WHERE lower(rd.card_no) = lower(:identifier)
+   OR lower(rd.student_code) = lower(:identifier)
+FOR UPDATE OF rd;
+\end{lstlisting}
+
+\section{Nhóm truy vấn báo cáo lưu thông và tồn kho}
+
+\subsection{Truy vấn 3 -- Báo cáo S2 thống kê lượt mượn theo tháng, loại tài liệu và khoa}
+
+Báo cáo S2 thực hiện phép kết năm bảng nghiệp vụ và chuẩn hoá mốc thời gian sang múi giờ \texttt{Asia/Ho\_Chi\_Minh} trước khi gom nhóm theo tháng bằng \texttt{date\_trunc}.
+
+\begin{lstlisting}[caption={Truy vấn báo cáo S2 -- lượt mượn theo tháng, loại tài liệu và khoa}]
+SELECT
+    to_char(date_trunc('month', li.borrowed_at AT TIME ZONE 'Asia/Ho_Chi_Minh'), 'YYYY-MM') AS month,
+    t.doc_type,
+    f.name AS faculty_name,
+    COUNT(li.id)::INTEGER AS loan_count
+FROM loan_items li
+JOIN loans l ON l.id = li.loan_id
+JOIN book_copies bc ON bc.id = li.copy_id
+JOIN titles t ON t.id = bc.title_id
+JOIN readers rd ON rd.id = l.reader_id
+LEFT JOIN faculties f ON f.id = rd.faculty_id
+WHERE li.borrowed_at >= :yr_start AND li.borrowed_at < :yr_end
+GROUP BY 1, 2, 3
+ORDER BY 1 DESC, loan_count DESC, 2 ASC, 3 ASC;
+\end{lstlisting}
+
+\subsection{Truy vấn 4 -- Báo cáo S3 danh sách bản sao quá hạn kèm tổng nợ bạn đọc}
+
+Nhằm tránh tính tổng nợ cho toàn bộ tập bạn đọc trước khi phân trang, truy vấn S3 sử dụng CTE \texttt{paged} để giới hạn đúng 10 bản ghi quá hạn sớm nhất nhờ chỉ mục một phần \texttt{idx\_loan\_items\_due\_at\_borrowed}, sau đó mới chạy nhánh \texttt{LEFT JOIN LATERAL} tính tổng nợ riêng cho các bạn đọc xuất hiện trên trang hiện tại.
+
+\begin{lstlisting}[caption={Truy vấn báo cáo S3 -- quá hạn kèm tổng nợ bạn đọc dùng LATERAL}]
+WITH paged AS (
+    SELECT
+        li.id AS loan_item_id, l.reader_id, rd.card_no, u.full_name AS reader_name,
+        f.name AS faculty_name, t.title, bc.barcode, li.due_at,
+        GREATEST(1, FLOOR(EXTRACT(EPOCH FROM (:now_utc - li.due_at)) / 86400.0))::INTEGER AS days_overdue
+    FROM loan_items li
+    JOIN loans l ON l.id = li.loan_id
+    JOIN readers rd ON rd.id = l.reader_id
+    JOIN users u ON u.id = rd.user_id
+    LEFT JOIN faculties f ON f.id = rd.faculty_id
+    JOIN book_copies bc ON bc.id = li.copy_id
+    JOIN titles t ON t.id = bc.title_id
+    WHERE li.status = 'borrowed' AND li.due_at < :now_utc
+    ORDER BY li.due_at ASC, li.id ASC
+    LIMIT :limit OFFSET :offset
+)
+SELECT p.*, COALESCE(vd.debt_total, 0) AS reader_debt
+FROM paged p
+LEFT JOIN LATERAL (
+    SELECT GREATEST(
+        COALESCE(SUM(fi.amount) FILTER (WHERE fi.status <> 'waived'), 0)
+        - COALESCE((
+            SELECT SUM(fp.amount)
+            FROM fine_payments fp
+            JOIN fines fi2 ON fi2.id = fp.fine_id
+            WHERE fi2.reader_id = p.reader_id AND fp.kind = 'payment'
+        ), 0),
+        0
+    )::NUMERIC(12, 2) AS debt_total
+    FROM fines fi
+    WHERE fi.reader_id = p.reader_id
+) vd ON TRUE
+ORDER BY p.due_at ASC, p.loan_item_id ASC;
+\end{lstlisting}
+
+\subsection{Truy vấn 5 -- Báo cáo S4 xếp hạng tài liệu mượn nhiều theo từng chủ đề}
+
+Báo cáo S4 ứng dụng hàm cửa sổ \texttt{RANK() OVER (PARTITION BY category\_id ...)} trên bảng trung gian tổng hợp lượt mượn để lấy tốp N tài liệu dẫn đầu của từng chủ đề mà không cần truy vấn lặp theo từng danh mục.
+
+\begin{lstlisting}[caption={Truy vấn báo cáo S4 -- xếp hạng tài liệu theo chủ đề bằng hàm cửa sổ RANK}]
+WITH title_loans AS (
+    SELECT
+        t.category_id, c.name AS category_name, t.id AS title_id,
+        t.call_number, t.title, t.doc_type, COUNT(li.id)::INTEGER AS loan_count
+    FROM loan_items li
+    JOIN book_copies bc ON bc.id = li.copy_id
+    JOIN titles t ON t.id = bc.title_id
+    JOIN categories c ON c.id = t.category_id
+    WHERE t.category_id IS NOT NULL
+    GROUP BY t.category_id, c.name, t.id, t.call_number, t.title, t.doc_type
+),
+ranked AS (
+    SELECT *,
+        RANK() OVER (PARTITION BY category_id ORDER BY loan_count DESC, title_id ASC)::INTEGER AS rank_in_category
+    FROM title_loans
+)
+SELECT category_id, category_name, rank_in_category, title_id, call_number, title, loan_count
+FROM ranked
+WHERE rank_in_category <= :top_n
+ORDER BY category_name ASC, rank_in_category ASC, loan_count DESC, title_id ASC;
+\end{lstlisting}
+
+\subsection{Truy vấn 6 -- Báo cáo S6 phát hiện tài liệu ngủ đông trên hai năm}
+
+Báo cáo S6 xác định các đầu tài liệu vẫn còn bản sao chưa thanh lý nhưng không phát sinh bất kỳ lượt mượn nào kể từ mốc thời gian \texttt{:cutoff} bằng cặp vị từ \texttt{EXISTS} và \texttt{NOT EXISTS}, hỗ trợ thủ thư lập danh sách rà soát thanh lý kho.
+
+\begin{lstlisting}[caption={Truy vấn báo cáo S6 -- phát hiện tài liệu không có lượt mượn trong N năm}]
+SELECT
+    t.id AS title_id, t.call_number, t.title, t.doc_type, t.pub_year,
+    (SELECT COUNT(*)::INTEGER FROM book_copies bc_c
+     WHERE bc_c.title_id = t.id AND bc_c.status <> 'withdrawn') AS copy_count,
+    (SELECT MAX(li_last.borrowed_at) FROM loan_items li_last
+     JOIN book_copies bc_l ON bc_l.id = li_last.copy_id
+     WHERE bc_l.title_id = t.id) AS last_borrowed_at
+FROM titles t
+WHERE EXISTS (
+    SELECT 1 FROM book_copies bc_act
+    WHERE bc_act.title_id = t.id AND bc_act.status <> 'withdrawn'
+)
+  AND NOT EXISTS (
+    SELECT 1 FROM loan_items li
+    JOIN book_copies bc2 ON bc2.id = li.copy_id
+    WHERE bc2.title_id = t.id AND li.borrowed_at >= :cutoff
+)
+ORDER BY last_borrowed_at ASC NULLS FIRST, t.pub_year ASC NULLS LAST, t.id ASC
+LIMIT :limit OFFSET :offset;
+\end{lstlisting}
+
+\subsection{Truy vấn 7 -- Báo cáo S7 đo lường cầu vượt cung bằng CTE nhiều bước}
+
+Chỉ số cầu vượt cung trong báo cáo S7 hợp nhất bốn nguồn tín hiệu độc lập (số bản đang phục vụ, tổng lượt mượn, số lượt giữ chỗ đang mở và số lượt xem/tải tệp) qua bốn khối CTE tách biệt trước khi kết nối với bảng \texttt{titles}, tránh hiện tượng nhân bản dòng (fan-out) nếu kết nối trực tiếp nhiều bảng một--nhiều.
+
+\begin{lstlisting}[caption={Truy vấn báo cáo S7 -- chỉ số cầu vượt cung sử dụng CTE nhiều bước}]
+WITH copy_counts AS (
+    SELECT title_id, COUNT(*)::INTEGER AS copy_count
+    FROM book_copies WHERE status <> 'withdrawn' GROUP BY title_id
+),
+loan_counts AS (
+    SELECT bc.title_id, COUNT(li.id)::INTEGER AS loan_count
+    FROM loan_items li JOIN book_copies bc ON bc.id = li.copy_id GROUP BY bc.title_id
+),
+waiting_counts AS (
+    SELECT title_id, COUNT(*)::INTEGER AS waiting_count
+    FROM reservations WHERE status IN ('waiting', 'ready') GROUP BY title_id
+),
+view_counts AS (
+    SELECT title_id, COUNT(*)::INTEGER AS view_count
+    FROM title_views GROUP BY title_id
+)
+SELECT
+    t.id AS title_id, t.call_number, t.title,
+    COALESCE(lc.loan_count, 0) AS loan_count,
+    COALESCE(wc.waiting_count, 0) AS waiting_count,
+    COALESCE(vc.view_count, 0) AS view_count,
+    COALESCE(cc.copy_count, 0) AS copy_count,
+    ROUND(
+        (COALESCE(lc.loan_count, 0) + COALESCE(wc.waiting_count, 0) + COALESCE(vc.view_count, 0))::NUMERIC
+        / GREATEST(COALESCE(cc.copy_count, 0), 1), 2
+    ) AS demand_ratio
+FROM titles t
+LEFT JOIN copy_counts cc ON cc.title_id = t.id
+LEFT JOIN loan_counts lc ON lc.title_id = t.id
+LEFT JOIN waiting_counts wc ON wc.title_id = t.id
+LEFT JOIN view_counts vc ON vc.title_id = t.id
+WHERE (COALESCE(lc.loan_count, 0) + COALESCE(wc.waiting_count, 0) + COALESCE(vc.view_count, 0)) > 0
+ORDER BY demand_ratio DESC, loan_count DESC, t.id ASC
+LIMIT :limit;
+\end{lstlisting}
+
+\section{Nhóm truy vấn hành vi, chất lượng dữ liệu và gộp trùng}
+
+\subsection{Truy vấn 8 -- Báo cáo B1 biến động từ khoá tìm kiếm so với kỳ trước}
+
+Báo cáo B1 khai thác hàm cửa sổ \texttt{LAG()} trên chuỗi nhóm kỳ (tuần hoặc tháng) của bảng \texttt{search\_logs} sau khi chuẩn hoá từ khoá không dấu, cho phép phát hiện nhanh những chủ đề có nhu cầu tra cứu tăng đột biến.
+
+\begin{lstlisting}[caption={Truy vấn báo cáo B1 -- biến động từ khoá so với kỳ trước bằng LAG()}]
+WITH target_period AS (
+    SELECT date_trunc('month', :now_utc AT TIME ZONE 'Asia/Ho_Chi_Minh') AS cur_bucket
+),
+period_agg AS (
+    SELECT
+        fn_normalize_vi_text(sl.query_text) AS norm_q,
+        MIN(trim(sl.query_text)) AS sample_q,
+        date_trunc('month', sl.searched_at AT TIME ZONE 'Asia/Ho_Chi_Minh') AS bucket,
+        COUNT(*)::INTEGER AS search_count,
+        ROUND(AVG(sl.result_count)::NUMERIC, 1) AS avg_results
+    FROM search_logs sl
+    WHERE sl.searched_at >= :prev_start AND sl.searched_at < :next_start
+    GROUP BY 1, 3
+),
+with_lag AS (
+    SELECT pa.*,
+        LAG(pa.search_count) OVER (PARTITION BY pa.norm_q ORDER BY pa.bucket) AS lag_count,
+        LAG(pa.bucket) OVER (PARTITION BY pa.norm_q ORDER BY pa.bucket) AS lag_bucket
+    FROM period_agg pa
+)
+SELECT
+    wl.sample_q AS query_text, wl.search_count,
+    CASE WHEN wl.lag_bucket = (tp.cur_bucket - INTERVAL '1 month')
+         THEN COALESCE(wl.lag_count, 0) ELSE 0 END::INTEGER AS prev_count,
+    wl.avg_results
+FROM with_lag wl
+CROSS JOIN target_period tp
+WHERE wl.bucket = tp.cur_bucket
+ORDER BY wl.search_count DESC, wl.sample_q ASC
+LIMIT :limit;
+\end{lstlisting}
+
+\subsection{Truy vấn 9 -- Báo cáo B6 phân nhóm hành vi bạn đọc}
+
+Truy vấn B6 tính tổng hợp lượt mượn và số lần trễ hạn trong 12 tháng gần nhất của từng bạn đọc chưa đóng thẻ bằng mệnh đề \texttt{COUNT ... FILTER}, sau đó phân vào bốn phân khúc hành vi bằng biểu thức \texttt{CASE} theo thứ tự ưu tiên từ nhóm hay trễ hạn đến nhóm ít hoạt động.
+
+\begin{lstlisting}[caption={Truy vấn báo cáo B6 -- phân nhóm bạn đọc bằng CTE và CASE}]
+WITH reader_stats AS (
+    SELECT
+        rd.id AS reader_id, rd.status, rd.card_expiry,
+        COUNT(li.id) FILTER (WHERE li.borrowed_at >= :cutoff)::INTEGER AS loans_12m,
+        COUNT(li.id) FILTER (
+            WHERE li.borrowed_at >= :cutoff
+              AND ((li.returned_at IS NOT NULL AND li.returned_at > li.due_at)
+                   OR (li.status = 'borrowed' AND li.due_at < :now_utc))
+        )::INTEGER AS late_12m,
+        COALESCE(vd.debt_total, 0) AS debt_total
+    FROM readers rd
+    LEFT JOIN loans l ON l.reader_id = rd.id
+    LEFT JOIN loan_items li ON li.loan_id = l.id
+    LEFT JOIN v_reader_debt vd ON vd.reader_id = rd.id
+    WHERE rd.status <> 'closed'
+    GROUP BY rd.id, rd.status, rd.card_expiry, vd.debt_total
+),
+segmented AS (
+    SELECT *,
+        CASE
+            WHEN late_12m >= 2 THEN 'frequent_late'
+            WHEN loans_12m >= 3 THEN 'active'
+            WHEN loans_12m = 0 AND status = 'active'
+                 AND (card_expiry IS NULL OR card_expiry >= :today_vn) THEN 'dormant_12m'
+            ELSE 'low_activity'
+        END AS segment
+    FROM reader_stats
+)
+SELECT
+    segment, COUNT(*)::INTEGER AS reader_count,
+    ROUND(AVG(loans_12m)::NUMERIC, 1) AS avg_loans,
+    ROUND(AVG(late_12m)::NUMERIC, 1) AS avg_late_count,
+    COALESCE(SUM(debt_total), 0) AS total_debt
+FROM segmented
+GROUP BY segment;
+\end{lstlisting}
+
+\subsection{Truy vấn 10 -- Báo cáo Q1 tỷ lệ đầy đủ trường biên mục và tiến độ theo tuần}
+
+Truy vấn Q1 khai thác trực tiếp khung nhìn \texttt{v\_title\_quality} để thống kê tỷ lệ hoàn thiện từng trường theo loại tư liệu và trang tính nguồn, kết hợp khối CTE trên \texttt{catalog\_edits} (lọc bỏ các lượt đã hoàn tác \texttt{NOT is\_undone}) để đo số tài liệu được cải thiện theo từng tuần bắt đầu từ thứ Hai.
+
+\begin{lstlisting}[caption={Truy vấn báo cáo Q1 -- tỷ lệ đầy đủ từng trường từ v\_title\_quality}]
+SELECT
+    doc_type, source_sheet,
+    COUNT(*)::INTEGER AS title_count,
+    COALESCE(ROUND(AVG(completeness_score), 1), 0) AS avg_completeness_score,
+    ROUND(COUNT(*) FILTER (WHERE NOT ('authors' = ANY(missing_fields))) * 100.0 / COUNT(*), 1) AS pct_authors,
+    ROUND(COUNT(*) FILTER (WHERE NOT ('supervisor' = ANY(missing_fields))) * 100.0 / COUNT(*), 1) AS pct_supervisor,
+    ROUND(COUNT(*) FILTER (WHERE NOT ('publisher' = ANY(missing_fields))) * 100.0 / COUNT(*), 1) AS pct_publisher,
+    ROUND(COUNT(*) FILTER (WHERE NOT ('pub_year' = ANY(missing_fields))) * 100.0 / COUNT(*), 1) AS pct_pub_year,
+    ROUND(COUNT(*) FILTER (WHERE NOT ('category' = ANY(missing_fields))) * 100.0 / COUNT(*), 1) AS pct_category
+FROM v_title_quality
+GROUP BY doc_type, source_sheet
+ORDER BY title_count DESC, doc_type ASC, source_sheet ASC NULLS LAST;
+\end{lstlisting}
+
+\subsection{Truy vấn 11 -- Phát hiện cặp tác giả gần giống để gộp trùng M4c}
+
+Để giải quyết hiện tượng cùng một tác giả được ghi kèm nhiều biến thể học hàm, học vị khác nhau trong dữ liệu Excel (\texttt{PGS.TS. Vũ Thị Phụng} và \texttt{Vũ Thị Phụng}), truy vấn M4c loại bỏ tiền tố học hàm bằng biểu thức chính quy rồi thực hiện phép tự kết theo hàm \texttt{similarity()} của \texttt{pg\_trgm}, tự động đề xuất bản ghi có tần suất sử dụng cao hơn làm đích giữ lại.
+
+\begin{lstlisting}[caption={Truy vấn gợi ý gộp trùng tác giả M4c bằng regexp\_replace và pg\_trgm}]
+WITH normalized AS (
+    SELECT
+        a.id, a.full_name AS name,
+        trim(regexp_replace(
+            a.normalized_name,
+            '^((pgs|gs|tskh|ts|ths|gvc|gvcc|ks|cn|bsck|bs|ngnd|ngut)[\.\-\,\;\s]+)+',
+            '', 'g'
+        )) AS clean_name,
+        COUNT(DISTINCT tc.title_id)::INTEGER AS usage_count
+    FROM authors a
+    LEFT JOIN title_contributors tc ON tc.author_id = a.id
+    GROUP BY a.id
+)
+SELECT
+    CASE WHEN a.usage_count < b.usage_count OR (a.usage_count = b.usage_count AND a.id > b.id)
+         THEN a.id ELSE b.id END AS source_id,
+    CASE WHEN a.usage_count < b.usage_count OR (a.usage_count = b.usage_count AND a.id > b.id)
+         THEN b.id ELSE a.id END AS target_id,
+    ROUND(similarity(a.clean_name, b.clean_name)::NUMERIC, 3) AS score
+FROM normalized a
+JOIN normalized b
+  ON a.id < b.id
+ AND length(a.clean_name) >= 3
+ AND length(b.clean_name) >= 3
+ AND (a.clean_name = b.clean_name OR a.clean_name % b.clean_name)
+ORDER BY score DESC, source_id ASC
+LIMIT :limit;
+\end{lstlisting}

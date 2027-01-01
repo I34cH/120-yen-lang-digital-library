@@ -1,0 +1,100 @@
+\chapter{Tổng quan bài toán và phân tích yêu cầu nghiệp vụ}
+
+\section{Bối cảnh và bài toán đặt ra}
+
+Hoạt động quản lý tư liệu tại nhiều phòng tư liệu khoa trong trường đại học hiện vẫn dựa trên tệp bảng tính rời rạc, sổ ghi chép mượn trả thủ công và thư mục lưu trữ tệp số phân tán. Cách tổ chức này kéo theo bốn khó khăn lớn trong vận hành. Thứ nhất, dữ liệu danh mục tích luỹ qua nhiều năm không thống nhất về ký hiệu xếp giá, định dạng năm xuất bản, tên tác giả và tên giảng viên hướng dẫn, khiến việc tra cứu theo chủ đề hay tác giả thiếu chính xác. Thứ hai, tình trạng bản sao trên kệ, lịch sử mượn trả và nghĩa vụ nợ phạt không được cập nhật tức thời, dễ phát sinh sai lệch khi nhiều cán bộ cùng xử lý tại quầy. Thứ ba, tệp số hoá (toàn văn PDF, mục lục, ảnh bìa) thiếu cơ chế phân mức truy cập giữa khách vãng lai và bạn đọc đã xác thực. Thứ tư, thư viện thiếu dữ liệu tổng hợp về nhu cầu tìm kiếm, tỷ lệ cầu vượt cung và mức độ đầy đủ biên mục để lập kế hoạch bổ sung học liệu.
+
+Đồ án giải quyết trọn vẹn bốn vấn đề nêu trên bằng việc xây dựng hệ thống quản lý thư viện số tập trung trên nền tảng cơ sở dữ liệu quan hệ PostgreSQL 16, dịch vụ REST API viết bằng FastAPI và giao diện web React 18. Hệ thống quản lý đồng thời cả bản sao vật lý lẫn tệp số hoá, đồng thời tích hợp quy trình nhập liệu và làm sạch danh mục trực tiếp từ dữ liệu bảng tính hiện có của khoa.
+
+\section{Đặc trưng bộ dữ liệu nguồn}
+
+Dữ liệu danh mục nền của hệ thống xuất phát từ tệp bảng tính tám trang (\texttt{DANH MỤC TƯ LIỆU KHOA.xlsx}) gồm tổng cộng 3.472 dòng thuộc sáu nhóm học liệu: luận án tiến sĩ, luận văn thạc sĩ, khoá luận tốt nghiệp, báo cáo khoa học, kỷ yếu hội thảo và sách giáo trình. Phân bố số lượng bản ghi và tình trạng thiếu trường trên tám trang tính được thống kê ở Bảng~\ref{tab:excel-sheets}.
+
+\begin{table}[H]
+  \centering
+  \caption{Phân bố bản ghi và tình trạng thiếu trường trong bộ danh mục 8 trang tính Excel}
+  \label{tab:excel-sheets}
+  \small
+  \begin{tabularx}{\textwidth}{L{3.1cm} L{2.8cm} R{1.6cm} Y}
+    \toprule
+    \textbf{Trang tính} & \textbf{Loại tư liệu} & \textbf{Số dòng} & \textbf{Trường thiếu phổ biến nhất} \\
+    \midrule
+    \texttt{LA} & Luận án tiến sĩ & 20 & Hầu hết đầy đủ thông tin cốt lõi \\
+    \texttt{LV} & Luận văn thạc sĩ & 393 & Vấn đề (165), Cơ quan khảo sát (272), Hệ (60), Năm (47) \\
+    \texttt{KL} & Khoá luận tốt nghiệp & 778 & Vấn đề (471), Cơ quan khảo sát (179), Khoá (72) \\
+    \texttt{KH} & Báo cáo khoa học & 1.037 & Cơ quan (672), Vấn đề (613), Loại hình (588), GVHD (116) \\
+    \texttt{KY} & Kỷ yếu hội thảo & 146 & Vấn đề trống toàn bộ (146) \\
+    \texttt{S-TV} & Sách, giáo trình & 773 & Tác giả (102), Nhà xuất bản (97), Năm xuất bản (48) \\
+    \texttt{HN} & Sách Hà Nội & 69 & Năm xuất bản (69), Tác giả (56) \\
+    \texttt{PGS. V.Đ. Quyền} & Sách tặng & 256 & Tác giả (163), Năm xuất bản (19) \\
+    \midrule
+    \textbf{Tổng cộng} & \textbf{6 loại tư liệu} & \textbf{3.472} & \textbf{Khi nạp chuẩn hoá: 3.400 hợp lệ, 72 dòng rỗng bị từ chối} \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+Khi kiểm tra chi tiết từng ô dữ liệu trong tám trang tính, nhóm ghi nhận tám dạng lỗi điển hình đòi hỏi cơ chế tiền xử lý tự động kết hợp hàng đợi hậu kiểm của thủ thư. Các kiểu lỗi và phương án xử lý tương ứng được tóm tắt tại Bảng~\ref{tab:data-defects}. Đối với dữ liệu bạn đọc, giao dịch mượn trả và hành vi tra cứu, hệ thống sử dụng dữ liệu sinh tự động theo kịch bản phân phối thống kê nhằm bảo vệ quyền riêng tư và không đưa dữ liệu cá nhân của người học vào kho mã nguồn.
+
+\begin{table}[H]
+  \centering
+  \caption{Các dạng khiếm khuyết trong dữ liệu danh mục nguồn và cách chuẩn hoá}
+  \label{tab:data-defects}
+  \small
+  \begin{tabularx}{\textwidth}{L{3.2cm} L{3.6cm} Y}
+    \toprule
+    \textbf{Dạng lỗi} & \textbf{Ví dụ quan sát} & \textbf{Phương án xử lý trong hệ thống} \\
+    \midrule
+    Ký tự giả thay ô trống & \texttt{.}, \texttt{\#}, \texttt{-} & Chuyển thành \texttt{NULL} khi nhập vào CSDL \\
+    Dấu câu thừa đầu tên & \texttt{.Văn bản quản lý...} & Cắt bỏ ký tự thừa và gắn cờ cần kiểm tra \\
+    Năm không chuẩn & \texttt{1985-2005}, \texttt{.} & Lưu năm hợp lệ vào \texttt{pub\_year}, giữ nguyên chuỗi gốc ở \texttt{pub\_year\_raw} \\
+    Nhiều người trong một ô & Nhiều dòng hoặc dấu \texttt{;} & Tách thành nhiều bản ghi trong \texttt{title\_contributors} \\
+    Tên không đồng nhất & Có hoặc bỏ học hàm \texttt{PGS.TS} & Lược học hàm khi chuẩn hoá tên và gợi ý gộp trùng qua \texttt{pg\_trgm} \\
+    Lỗi chính tả, cắt chữ & Tên dưới 3 ký tự & Đưa vào hàng đợi chuẩn hoá \texttt{v\_title\_quality} để thủ thư sửa \\
+    Tư liệu thất lạc & Ghi chú \texttt{Ko có TL} & Nhập siêu dữ liệu tài liệu nhưng không sinh bản sao vật lý \\
+    Tên cột không đồng nhất & \texttt{Tên}/\texttt{Tên riêng}, \texttt{Ký hiệu} & Ánh xạ cột bằng bảng từ đồng nghĩa theo từng trang tính \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\section{Nhóm người dùng và nguyên tắc thiết kế cốt lõi}
+
+Hệ thống phục vụ bốn vai trò với ranh giới quyền hạn tách bạch và được kiểm soát chặt ở tầng Backend. \textbf{Khách} không cần đăng nhập, có thể tra cứu danh mục, xem tình trạng sẵn có, tải tệp số mức công khai (\texttt{public}), hỏi trợ lý thư viện và gửi yêu cầu đăng ký tài khoản. \textbf{Bạn đọc} là sinh viên, giảng viên hoặc cán bộ sở hữu thẻ thư viện, được xem hồ sơ mượn trả cá nhân, tự gia hạn sách, đặt giữ chỗ, quản lý danh sách đọc, gửi đề xuất mua sách và tải tệp mức thành viên (\texttt{member}). \textbf{Thủ thư} vận hành quầy lưu thông hằng ngày, quản lý bạn đọc, biên mục, nhập Excel, làm sạch dữ liệu, thu phạt và khai thác báo cáo thống kê. \textbf{Quản trị viên (Admin)} quản lý tài khoản nhân viên, cấu hình chính sách theo loại bạn đọc, miễn phạt, gộp trùng danh mục và theo dõi nhật ký thay đổi toàn hệ thống.
+
+Bốn nguyên tắc thiết kế bất biến chi phối toàn bộ lược đồ dữ liệu và mã nguồn ứng dụng:
+\begin{enumerate}[leftmargin=1.5em]
+  \item \textbf{Không lưu cột tính được:} Số bản còn trên kệ, trạng thái quá hạn, trạng thái thẻ hết hạn và tổng dư nợ của bạn đọc đều được tính trực tiếp từ dữ liệu giao dịch gốc thông qua các khung nhìn (View), loại trừ nguy cơ sai lệch đồng bộ.
+  \item \textbf{Không xoá cứng dữ liệu đã phát sinh giao dịch:} Bạn đọc, đầu tài liệu và bản sao đã gắn với lịch sử mượn trả chỉ chuyển sang trạng thái đóng thẻ (\texttt{closed}), thanh lý (\texttt{withdrawn}) hoặc xoá mềm (\texttt{deleted\_at}), bảo toàn tính truy vết kiểm toán.
+  \item \textbf{Lưu vết đầy đủ thay đổi trạng thái:} Mọi biến động trên thẻ bạn đọc, trạng thái bản sao và biên mục đều ghi nhận người thao tác, thời điểm, giá trị cũ và mới cùng lý do nghiệp vụ.
+  \item \textbf{Kiểm tra quyền và hợp lệ tại máy chủ:} Mọi yêu cầu ghi hoặc truy cập tài nguyên hạn chế đều đi qua tầng xác thực JWT và kiểm tra vai trò trên FastAPI; giao diện chỉ đóng vai trò phản ánh trạng thái hiển thị.
+\end{enumerate}
+
+\section{Ba luồng nghiệp vụ trọng tâm và mười hai phân hệ chức năng}
+
+Hệ thống tổ chức xoay quanh ba luồng nghiệp vụ trọng tâm có ghi dữ liệu đa bảng. Luồng \textbf{L1 (Mượn tài liệu)} kiểm tra đồng thời tình trạng thẻ, hạn mức, sách quá hạn, trần nợ và trạng thái bản sao, sau đó lập phiếu mượn trong một giao dịch duy nhất và ngăn hai thủ thư cùng cho mượn bản sao cuối cùng. Luồng \textbf{L2 (Trả tài liệu và xử lý vi phạm)} tiếp nhận trả sách, tính phạt trễ hoặc hỏng/mất, tự động phân bổ bản sao cho người đứng đầu hàng chờ giữ chỗ bằng khoá bỏ qua dòng đang khoá (\texttt{SKIP LOCKED}), tạo thông báo và thu phí nhiều lần. Luồng \textbf{L3 (Biên mục và chuẩn hoá dữ liệu)} nhập danh mục từ bảng tính tám trang, chấm điểm độ đầy đủ trường dữ liệu, hỗ trợ sửa hàng loạt có hoàn tác theo lô và gộp trùng danh mục trong một giao dịch.
+
+Chi tiết phạm vi của 12 phân hệ chức năng từ M1 đến M12 cùng mối liên hệ với các luồng nghiệp vụ chính được tổng hợp tại Bảng~\ref{tab:modules-overview}.
+
+\begin{table}[H]
+  \centering
+  \caption{Tổng hợp 12 phân hệ chức năng của hệ thống Thư viện Số}
+  \label{tab:modules-overview}
+  \small
+  \begin{tabularx}{\textwidth}{C{1.1cm} L{3.6cm} L{2.4cm} Y}
+    \toprule
+    \textbf{Mã} & \textbf{Phân hệ} & \textbf{Vai trò chính} & \textbf{Chức năng trọng tâm} \\
+    \midrule
+    M1 & Tài khoản và đăng nhập & Tất cả & Đăng ký chờ duyệt, JWT HS256, băm bcrypt, khoá tạm 15 phút sau 5 lần sai, đổi và đặt lại mật khẩu \\
+    M2 & Bạn đọc và thẻ thư viện & Thủ thư, Admin & Duyệt đăng ký, tạo tại quầy, gia hạn, khoá/mở tự động hết hạn, cấp lại thẻ, xác nhận ra trường \\
+    M3 & Biên mục tài liệu và tệp số & Thủ thư, Admin & Quản lý đầu tài liệu, sinh lô bản sao, kiểm tra magic bytes tệp số ($\le 20\text{ MB}$), CRUD danh mục \\
+    M4 & Nhập Excel và chuẩn hoá & Thủ thư, Admin & Nhập 8 trang tính Excel/CSV, hàng đợi \texttt{v\_title\_quality}, sửa hàng loạt có hoàn tác, gộp trùng M4c \\
+    M5 & Lưu thông mượn, trả, gia hạn & Thủ thư, Bạn đọc & Mượn về L1, đọc tại chỗ, trả sách L2, báo mất/đền sách, gia hạn M5e, chống mượn trùng 409 \\
+    M6 & Đặt giữ chỗ & Bạn đọc, Thủ thư & Đặt chờ khi hết bản mượn về, phân bổ hàng chờ \texttt{FOR UPDATE SKIP LOCKED}, hết hạn giữ chỗ \\
+    M7 & Phạt và thu phí & Thủ thư, Admin & Tính phạt trễ/hỏng/mất/làm thẻ, thu nhiều lần, miễn phạt (Admin), hoàn tiền khi tìm thấy sách \\
+    M8 & Thông báo trong ứng dụng & Bạn đọc & Nhắc sắp hạn, quá hạn, sách giữ chỗ sẵn sàng, phiếu phạt mới; chống trùng theo ngày \\
+    M9 & Tra cứu và cổng bạn đọc & Khách, Bạn đọc & Tra cứu không dấu \texttt{pg\_trgm}, bộ lọc đa tiêu chí, cổng \texttt{/tai-khoan} cô lập theo \texttt{reader\_id} \\
+    M10 & Thống kê và đề xuất mua & Thủ thư, Bạn đọc & 14 báo cáo S1--S7, B1--B6, Q1; gửi và gộp trùng đề xuất bổ sung học liệu \\
+    M11 & Cấu hình quản trị & Admin & Chính sách hạn mức theo \texttt{reader\_types}, quản lý nhân viên (chặn khoá Admin cuối), nhật ký gộp \\
+    M12 & Trợ lý hỏi đáp thư viện & Khách, Bạn đọc & Hỏi đáp song ngữ VI/EN bám dữ liệu công khai, trích dẫn bản ghi CSDL, từ chối PII, giới hạn 429 \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
