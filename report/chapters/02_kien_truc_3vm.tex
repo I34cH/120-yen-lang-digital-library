@@ -66,9 +66,9 @@ Chính sách mở cổng giữa ba máy ảo tuân theo nguyên tắc đặc quy
     \toprule
     \textbf{Máy ảo} & \textbf{Cổng lắng nghe} & \textbf{Nguồn được phép} & \textbf{Kiểm soát bổ sung} \\
     \midrule
-    VM 1 (Frontend) & \texttt{80}, \texttt{443} & Công khai / mạng trình diễn & Chuyển hướng HTTP sang HTTPS, HSTS, phục vụ \texttt{/.well-known/acme-challenge/} cho Certbot \\
-    VM 2 (Backend) & \texttt{8000} & Chỉ \texttt{<VM1\_IP>/32} & Cấu hình \texttt{TRUSTED\_PROXY\_IPS} khớp IP của VM 1 để xác định IP khách chống giả mạo \texttt{X-Forwarded-For} \\
-    VM 3 (DB, MinIO) & \texttt{5432}, \texttt{9000} & Chỉ \texttt{<VM2\_IP>/32} & Cổng \texttt{9001} chỉ gắn \texttt{127.0.0.1}; mật khẩu và khoá S3 lưu trong \texttt{.env} cục bộ không đưa lên Git \\
+    VM 1 (Frontend) & \texttt{80}, \texttt{443}; SSH \texttt{22} & Web công khai; SSH chỉ quản trị và CI/CD & Chuyển hướng HTTP sang HTTPS, HSTS, phục vụ \texttt{/.well-known/acme-challenge/} cho Certbot; cấu hình HTTPS tách sang \texttt{compose.override.yaml} ngoài Git \\
+    VM 2 (Backend) & \texttt{8000}; SSH \texttt{22} & API chỉ \texttt{<VM1\_IP>/32}; SSH chỉ quản trị và CI/CD & Cấu hình \texttt{TRUSTED\_PROXY\_IPS} khớp IP của VM 1 để xác định IP khách chống giả mạo \texttt{X-Forwarded-For} \\
+    VM 3 (DB, MinIO) & \texttt{5432}, \texttt{9000}; SSH \texttt{22} & DB/S3 chỉ \texttt{<VM2\_IP>/32}; SSH chỉ quản trị & Cổng \texttt{9001} chỉ gắn \texttt{127.0.0.1}; mật khẩu và khoá S3 lưu trong \texttt{.env} cục bộ không đưa lên Git \\
     \bottomrule
   \end{tabularx}
 \end{table}

@@ -16,7 +16,7 @@ report/
 │   ├── 05_benchmark_hieu_nang.tex          # Quy mô 425.521 dòng, bảng và biểu đồ TikZ EXPLAIN (ANALYZE, BUFFERS)
 │   ├── 06_transaction_concurrency.tex      # Giao dịch đa bảng, thứ tự khoá toàn cục, SKIP LOCKED, 6 ca tranh chấp 409
 │   ├── 07_migration_backup_restore.tex     # Chuỗi migration 001–005, sao lưu DB + MinIO quyền 0600, khôi phục 3 pha PG 16
-│   ├── 08_kiem_chung_chatbot_m12.tex       # Kiến trúc 4 lớp an toàn và kết quả 19 ca kiểm chứng M12 trên 3.400 tài liệu
+│   ├── 08_kiem_chung_chatbot_m12.tex       # Kiến trúc 4 lớp an toàn và kết quả 20 ca kiểm chứng M12 trên 3.400 tài liệu
 │   └── 09_kiem_thu_han_che_ket_luan.tex    # Kết quả kiểm thử (106 BE / 76 FE / CI), phân công nhóm, hạn chế, kết luận
 ├── slides/
 │   └── main.tex                            # Bộ 15 slide Beamer 16:9 đồng bộ kịch bản bảo vệ 15 phút
@@ -40,4 +40,4 @@ Cả `report/main.tex` và `report/slides/main.tex` đều dùng `iftex` nên t�
 ## 3. Lưu ý theo quy định học phần
 - Nộp kèm đủ mã nguồn `.tex`, `.bib` và file PDF biên dịch cuối cùng để giảng viên có thể biên dịch lại trực tiếp.
 - Không chèn nguyên báo cáo dưới dạng ảnh; toàn bộ sơ đồ kiến trúc, phân hệ CSDL, vòng đời trạng thái và biểu đồ benchmark trong báo cáo đều vẽ bằng mã vector TikZ.
-- Các minh chứng dài (trọn bộ kế hoạch `EXPLAIN` văn bản và chi tiết 19 ca Chatbot M12) lưu trong `docs/database-benchmark.md` và `docs/chatbot-verification.md`.
+- Các minh chứng dài (trọn bộ kế hoạch `EXPLAIN` văn bản và chi tiết 20 ca Chatbot M12) lưu trong `docs/database-benchmark.md` và `docs/chatbot-verification.md`.
