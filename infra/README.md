@@ -30,9 +30,9 @@ Theo yêu cầu Project cuối kỳ (Mục V & III.6), hệ thống hoàn chỉn
 
 | Máy ảo | Cổng mở | Ai được phép truy cập |
 | --- | --- | --- |
-| **VM 1 — Frontend** | `80`, `443` | Người dùng (công khai / mạng demo) |
-| **VM 2 — Backend** | `8000` | Chỉ **VM 1** (reverse proxy `/api/*`) |
-| **VM 3 — DB + Storage** | `5432` (PostgreSQL), `9000` (MinIO API) | Chỉ **VM 2** (tuyệt đối **không mở công khai** cổng CSDL và giao diện quản trị MinIO `9001`) |
+| **VM 1 — Frontend** | `80`, `443`; SSH (`22` hoặc `DEPLOY_SSH_PORT`) | `80`/`443`: người dùng (công khai / mạng demo); SSH: máy quản trị & GitHub Actions CI/CD |
+| **VM 2 — Backend** | `8000`; SSH (`22` hoặc `DEPLOY_SSH_PORT`) | `8000`: chỉ **VM 1** (reverse proxy `/api/*`); SSH: máy quản trị & GitHub Actions CI/CD |
+| **VM 3 — DB + Storage** | `5432` (PostgreSQL), `9000` (MinIO API); SSH (`22`) | `5432`/`9000`: chỉ **VM 2** (tuyệt đối **không mở công khai** cổng CSDL và giao diện quản trị MinIO `9001`); SSH: chỉ máy quản trị |
 
 - **VM 1 (Frontend) tuyệt đối không kết nối trực tiếp tới PostgreSQL trên VM 3.**
 - Cổng quản trị MinIO `9001` đã bind cố định `127.0.0.1:9001:9001` trong `infra/vm3-db-storage/compose.yaml`.
@@ -178,7 +178,11 @@ curl -fsS http://127.0.0.1/healthz
    sudo certbot certonly --webroot -w /var/www/certbot -d <DOMAIN>
    ```
 3. Copy `nginx.https.conf.example` → `nginx.conf`, thay `<DOMAIN>` và `<VM2_IP>`.
-4. Bỏ comment cổng `443:443` và dòng volume `/etc/letsencrypt:/etc/letsencrypt:ro` trong `infra/vm1-frontend/compose.yaml`, sau đó chạy `docker compose up -d --build`.
+4. Copy tệp override HTTPS (nằm trong `.gitignore` nên không bị `git reset --hard` trong `deploy.yml` xoá mất khi deploy tự động), sau đó dựng lại container:
+   ```bash
+   cp compose.https.override.yaml.example compose.override.yaml
+   docker compose up -d --build
+   ```
 
 ---
 
@@ -223,9 +227,15 @@ docker volume rm -f "${MC_CLEAN_VOL}" >/dev/null
 
 ## 4. Thiết lập CI/CD Auto-Deploy (`.github/workflows/deploy.yml`, điểm cộng `+0,25đ`)
 
-Workflow [deploy.yml](../.github/workflows/deploy.yml) tự động chạy sau khi `CI` xanh trên nhánh `main` (hoặc bấm chạy tay qua `workflow_dispatch` với tuỳ chọn `ref` và `target`). Quy trình deploy theo thứ tự **VM 2 (Backend) → kiểm tra `/health` → VM 1 (Frontend) → kiểm tra `/healthz` → smoke test công khai `SITE_URL`**, và **tuyệt đối không chạm hay xoá dữ liệu trên VM 3**.
+Workflow [deploy.yml](../.github/workflows/deploy.yml) chỉ tự động chạy khi `CI` xanh cho sự kiện **`push` lên `main`** của chính repository (bỏ qua Pull Request/fork và tự bỏ qua commit cũ nếu `main` đã có commit mới hơn), hoặc bấm chạy tay qua `workflow_dispatch` với tuỳ chọn `ref` và `target`. Quy trình deploy theo thứ tự **VM 2 (Backend) → kiểm tra `/health` + kết nối DB `/api/v1/documents?page=1&page_size=1` → VM 1 (Frontend) → kiểm tra `/healthz` → smoke test công khai `SITE_URL`**, và **tuyệt đối không chạm hay xoá dữ liệu trên VM 3**.
 
-1. Tạo cặp SSH key riêng cho deploy (`ssh-keygen -t ed25519 -C "github-actions-deploy" -f deploy_key -N ""`), thêm `deploy_key.pub` vào `~/.ssh/authorized_keys` trên **VM 1** và **VM 2** (không thêm vào VM 3).
+> **Lưu ý quan trọng khi có migration mới:** Vì CI/CD chủ đích không tự động thao tác trên VM 3, trước khi hợp nhất một PR chứa migration SQL mới (vd: `006_*.sql`) lên `main`, quản trị viên cần áp dụng migration thủ công trên VM 3 trước (`psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f database/migrations/<migration>.sql`) rồi mới chạy deploy.
+
+1. Tạo cặp SSH key riêng cho deploy **bên ngoài thư mục repo** để tránh commit nhầm khóa bí mật:
+   ```bash
+   ssh-keygen -t ed25519 -C "github-actions-deploy" -f ~/.ssh/digital_library_deploy_key -N ""
+   ```
+   Thêm `~/.ssh/digital_library_deploy_key.pub` vào `~/.ssh/authorized_keys` trên **VM 1** và **VM 2** (không thêm vào VM 3). Mở cổng SSH (`22` hoặc `DEPLOY_SSH_PORT`) trong Security Group của VM 1 & VM 2 cho runner triển khai. *(Ngoài ra `.gitignore` cũng đã chặn sẵn `deploy_key*` / `*_deploy_key*` làm lớp phòng vệ phụ.)*
 2. Khai báo **GitHub Actions Secrets** (*Settings → Secrets and variables → Actions*):
 
 | Secret / Variable | Bắt buộc | Mô tả |
@@ -233,7 +243,7 @@ Workflow [deploy.yml](../.github/workflows/deploy.yml) tự động chạy sau k
 | `VM1_HOST` | Có | Public IP hoặc hostname SSH của VM 1 |
 | `VM2_HOST` | Có | IP hoặc hostname SSH của VM 2 |
 | `DEPLOY_USER` | Có | Tài khoản Linux chạy Docker trên VM 1 & VM 2 (vd: `ubuntu`) |
-| `DEPLOY_SSH_KEY` | Có | Nội dung private key `deploy_key` |
+| `DEPLOY_SSH_KEY` | Có | Nội dung private key `~/.ssh/digital_library_deploy_key` |
 | `SITE_URL` | Khuyên dùng | URL công khai để chạy smoke test sau deploy (vd: `https://<DOMAIN>`) |
 | `VM1_KNOWN_HOSTS`, `VM2_KNOWN_HOSTS` | Khuyên dùng | Output `ssh-keyscan -H <HOST>` để bật `StrictHostKeyChecking=yes` |
 | `DEPLOY_SSH_PORT`, `DEPLOY_REPO_DIR` | Tuỳ chọn | Mặc định cổng `22` và thư mục `~/120-yen-lang-digital-library` |

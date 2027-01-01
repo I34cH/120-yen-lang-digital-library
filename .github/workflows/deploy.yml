@@ -34,20 +34,28 @@ jobs:
     runs-on: ubuntu-latest
     if: >-
       github.event_name == 'workflow_dispatch' ||
-      (github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success')
+      (
+        github.event_name == 'workflow_run' &&
+        github.event.workflow_run.event == 'push' &&
+        github.event.workflow_run.head_branch == 'main' &&
+        github.event.workflow_run.head_repository.full_name == github.repository &&
+        github.event.workflow_run.conclusion == 'success'
+      )
     outputs:
       ready: ${{ steps.check.outputs.ready }}
       deploy_ref: ${{ steps.check.outputs.deploy_ref }}
       deploy_backend: ${{ steps.check.outputs.deploy_backend }}
       deploy_frontend: ${{ steps.check.outputs.deploy_frontend }}
     steps:
-      - name: Validate secrets and deploy target
+      - name: Validate secrets, commit freshness, and deploy target
         id: check
         env:
           EVENT_NAME: ${{ github.event_name }}
           INPUT_REF: ${{ github.event.inputs.ref }}
           INPUT_TARGET: ${{ github.event.inputs.target }}
           WORKFLOW_RUN_SHA: ${{ github.event.workflow_run.head_sha }}
+          GITHUB_REPO: ${{ github.repository }}
+          GH_TOKEN: ${{ github.token }}
           HAS_VM1_HOST: ${{ secrets.VM1_HOST != '' }}
           HAS_VM2_HOST: ${{ secrets.VM2_HOST != '' }}
           HAS_DEPLOY_USER: ${{ secrets.DEPLOY_USER != '' }}
@@ -67,6 +75,13 @@ jobs:
             DEPLOY_REF="${INPUT_REF:-main}"
           else
             DEPLOY_REF="${WORKFLOW_RUN_SHA:-main}"
+            # Prevent an older CI run finishing late from deploying over a newer commit on main.
+            LATEST_MAIN_SHA="$(git ls-remote "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPO}.git" refs/heads/main | awk '{print $1}')"
+            if [ -n "${LATEST_MAIN_SHA}" ] && [ "${DEPLOY_REF}" != "${LATEST_MAIN_SHA}" ]; then
+              echo "::notice::Skipping stale deploy for ${DEPLOY_REF}: main is already at ${LATEST_MAIN_SHA}."
+              echo "ready=false" >> "${GITHUB_OUTPUT}"
+              exit 0
+            fi
           fi
 
           if [[ ! "${DEPLOY_REF}" =~ ^[A-Za-z0-9][A-Za-z0-9._/-]*$ ]] || [[ "${DEPLOY_REF}" == *".."* ]]; then
@@ -138,7 +153,7 @@ jobs:
           REPO_DIR="${1/#\~/$HOME}"
           TARGET_REF="$2"
           cd "${REPO_DIR}"
-          git fetch --prune --tags origin
+          git fetch --prune --tags --force origin
           if git show-ref --verify --quiet "refs/remotes/origin/${TARGET_REF}"; then
             git checkout --force "${TARGET_REF}"
             git reset --hard "origin/${TARGET_REF}"
@@ -148,14 +163,15 @@ jobs:
           cd infra/vm2-backend
           docker compose up -d --build
           for i in $(seq 1 30); do
-            if curl -fsS http://127.0.0.1:8000/health >/dev/null 2>&1; then
-              echo "VM 2 Backend healthy at commit $(git rev-parse --short HEAD)"
+            if curl -fsS http://127.0.0.1:8000/health >/dev/null 2>&1 \
+              && curl -fsS "http://127.0.0.1:8000/api/v1/documents?page=1&page_size=1" >/dev/null 2>&1; then
+              echo "VM 2 Backend & PostgreSQL connectivity healthy at commit $(git rev-parse --short HEAD)"
               exit 0
             fi
             sleep 2
           done
           docker compose logs --tail 50 backend
-          echo "ERROR: VM 2 Backend failed healthcheck." >&2
+          echo "ERROR: VM 2 Backend failed health or DB connectivity check." >&2
           exit 1
           REMOTE_EOF
       - name: Clean up SSH key
@@ -204,7 +220,7 @@ jobs:
           REPO_DIR="${1/#\~/$HOME}"
           TARGET_REF="$2"
           cd "${REPO_DIR}"
-          git fetch --prune --tags origin
+          git fetch --prune --tags --force origin
           if git show-ref --verify --quiet "refs/remotes/origin/${TARGET_REF}"; then
             git checkout --force "${TARGET_REF}"
             git reset --hard "origin/${TARGET_REF}"

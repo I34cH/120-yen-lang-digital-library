@@ -8,7 +8,7 @@ set -euo pipefail
 # cổng nội bộ trên VM 2 (8000) & VM 3 (5432, 9000, 9001).
 #
 # Cách dùng:
-#   bash infra/verify-3vm.sh --site-url https://<DOMAIN> [--vm2-ip <IP>] [--vm3-ip <IP>] [--min-titles 3400]
+#   bash infra/verify-3vm.sh --site-url https://<DOMAIN> [--vm2-ip <IP>] [--vm3-ip <IP>] [--min-titles 3400] [--ssh-port 22]
 
 SITE_URL=""
 VM2_IP=""
@@ -16,6 +16,8 @@ VM3_IP=""
 MIN_TITLES="3400"
 EXPECT_HTTPS="auto"
 SKIP_FILE_CHECK="false"
+SSH_PORT="22"
+ALLOW_UNPINGABLE_HOST="false"
 
 while [ "$#" -gt 0 ]; do
   case "$1" in
@@ -34,6 +36,14 @@ while [ "$#" -gt 0 ]; do
     --min-titles)
       MIN_TITLES="${2:-3400}"
       shift 2
+      ;;
+    --ssh-port)
+      SSH_PORT="${2:-22}"
+      shift 2
+      ;;
+    --allow-unpingable-host)
+      ALLOW_UNPINGABLE_HOST="true"
+      shift
       ;;
     --expect-https)
       EXPECT_HTTPS="true"
@@ -70,6 +80,11 @@ if [[ ! "${MIN_TITLES}" =~ ^[0-9]+$ ]]; then
   exit 2
 fi
 
+if [[ ! "${SSH_PORT}" =~ ^[0-9]+$ ]] || [ "${SSH_PORT}" -lt 1 ] || [ "${SSH_PORT}" -gt 65535 ]; then
+  echo "Loi: --ssh-port phai nam trong khoang 1..65535." >&2
+  exit 2
+fi
+
 if [ "${EXPECT_HTTPS}" = "auto" ]; then
   if [[ "${SITE_URL}" == https://* ]]; then
     EXPECT_HTTPS="true"
@@ -91,9 +106,12 @@ if [ -z "${PYTHON_BIN}" ]; then
   exit 2
 fi
 
-exec "${PYTHON_BIN}" - "${SITE_URL}" "${VM2_IP}" "${VM3_IP}" "${MIN_TITLES}" "${EXPECT_HTTPS}" "${SKIP_FILE_CHECK}" <<'PY_EOF'
+exec "${PYTHON_BIN}" - "${SITE_URL}" "${VM2_IP}" "${VM3_IP}" "${MIN_TITLES}" "${EXPECT_HTTPS}" "${SKIP_FILE_CHECK}" "${SSH_PORT}" "${ALLOW_UNPINGABLE_HOST}" <<'PY_EOF'
+import errno
 import json
+import os
 import socket
+import subprocess
 import sys
 import urllib.error
 import urllib.parse
@@ -105,6 +123,8 @@ vm3_ip = sys.argv[3].strip()
 min_titles = int(sys.argv[4])
 expect_https = sys.argv[5] == "true"
 skip_file_check = sys.argv[6] == "true"
+ssh_port = int(sys.argv[7])
+allow_unpingable_host = sys.argv[8] == "true"
 
 passed = 0
 failed = 0
@@ -353,12 +373,93 @@ else:
 
 
 # 8. Network isolation / firewall checks
+_host_liveness_cache: dict[str, tuple[bool, str]] = {}
+
+
+def _probe_host_reachable(host: str) -> tuple[bool, str]:
+    """Verify host resolves and responds via SSH TCP handshake/refusal or ICMP ping before trusting DROP timeouts."""
+    if host in _host_liveness_cache:
+        return _host_liveness_cache[host]
+
+    try:
+        socket.getaddrinfo(host, None, type=socket.SOCK_STREAM)
+    except socket.gaierror as exc:
+        res = (False, f"khong phan giai duoc ten mien/IP '{host}': {exc}")
+        _host_liveness_cache[host] = res
+        return res
+
+    # 1) Try TCP probe on SSH port (open OR ECONNREFUSED both prove kernel at host is reachable).
+    try:
+        with socket.create_connection((host, ssh_port), timeout=2):
+            res = (True, f"SSH cong {ssh_port} phan hoi")
+            _host_liveness_cache[host] = res
+            return res
+    except ConnectionRefusedError:
+        res = (True, f"host phan hoi RST tren cong {ssh_port}")
+        _host_liveness_cache[host] = res
+        return res
+    except OSError:
+        pass
+
+    # 2) Fallback ICMP ping (1 packet, 2s timeout).
+    ping_cmd = ["ping", "-n", "1", "-w", "2000", host] if os.name == "nt" else ["ping", "-c", "1", "-W", "2", host]
+    try:
+        proc = subprocess.run(ping_cmd, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=4)
+        if proc.returncode == 0:
+            res = (True, "ICMP ping phan hoi")
+            _host_liveness_cache[host] = res
+            return res
+    except Exception:
+        pass
+
+    if allow_unpingable_host:
+        res = (True, "bo qua kiem tra song host (--allow-unpingable-host)")
+    else:
+        res = (
+            False,
+            f"khong xac minh duoc may chu '{host}' dang hoat dong (timeout ca cong dich vu, SSH {ssh_port} va ICMP ping)",
+        )
+    _host_liveness_cache[host] = res
+    return res
+
+
 def check_port_closed(label: str, host: str, port: int) -> None:
+    try:
+        socket.getaddrinfo(host, port, type=socket.SOCK_STREAM)
+    except socket.gaierror as exc:
+        err(f"Khong kiem tra duoc tuong lua {label} ({host}:{port}): khong phan giai duoc host ({exc})")
+        return
+
     try:
         with socket.create_connection((host, port), timeout=3):
             err(f"LO HONG TUONG LUA: {label} ({host}:{port}) dang MO CONG KHAI!")
-    except OSError:
-        ok(f"Tuong lua chan thanh cong {label} ({host}:{port} khong truy cap duoc tu ben ngoai)")
+            return
+    except ConnectionRefusedError:
+        # Active TCP RST proves host is reachable and the port is closed/rejected.
+        _host_liveness_cache[host] = (True, f"host phan hoi RST tren cong {port}")
+        ok(f"Tuong lua chan thanh cong {label} ({host}:{port} tu choi ket noi)")
+        return
+    except TimeoutError:
+        reachable, reason = _probe_host_reachable(host)
+        if reachable:
+            ok(f"Tuong lua chan thanh cong {label} ({host}:{port} bi DROP; {reason})")
+        else:
+            err(f"Khong xac nhan duoc tuong lua {label} ({host}:{port}): {reason}")
+        return
+    except OSError as exc:
+        unreach_codes = {
+            getattr(errno, name, -1)
+            for name in ("ENETUNREACH", "EHOSTUNREACH", "EADDRNOTAVAIL", "EINVAL", "ENETDOWN", "EHOSTDOWN")
+        }
+        if exc.errno in unreach_codes:
+            err(f"Khong toi duoc may chu cho {label} ({host}:{port}): {exc}")
+            return
+        reachable, reason = _probe_host_reachable(host)
+        if reachable:
+            ok(f"Tuong lua chan thanh cong {label} ({host}:{port}: {exc}; {reason})")
+        else:
+            err(f"Khong xac nhan duoc tuong lua {label} ({host}:{port}): {exc}; {reason}")
+        return
 
 
 if vm2_ip:
