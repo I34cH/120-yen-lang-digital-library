@@ -6,7 +6,6 @@ import { useLanguage } from "../../core/i18n/LanguageContext.jsx";
 import {
   localizeCategory,
   localizeContributorName,
-  localizeLanguage,
   localizePublisher,
 } from "../../core/i18n/localizeTaxonomy.js";
 import { EmptyState, ErrorState } from "../../shared/components/States.jsx";
@@ -19,6 +18,19 @@ import { DOC_TYPES } from "./docTypes.js";
 import "./documentDetail.css";
 
 const ABSTRACT_PREVIEW_LIMIT = 420;
+
+function TranslateIcon() {
+  return (
+    <svg viewBox="0 0 20 20" fill="none" aria-hidden="true">
+      <circle cx="10" cy="10" r="7.5" stroke="currentColor" strokeWidth="1.5" />
+      <path
+        d="M2.8 10h14.4M10 2.5c2 2.2 3 4.7 3 7.5s-1 5.3-3 7.5c-2-2.2-3-4.7-3-7.5s1-5.3 3-7.5Z"
+        stroke="currentColor"
+        strokeWidth="1.4"
+      />
+    </svg>
+  );
+}
 
 function DetailSkeleton({ label }) {
   return (
@@ -52,10 +64,6 @@ export default function DocumentDetailPage() {
   const [translation, setTranslation] = useState({ status: "idle", data: null, error: "" });
 
   useEffect(() => {
-    setTranslation({ status: "idle", data: null, error: "" });
-  }, [requestPath, lang]);
-
-  useEffect(() => {
     setExpandedAbstract(false);
     if (!requestPath) {
       setState({ status: "notFound" });
@@ -83,6 +91,33 @@ export default function DocumentDetailPage() {
     return () => controller.abort();
   }, [requestPath, attempt, token]);
 
+  const doc = state.status === "ready" ? state.doc : null;
+  const docLangCode = (doc?.language || "").trim().toLowerCase();
+  const isDifferentRecordLang = Boolean(doc && docLangCode && docLangCode !== lang);
+
+  // Auto-translate record title & abstract whenever the UI language differs from the record language.
+  useEffect(() => {
+    if (!doc || !isDifferentRecordLang) {
+      setTranslation({ status: "idle", data: null, error: "" });
+      return undefined;
+    }
+    const translatePath = buildDocumentTranslationPath(doc.id, lang);
+    if (!translatePath) return undefined;
+
+    const controller = new AbortController();
+    setTranslation({ status: "loading", data: null, error: "" });
+    apiRequest(translatePath, { signal: controller.signal })
+      .then((data) => {
+        if (!data?.translated_title) throw new Error("empty");
+        setTranslation({ status: "shown", data, error: "" });
+      })
+      .catch((error) => {
+        if (error.name === "AbortError") return;
+        setTranslation({ status: "error", data: null, error: "" });
+      });
+    return () => controller.abort();
+  }, [doc?.id, isDifferentRecordLang, lang]);
+
   function handleSelectTab(nextTab) {
     const next = new URLSearchParams(searchParams);
     if (nextTab === "copies") next.delete("tab");
@@ -90,17 +125,14 @@ export default function DocumentDetailPage() {
     setSearchParams(next, { replace: true });
   }
 
-  const doc = state.status === "ready" ? state.doc : null;
-  useDocumentTitle(doc ? doc.title : t("detail.current"));
+  const showingTranslated = translation.status === "shown" && Boolean(translation.data);
+  const displayTitle = showingTranslated ? translation.data.translated_title : doc?.title || "";
+  useDocumentTitle(doc ? displayTitle : t("detail.current"));
   const typeLabel = doc
     ? DOC_TYPES.includes(doc.doc_type)
       ? t(`docType.${doc.doc_type}`)
       : doc.doc_type
     : "";
-  const docLangCode = (doc?.language || "").trim().toLowerCase();
-  const isDifferentRecordLang = Boolean(docLangCode && docLangCode !== lang);
-  const showingTranslated = translation.status === "shown" && Boolean(translation.data);
-  const displayTitle = showingTranslated ? translation.data.translated_title : doc?.title || "";
   const abstractText = (
     showingTranslated
       ? translation.data.translated_summary || doc?.summary || doc?.abstract || ""
@@ -142,7 +174,7 @@ export default function DocumentDetailPage() {
           <li>
             <Link to="/tra-cuu">{t("nav.search")}</Link>
           </li>
-          <li aria-current="page">{doc ? doc.title : t("detail.current")}</li>
+          <li aria-current="page">{doc ? displayTitle : t("detail.current")}</li>
         </ol>
       </nav>
 
@@ -175,7 +207,32 @@ export default function DocumentDetailPage() {
               <div className="literature-panel__eyebrow">
                 <span className="literature-panel__doctype">{typeLabel}</span>
                 {doc.call_number && <span className="literature-panel__call tabular">{doc.call_number}</span>}
+                {isDifferentRecordLang && (
+                  <button
+                    type="button"
+                    className={`literature-panel__translate${showingTranslated ? " is-active" : ""}`}
+                    disabled={translation.status === "loading"}
+                    aria-pressed={showingTranslated}
+                    title={showingTranslated ? t("detail.translate.translatedNote") : t("detail.translate.action")}
+                    onClick={handleToggleTranslation}
+                  >
+                    <TranslateIcon />
+                    <span>
+                      {translation.status === "loading"
+                        ? t("detail.translate.loading")
+                        : showingTranslated
+                          ? t("detail.translate.showOriginal")
+                          : t("detail.translate.short")}
+                    </span>
+                  </button>
+                )}
               </div>
+
+              {translation.error && (
+                <p className="literature-panel__translate-err" role="alert">
+                  {translation.error}
+                </p>
+              )}
 
               <h1
                 className="literature-panel__title"
@@ -217,37 +274,9 @@ export default function DocumentDetailPage() {
                 </p>
               )}
 
-              {(shownAbstract || isDifferentRecordLang) && (
+              {shownAbstract && (
                 <div className="literature-panel__abstract">
-                  {isDifferentRecordLang && (
-                    <div className="literature-panel__lang-bar">
-                      <span className="literature-panel__orig-lang">
-                        {showingTranslated
-                          ? t("detail.translate.translatedNote")
-                          : t("detail.originalLanguageNote", { language: localizeLanguage(docLangCode, lang) })}
-                      </span>
-                      <button
-                        type="button"
-                        className="link-btn literature-panel__translate-btn"
-                        disabled={translation.status === "loading"}
-                        onClick={handleToggleTranslation}
-                      >
-                        {translation.status === "loading"
-                          ? t("detail.translate.loading")
-                          : showingTranslated
-                            ? t("detail.translate.showOriginal")
-                            : t("detail.translate.action")}
-                      </button>
-                    </div>
-                  )}
-                  {translation.error && (
-                    <p className="literature-panel__translate-err" role="alert">
-                      {translation.error}
-                    </p>
-                  )}
-                  {shownAbstract && (
-                    <p lang={isDifferentRecordLang && !showingTranslated ? docLangCode : undefined}>{shownAbstract}</p>
-                  )}
+                  <p lang={isDifferentRecordLang && !showingTranslated ? docLangCode : undefined}>{shownAbstract}</p>
                   {canCollapseAbstract && (
                     <button
                       type="button"
