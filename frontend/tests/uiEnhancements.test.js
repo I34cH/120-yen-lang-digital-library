@@ -73,3 +73,22 @@ test("recentSearches normalizes, deduplicates case-insensitively, caps at 5, and
   store.setItem("library_recent_searches_v1", "{bad-json");
   assert.deepEqual(readRecentSearches(store), []);
 });
+
+test("recentSearches defaults to sessionStorage so keywords do not outlive the browser tab", () => {
+  const hadWindow = "window" in globalThis;
+  const originalWindow = globalThis.window;
+  const session = createMemoryStorage();
+  const local = createMemoryStorage();
+  globalThis.window = { sessionStorage: session, localStorage: local };
+  try {
+    saveRecentSearch("PostgreSQL");
+    assert.deepEqual(readRecentSearches(), ["PostgreSQL"]);
+    assert.equal(session.getItem("library_recent_searches_v1"), JSON.stringify(["PostgreSQL"]));
+    assert.equal(local.getItem("library_recent_searches_v1"), null);
+    clearRecentSearches();
+    assert.equal(session.getItem("library_recent_searches_v1"), null);
+  } finally {
+    if (hadWindow) globalThis.window = originalWindow;
+    else delete globalThis.window;
+  }
+});

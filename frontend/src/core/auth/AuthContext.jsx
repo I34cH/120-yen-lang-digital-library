@@ -8,6 +8,7 @@ import {
   loginRequest,
   registerRequest,
 } from "../../features/auth/authApi.js";
+import { clearRecentSearches } from "../../features/catalog/recentSearches.js";
 import { useToast } from "../../shared/components/ToastContext.jsx";
 
 const STORAGE_KEY = "lib.auth.token";
@@ -18,6 +19,7 @@ function readStoredToken() {
     const stored = window.sessionStorage.getItem(STORAGE_KEY) || "";
     if (stored && isJwtExpired(stored)) {
       window.sessionStorage.removeItem(STORAGE_KEY);
+      clearRecentSearches();
       return "";
     }
     return stored;
@@ -43,6 +45,8 @@ export function AuthProvider({ children }) {
 
   const logout = useCallback(() => {
     writeStoredToken("");
+    // Shared library PCs: the next person must not see this reader's keywords.
+    clearRecentSearches();
     setToken("");
     setUser(null);
   }, []);
@@ -77,16 +81,12 @@ export function AuthProvider({ children }) {
       })
       .catch((error) => {
         if (error.name === "AbortError") return;
-        if (error.status === 401 || error.status === 403) {
-          writeStoredToken("");
-          setToken("");
-          setUser(null);
-        }
+        if (error.status === 401 || error.status === 403) logout();
         setChecking(false);
       });
 
     return () => controller.abort();
-  }, [token]);
+  }, [token, logout]);
 
   async function login(credentials) {
     const data = await loginRequest(credentials);

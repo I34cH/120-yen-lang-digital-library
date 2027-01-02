@@ -74,6 +74,9 @@ export default function SearchPage() {
     if (filters.q) setRecent(saveRecentSearch(filters.q));
   }, [filters.q]);
 
+  // Logout clears the stored keywords; drop the copy on screen too.
+  useEffect(() => setRecent(readRecentSearches()), [token]);
+
   function update(changes) {
     setSearchParams(toSearchParams({ ...filters, page: 1, ...changes }));
   }
