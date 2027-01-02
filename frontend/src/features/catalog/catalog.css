@@ -806,13 +806,32 @@
   }
 
   .result {
-    grid-template-columns: 68px minmax(0, 1fr);
+    grid-template-columns: 72px minmax(0, 1fr);
     gap: 14px;
     padding: 16px 6px;
   }
 
   .result .doc-cover {
-    width: 68px;
+    width: 72px;
+  }
+
+  .result .doc-cover__body {
+    padding: 6px;
+  }
+
+  .result .doc-cover__lines {
+    display: none;
+  }
+
+  .result .doc-cover__type,
+  .result .doc-cover__foot,
+  .result .doc-cover__code {
+    font-size: 0.625rem;
+    line-height: 1.18;
+  }
+
+  .result .doc-cover__foot {
+    padding-top: 4px;
   }
 
   .results__footer {
