@@ -10,10 +10,6 @@
 }
 
 .bo-topbar {
-  --logo-badge-bg: var(--accent-btn);
-  --logo-page-fg: #ffffff;
-  --logo-ribbon: #e2aa52;
-
   position: sticky;
   top: 0;
   z-index: 90;

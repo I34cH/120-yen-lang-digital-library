@@ -37,6 +37,7 @@ export default function AnimatedNumber({ value, duration = 560, format, suffix =
       const progress = Math.min(1, (now - startTime) / duration);
       const next = startValue + delta * easeOutCubic(progress);
       const rounded = Math.round(next);
+      fromRef.current = rounded;
       setDisplay(rounded);
       if (progress < 1) {
         rafId = window.requestAnimationFrame(tick);
