@@ -6,7 +6,7 @@ Hệ thống được tách thành ba lớp độc lập để triển khai trê
 
 - **VM 1 (Frontend, `frontend/` và `infra/vm1-frontend/`):** React 18 + Vite 7 + CSS thuần (không dùng TypeScript hay thư viện UI ngoài), đóng gói ảnh tĩnh sau Nginx reverse proxy. Phục vụ giao diện song ngữ Việt/Anh, chế độ sáng/tối và bố cục di động cho phía Khách/Bạn đọc, cùng không gian nghiệp vụ cho Thủ thư/Admin; chuyển tiếp `/api/*` vào VM 2 và tuyệt đối không kết nối trực tiếp tới PostgreSQL.
 - **VM 2 (Backend, `backend/` và `infra/vm2-backend/`):** Python 3.12 + FastAPI + SQLAlchemy 2.0 + `psycopg` (v3). Cung cấp REST API dưới tiền tố `/api/v1` (mở rộng qua 12 module nghiệp vụ), thực thi xác thực JWT HS256/bcrypt, phân quyền theo vai trò ở tầng dependency, kiểm soát transaction đa bảng và chống tranh chấp đồng thời (`409`).
-- **VM 3 (CSDL và Lưu trữ, `database/` và `infra/vm3-db-storage/`):** PostgreSQL 16 (28 bảng nghiệp vụ, 3 bảng hệ thống, 3 Views, 4 chỉ mục hiệu năng cùng chuỗi migration SQL thuần `001`–`005` kèm rollback) và Object Storage MinIO (`cgr.dev/chainguard/minio`) lưu trữ tệp số (PDF, ảnh bìa) với cơ chế sao lưu/khôi phục nguyên tử (`backup.sh`, `restore.sh`).
+- **VM 3 (CSDL và Lưu trữ, `database/` và `infra/vm3-db-storage/`):** PostgreSQL 16 (28 bảng nghiệp vụ, 3 bảng hệ thống, 3 Views, 4 chỉ mục hiệu năng cùng chuỗi migration SQL thuần `001`–`006` kèm rollback) và Object Storage MinIO (`cgr.dev/chainguard/minio`) lưu trữ tệp số (PDF, ảnh bìa) với cơ chế sao lưu/khôi phục nguyên tử (`backup.sh`, `restore.sh`).
 
 ## 2. Ánh xạ Module Backend và Feature Frontend
 

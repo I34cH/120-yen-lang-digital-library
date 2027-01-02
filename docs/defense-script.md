@@ -13,24 +13,29 @@ Tài liệu điều phối buổi bảo vệ Project cuối kỳ cho nhóm **120
 | `04:30–06:30` | 2 phút | Trình diễn Trợ lý hỏi đáp thư viện M12 (hỏi quy định sinh viên VI/EN, gợi ý sách kèm trích dẫn bấm về `/tai-lieu/:id`, hỏi chủ đề ngoài danh mục không bịa nguồn, đăng nhập Bạn đọc và hỏi nợ phạt bị từ chối truy cập dữ liệu cá nhân) | Hoàng Phi Hùng (`@Hoanghung1008`) | Widget Trợ lý hỏi đáp trên trang công khai; đối chiếu bảng kiểm thử trong [chatbot-verification.md](./chatbot-verification.md) |
 | `06:30–10:30` | 4 phút | Trình diễn 03 luồng nghiệp vụ chính L1–L3 trên giao diện Thủ thư/Admin (duyệt thẻ M2, mượn tại quầy L1, trả sách trễ hạn sinh phạt và gán giữ chỗ L2, hàng đợi chuẩn hoá và sửa hàng loạt L3, báo cáo S2/S3/B2/Q1) | Nguyễn Văn Bách & Lê Thái Hùng Anh | `/thu-thu/luu-thong`, `/thu-thu/chuan-hoa`, `/thu-thu/bao-cao`, `/thu-thu/quan-tri` |
 | `10:30–13:30` | 3 phút | Chạy kiểm thử CSDL chuyên sâu trực tiếp trên PostgreSQL 16 (tranh chấp 2 thủ thư mượn bản cuối trả `201` và `409`, đối chiếu `EXPLAIN (ANALYZE, BUFFERS)` trên `130.000` `loan_items` và `200.000` `search_logs`, quy trình `backup.sh` và `restore.sh` cho DB cùng tệp số MinIO) | Lê Thái Hùng Anh (`@r3ijun`) | Terminal chạy `pytest -k concurrent`, bảng [database-benchmark.md](./database-benchmark.md) và log `restore.sh` |
-| `13:30–15:00` | 1,5 phút | Tổng kết quy trình Git `develop -> staging -> main`, kết quả kiểm thử tự động (Backend `106` ca, Frontend `76` ca, CI 3 job), hạn chế hiện tại và hướng mở rộng | Trần Quang Ngọc (`@ngocq6867-png`) | Slide tổng kết và bảng phân công trên [README.md](../README.md) |
+| `13:30–15:00` | 1,5 phút | Tổng kết quy trình Git `develop -> staging -> main`, kết quả kiểm thử tự động (Backend `111` ca, Frontend `76` ca, CI 3 job), hạn chế hiện tại và hướng mở rộng | Trần Quang Ngọc (`@ngocq6867-png`) | Slide tổng kết và bảng phân công trên [README.md](../README.md) |
 
 ---
 
 ## 2. Danh mục chuẩn bị kỹ thuật trước giờ bảo vệ (T-30 phút)
 
 1. Kiểm tra trạng thái chạy sống trên cả ba máy ảo:
-   - VM 3: `docker compose ps` (PostgreSQL 16 và MinIO `healthy`), xác nhận số bản ghi `titles = 3.400`, `book_copies = 3.351`, `title_files = 280`.
-   - VM 2: `curl -fsS http://<VM2_IP>:8000/health` trả `{"status":"ok","service":"digital-library-api"}` và `curl -fsS "http://<VM2_IP>:8000/api/v1/documents?limit=1"` xác nhận kết nối PostgreSQL hoạt động.
-   - VM 1: truy cập địa chỉ web (HTTP/HTTPS), kiểm tra `GET /api/v1/documents?limit=1` đi qua Nginx reverse proxy và xác nhận từ VM 1 không mở được cổng `5432` hay `9000` sang VM 3.
+   - VM 3: `docker compose ps` xác nhận PostgreSQL 16 `healthy` và MinIO `Up`, kiểm tra sẵn sàng MinIO bằng `curl -fsS http://127.0.0.1:9000/minio/health/live`, đồng thời xác nhận số bản ghi `titles = 3.400`, `book_copies = 3.351`, `title_files = 280`.
+   - VM 2: `curl -fsS http://<VM2_IP>:8000/health` trả `{"status":"ok","service":"digital-library-api"}` và `curl -fsS "http://<VM2_IP>:8000/api/v1/documents?page_size=1"` xác nhận kết nối PostgreSQL hoạt động.
+   - VM 1: truy cập địa chỉ web (HTTP/HTTPS), kiểm tra `GET /api/v1/documents?page_size=1` đi qua Nginx reverse proxy và xác nhận từ VM 1 không mở được cổng `5432` hay `9000` sang VM 3.
 2. Mở sẵn bốn cửa sổ hoặc hồ sơ trình duyệt tách biệt (tránh lẫn JWT giữa các vai trò):
    - Cửa sổ ẩn danh: Khách (trình diễn tra cứu, tải tệp `public`, chặn tệp `member` và Chatbot M12).
    - Hồ sơ Bạn đọc: tài khoản `reader@library.local` có thẻ `active` (trình diễn `/tai-khoan`, gia hạn, đặt giữ chỗ, kiểm tra Chatbot M12 từ chối dữ liệu cá nhân).
    - Hồ sơ Thủ thư: tài khoản `librarian@library.local` (trình diễn quầy lưu thông L1/L2, chuẩn hoá L3, báo cáo S1–S7/B1–B6/Q1).
    - Hồ sơ Admin: tài khoản `admin@library.local` (trình diễn chính sách `reader_types`, miễn phạt, gộp trùng danh mục M4c, nhật ký thay đổi).
-3. Chọn trước một đầu tài liệu còn đúng 1 bản sao `available` để trình diễn mượn và đặt giữ chỗ, đồng thời mở sẵn một cửa sổ terminal với lệnh chạy bài kiểm thử tranh chấp song song:
+3. Chọn trước một đầu tài liệu còn đúng 1 bản sao `available` để trình diễn mượn và đặt giữ chỗ, đồng thời mở sẵn một cửa sổ terminal đặt biến `TEST_DATABASE_URL` trỏ sang một cơ sở dữ liệu PostgreSQL thử nghiệm riêng (tuyệt đối không trỏ vào cơ sở dữ liệu trình diễn) rồi chạy bài kiểm thử tranh chấp song song:
    ```bash
-   python -m pytest backend/tests/test_borrowing_api.py -k "concurrent" -v
+   # Linux / macOS:
+   TEST_DATABASE_URL="postgresql+psycopg://<USER>:<PASS>@127.0.0.1:5432/<TEST_DB>" \
+     python -m pytest backend/tests/test_borrowing_api.py -k "concurrent" -v
+   # Windows PowerShell:
+   # $env:TEST_DATABASE_URL = "postgresql+psycopg://<USER>:<PASS>@127.0.0.1:5432/<TEST_DB>"
+   # python -m pytest backend/tests/test_borrowing_api.py -k "concurrent" -v
    ```
 4. Tạo sẵn một bản sao lưu gần nhất bằng `infra/vm3-db-storage/backup.sh` (gồm `.dump` và `_files.tar.gz`) để sẵn sàng trình bày hoặc chạy khôi phục thử sang cơ sở dữ liệu phụ nếu hội đồng yêu cầu.
 
@@ -44,7 +49,7 @@ Theo yêu cầu học phần, mỗi thành viên cần nắm vững phần nghi�
 
 - **Phạm vi nắm chính:** Kiến trúc mạng 03 VM, luồng phát hành `develop -> staging -> main`, cấu hình biến môi trường, kiểm soát proxy `TRUSTED_PROXY_IPS` và quy tắc tường lửa `DOCKER-USER` / Security Group.
 - **SQL và kiểm thử cần giải thích trôi chảy:**
-  - Kiểm tra tiến trình API sống ở `/health` (`{"status":"ok","service":"digital-library-api"}`), kiểm tra kết nối PostgreSQL qua `GET /api/v1/documents?limit=1` và truy vấn bảng `schema_migrations` (`001`–`005`, cập nhật thêm `006` khi PR #77 hợp nhất).
+  - Kiểm tra tiến trình API sống ở `/health` (`{"status":"ok","service":"digital-library-api"}`), kiểm tra kết nối PostgreSQL qua `GET /api/v1/documents?page_size=1` và truy vấn bảng `schema_migrations` (`001`–`006`).
   - Cách kiểm chứng cách ly mạng (VM 1 gọi được VM 2 cổng `8000`, bị chặn khi kết nối trực tiếp tới VM 3 cổng `5432`/`9000`; MinIO Console `9001` chỉ nghe trên `127.0.0.1`).
   - Cơ chế duyệt `X-Forwarded-For` từ phải sang trái theo danh sách `TRUSTED_PROXY_IPS` trong `backend/app/modules/chat/router.py` để ngăn vượt ngưỡng `429`.
 
@@ -61,7 +66,7 @@ Theo yêu cầu học phần, mỗi thành viên cần nắm vững phần nghi�
 
 - **Phạm vi nắm chính:** Đặc tả 12 module trong [feature-spec.md](./feature-spec.md), thiết kế vòng đời 5 trạng thái, quy trình sinh 120 tài liệu/280 tệp số mẫu (`generate_sample_files.py`), kiến trúc React 18 + CSS thuần (song ngữ VI/EN, sáng/tối, responsive `360px`), tách tầng `apiClient.js` và xử lý đồng bộ trạng thái tải/rỗng/lỗi.
 - **SQL và kiểm thử cần giải thích trôi chảy:**
-  - Truy vấn view `v_title_availability` tính 5 trạng thái hiển thị trên trang Tra cứu và Chi tiết tài liệu mà không lưu cột số bản còn dư thừa.
+  - Truy vấn view `v_title_availability` trả về các chỉ số tồn kho tính động (`total`, `lend_total`, `lend_available`, `out_of_service`, `earliest_due_at`, `waiting_count`, `shelves`) mà không lưu cột dẫn xuất dư thừa, từ đó hàm `describeAvailability` trong `frontend/src/features/catalog/availability.js` suy ra năm trạng thái hiển thị trên trang Tra cứu và Chi tiết tài liệu.
   - Truy vấn danh mục kèm tham số hoá tìm không dấu `fn_normalize_vi_text` và phân quyền tải tệp `public` so với `member` trên `title_files` (ghi nhận `title_views` với `action = 'download'`).
   - Bộ 76 ca kiểm thử Frontend (`node --test`), bảo đảm khớp khoá từ điển VI/EN, xử lý mã lỗi `401`/`403`/`409`/`422` và không chứa dữ liệu giả.
 

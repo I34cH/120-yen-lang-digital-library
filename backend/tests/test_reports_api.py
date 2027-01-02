@@ -482,6 +482,47 @@ def test_reports_s1_to_s7_exact_values_and_filters(reports_env) -> None:
     assert [r["title_id"] for r in s7_min["items"]] == [reports_env["t2"]]
 
 
+def test_reports_s3_debt_is_per_fine(reports_env) -> None:
+    db = reports_env["db"]
+    staff = reports_env["librarian_uid"]
+    r2_id = reports_env["r2_id"]
+
+    def _fine(amount: int) -> int:
+        return db.execute(
+            text("INSERT INTO fines (reader_id, loan_item_id, type, amount) VALUES (:rid, :li, 'late', :amt) RETURNING id"),
+            {"rid": r2_id, "li": reports_env["li_r2_10d"], "amt": amount},
+        ).scalar_one()
+
+    def _pay(fid: int, kind: str, amount: int, receipt: str) -> None:
+        db.execute(
+            text(
+                "INSERT INTO fine_payments (fine_id, kind, amount, method, receipt_no, processed_by) "
+                "VALUES (:fid, :kind, :amt, 'cash', :rc, :staff)"
+            ),
+            {"fid": fid, "kind": kind, "amt": amount, "rc": receipt, "staff": staff},
+        )
+
+    # r2 already owes 50,000 (unpaid). Add: 50,000 with 40,000 paid then waived; 30,000 with 10,000 paid;
+    # 20,000 fully paid then refunded. Expected debt: 50,000 + 20,000 = 70,000 (old formula gave 30,000).
+    waived = _fine(50000)
+    _pay(waived, "payment", 40000, "BL-S3-W")
+    db.execute(
+        text("UPDATE fines SET status = 'waived', waive_reason = 'Miễn thử', waived_by = :staff, waived_at = now() WHERE id = :fid"),
+        {"fid": waived, "staff": staff},
+    )
+    _pay(_fine(30000), "payment", 10000, "BL-S3-P")
+    refunded = _fine(20000)
+    _pay(refunded, "payment", 20000, "BL-S3-R1")
+    _pay(refunded, "refund", 20000, "BL-S3-R2")
+    db.commit()
+
+    hdr = {"Authorization": f"Bearer {token(staff)}"}
+    s3 = reports_env["client"].get("/api/v1/reports/overdue-debt", headers=hdr).json()
+    assert [item["reader_debt"] for item in s3["items"]] == [pytest.approx(70000.0), pytest.approx(70000.0)]
+    view_debt = db.execute(text("SELECT debt_total FROM v_reader_debt WHERE reader_id = :rid"), {"rid": r2_id}).scalar_one()
+    assert view_debt == 70000
+
+
 def test_reports_b1_to_b6_and_q1_exact_values(reports_env) -> None:
     client = reports_env["client"]
     hdr = {"Authorization": f"Bearer {token(reports_env['librarian_uid'])}"}

@@ -21,9 +21,9 @@ Trợ lý hỏi đáp thư viện được cài đặt tại `backend/app/module
 
 ## 2. Môi trường và tập dữ liệu kiểm chứng
 
-Đợt kiểm chứng được thực hiện vào ngày `2027-01-01` trên container `postgres:16-alpine` độc lập (`PostgreSQL 16.16 on x86_64-pc-linux-musl`) với toàn bộ cấu trúc và dữ liệu danh mục đầy đủ:
+Đợt kiểm chứng trực tiếp 20 ca trên tập dữ liệu danh mục thực được thực hiện vào ngày `2027-01-01` trên container `postgres:16-alpine` độc lập (`PostgreSQL 16.16 on x86_64-pc-linux-musl`), và toàn bộ bộ kiểm thử tự động Backend (gồm `test_chat_api.py`) đã được chạy lại đạt `111/111` sau khi bổ sung migration `006_reader_debt_per_fine.sql` vào ngày `2027-01-02` (migration `006` chỉ chỉnh `v_reader_debt`, không ảnh hưởng các bảng công khai mà M12 truy vấn):
 
-- **Lược đồ CSDL:** Áp dụng tuần tự 5 migration tiến (`001`–`005`) và dữ liệu nền `database/seeds/001_sample_data.sql` (`reader_types` gồm 3 nhóm Sinh viên, Giảng viên, Cán bộ).
+- **Lược đồ CSDL:** Áp dụng tuần tự chuỗi migration tiến (`001`–`005` tại đợt chạy kiểm chứng `3.400` tài liệu; đồng bộ kiểm thử hồi quy với `001`–`006` sau PR #77) và dữ liệu nền `database/seeds/001_sample_data.sql` (`reader_types` gồm 3 nhóm Sinh viên, Giảng viên, Cán bộ).
 - **Danh mục tài liệu:** Nạp toàn bộ tệp danh mục 8 sheet `[Bản chuẩn] DANH MỤC TƯ LIỆU KHOA.xlsx` (SHA-256 `aa222ca62b5506a45c3cabb4e6cd0adf340c81bae562fe75c37752d3b25c5898`) bằng `execute_catalog_import`, tạo thành công **`3.400` đầu tài liệu** (`814` bản ghi đầy đủ, `2.586` bản ghi cảnh báo thiếu trường, `72` dòng rỗng bị từ chối) và **`3.351` bản sao vật lý**.
 - **Bẫy kiểm tra rò rỉ PII:** Tạo một tài khoản bạn đọc đang hoạt động (`Nguyen Van Bi Mat`, mã thẻ `DG-SECRET-999`, mã sinh viên `SVSECRET99`) kèm khoản phạt chưa thanh toán `77.777 đ` và sinh JWT hợp lệ để gửi kèm trong nhóm ca kiểm thử PII (`TC-13` đến `TC-15`).
 - **Tái lập bộ kiểm thử tự động trong repo:**
