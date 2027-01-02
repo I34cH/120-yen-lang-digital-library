@@ -28,10 +28,6 @@ server {
         root /var/www/certbot;
     }
 
-    location ^~ /.well-known/acme-challenge/ {
-        root /var/www/certbot;
-    }
-
     location = /healthz {
         access_log off;
         default_type text/plain;
@@ -55,11 +51,6 @@ server {
 
     location = /index.html {
         expires -1;
-    }
-
-    location = /healthz {
-        access_log off;
-        return 200 "ok\n";
     }
 
     location / {
