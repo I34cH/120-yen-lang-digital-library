@@ -134,8 +134,9 @@ def list_readers(
     return [dict(r) for r in rows]
 
 
-def get_reader_by_id(db: Session, reader_id: int, *, for_update: bool = False) -> dict | None:
-    lock = "FOR UPDATE OF rd" if for_update else ""
+def get_reader_by_id(db: Session, reader_id: int, *, for_update: bool = False, no_key: bool = False) -> dict | None:
+    # no_key: không đổi cột khoá (card_no...), nên không chặn KEY SHARE của FK (vd. INSERT notifications).
+    lock = f"FOR {'NO KEY ' if no_key else ''}UPDATE OF rd" if for_update else ""
     row = db.execute(
         text(
             f"""
@@ -262,23 +263,57 @@ def cancel_active_reservations_for_reader(
     actor_id: int,
     reason_prefix: str,
     now_utc: datetime,
-) -> int:
-    """Cancel all waiting/ready reservations for a reader being locked or closed, releasing/reassigning any on_hold copy."""
+) -> int | None:
+    """Cancel all waiting/ready reservations for a reader being locked or closed, releasing/reassigning any on_hold copy.
+
+    Caller already holds the reader row. Returns None if the holds kept changing while locking.
+    """
     today_vn: date = now_utc.astimezone(VN_TZ).date()
-    active_holds = db.execute(
-        text(
-            """
-            SELECT r.id, r.title_id, r.assigned_copy_id, r.status, t.title
-            FROM reservations r
-            JOIN titles t ON t.id = r.title_id
-            WHERE r.reader_id = :rid
-              AND r.status IN ('waiting', 'ready')
-            ORDER BY r.id ASC
-            FOR UPDATE OF r
-            """
-        ),
-        {"rid": reader_id},
-    ).mappings().all()
+    # Thứ tự khoá chung: readers -> book_copies (id tăng dần) -> reservations.
+    for _ in range(3):
+        copy_ids = db.execute(
+            text(
+                "SELECT assigned_copy_id FROM reservations "
+                "WHERE reader_id = :rid AND status = 'ready' AND assigned_copy_id IS NOT NULL"
+            ),
+            {"rid": reader_id},
+        ).scalars().all()
+        savepoint = db.begin_nested()
+        copies = {
+            row["id"]: dict(row)
+            for row in db.execute(
+                text(
+                    "SELECT id, title_id, status, circulation_type FROM book_copies "
+                    "WHERE id = ANY(:ids) ORDER BY id ASC FOR UPDATE"
+                ),
+                {"ids": list(copy_ids)},
+            ).mappings()
+        }
+        active_holds = db.execute(
+            text(
+                """
+                SELECT r.id, r.title_id, r.assigned_copy_id, r.status, t.title
+                FROM reservations r
+                JOIN titles t ON t.id = r.title_id
+                WHERE r.reader_id = :rid
+                  AND r.status IN ('waiting', 'ready')
+                ORDER BY r.id ASC
+                FOR UPDATE OF r
+                """
+            ),
+            {"rid": reader_id},
+        ).mappings().all()
+        if all(
+            h["assigned_copy_id"] in copies
+            for h in active_holds
+            if h["status"] == "ready" and h["assigned_copy_id"] is not None
+        ):
+            savepoint.commit()
+            break
+        # Một phiếu vừa được gán bản sao chưa khoá: nhả khoá trong savepoint rồi khoá lại đúng thứ tự.
+        savepoint.rollback()
+    else:
+        return None
 
     for hold in active_holds:
         db.execute(
@@ -300,10 +335,7 @@ def cancel_active_reservations_for_reader(
             },
         )
         if hold["status"] == "ready" and hold["assigned_copy_id"] is not None:
-            copy = db.execute(
-                text("SELECT id, title_id, status, circulation_type FROM book_copies WHERE id = :cid FOR UPDATE"),
-                {"cid": hold["assigned_copy_id"]},
-            ).mappings().first()
+            copy = copies.get(hold["assigned_copy_id"])
             if copy is None or copy["status"] != "on_hold":
                 continue
 
