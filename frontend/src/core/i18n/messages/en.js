@@ -224,6 +224,7 @@ export default {
   "detail.notFound.hint": "This record ID does not exist or has been removed from the public catalogue.",
   "detail.error.title": "Unable to load document details",
   "detail.publishedBy": "Published by",
+  "detail.originalLanguageNote": "Original record in {language}",
   "detail.showMore": "Show full abstract",
   "detail.showLess": "Show less",
   "detail.eitems.title": "Digital files",
