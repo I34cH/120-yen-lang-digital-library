@@ -154,10 +154,13 @@ function useIsNarrow(breakpoint = 640) {
 
 export default function HomePage() {
   const { t } = useLanguage();
-  const { isAuthenticated } = useAuth();
+  const { isAuthenticated, token } = useAuth();
   const navigate = useNavigate();
   const isNarrow = useIsNarrow(640);
   const [recent, setRecent] = useState(() => readRecentSearches());
+
+  // Logout clears the stored keywords; drop the copy on screen too.
+  useEffect(() => setRecent(readRecentSearches()), [token]);
 
   function handleSearch(event) {
     event.preventDefault();

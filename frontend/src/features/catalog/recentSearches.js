@@ -6,7 +6,7 @@ function getStorage(storage) {
   if (storage !== undefined) return storage;
   if (typeof window === "undefined") return null;
   try {
-    return window.localStorage;
+    return window.sessionStorage;
   } catch {
     return null;
   }
