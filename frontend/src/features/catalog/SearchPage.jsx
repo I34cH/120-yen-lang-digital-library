@@ -3,6 +3,7 @@ import { Link, useSearchParams } from "react-router";
 import { apiRequest } from "../../core/apiClient.js";
 import { useAuth } from "../../core/auth/AuthContext.jsx";
 import { useLanguage } from "../../core/i18n/LanguageContext.jsx";
+import { localizeContributorName } from "../../core/i18n/localizeTaxonomy.js";
 import AnimatedNumber from "../../shared/components/AnimatedNumber.jsx";
 import { EmptyState, ErrorState, Loading } from "../../shared/components/States.jsx";
 import AvailabilityBadge from "./AvailabilityBadge.jsx";
@@ -17,11 +18,12 @@ import "./catalog.css";
 const NO_FILTERS = { doc_type: "", year_from: "", year_to: "", available_only: false };
 const MAX_VISIBLE_CONTRIBUTORS = 5;
 
-function formatContributors(contributors, t) {
+function formatContributors(contributors, t, lang) {
   const list = contributors || [];
-  const shown = list.slice(0, MAX_VISIBLE_CONTRIBUTORS).map((person) =>
-    person.role === "author" ? person.name : `${t(`role.${person.role}`)}: ${person.name}`
-  );
+  const shown = list.slice(0, MAX_VISIBLE_CONTRIBUTORS).map((person) => {
+    const name = localizeContributorName(person.name, lang);
+    return person.role === "author" ? name : `${t(`role.${person.role}`)}: ${name}`;
+  });
   if (list.length > MAX_VISIBLE_CONTRIBUTORS) {
     shown.push(`+${list.length - MAX_VISIBLE_CONTRIBUTORS}`);
   }
@@ -32,7 +34,7 @@ function formatContributors(contributors, t) {
 // - Structured search header band with serif title + unified search bar
 // - 256px sticky left facet column + divided list or cover grid results
 export default function SearchPage() {
-  const { t } = useLanguage();
+  const { t, lang } = useLanguage();
   const { token } = useAuth(); // lets the backend attribute searches and views to the reader
   const [searchParams, setSearchParams] = useSearchParams();
   const filters = readFilters(searchParams);
@@ -274,7 +276,7 @@ export default function SearchPage() {
               <ol className={viewMode === "grid" ? "result-grid" : "result-list"}>
                 {result.items.map((item) => {
                   const typeLabel = DOC_TYPES.includes(item.doc_type) ? t(`docType.${item.doc_type}`) : item.doc_type;
-                  const contributorText = formatContributors(item.contributors, t);
+                  const contributorText = formatContributors(item.contributors, t, lang);
 
                   return (
                     <li className={viewMode === "grid" ? "result-card" : "result"} key={item.id}>

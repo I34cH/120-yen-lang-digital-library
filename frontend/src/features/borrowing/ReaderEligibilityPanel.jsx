@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { useLanguage } from "../../core/i18n/LanguageContext.jsx";
+import { localizeFaculty, localizeReaderType } from "../../core/i18n/localizeTaxonomy.js";
 import { formatShortDate } from "../catalog/documentDetailApi.js";
 import { evaluateEligibility, formatVnd } from "./borrowingApi.js";
 
@@ -17,7 +18,7 @@ export default function ReaderEligibilityPanel({
   onReportLost,
   onCollectFine,
 }) {
-  const { t } = useLanguage();
+  const { t, lang } = useLanguage();
   const [paymentMethod, setPaymentMethod] = useState("cash");
   const eligibility = evaluateEligibility(reader);
   const activeLoans = reader.active_loans || [];
@@ -33,8 +34,8 @@ export default function ReaderEligibilityPanel({
           <h2 className="desk-reader__name">{reader.full_name}</h2>
           <p className="desk-reader__meta tabular">
             {t("ops.desk.cardCode")}: <strong className="bo-mono">{reader.card_no}</strong>
-            {reader.reader_type && ` · ${reader.reader_type}`}
-            {reader.faculty_name && ` · ${reader.faculty_name}`}
+            {reader.reader_type && ` · ${localizeReaderType(reader.reader_type, lang)}`}
+            {reader.faculty_name && ` · ${localizeFaculty(reader.faculty_name, lang)}`}
             {reader.card_expiry && ` · ${t("ops.desk.cardExpiry")}: ${formatShortDate(reader.card_expiry)}`}
           </p>
         </div>

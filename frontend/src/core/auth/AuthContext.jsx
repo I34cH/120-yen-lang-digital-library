@@ -9,6 +9,7 @@ import {
   registerRequest,
 } from "../../features/auth/authApi.js";
 import { useToast } from "../../shared/components/ToastContext.jsx";
+import { useLanguage } from "../i18n/LanguageContext.jsx";
 
 const STORAGE_KEY = "lib.auth.token";
 const AuthContext = createContext(null);
@@ -37,6 +38,7 @@ function writeStoredToken(token) {
 
 export function AuthProvider({ children }) {
   const { notify } = useToast();
+  const { t } = useLanguage();
   const [token, setToken] = useState(readStoredToken);
   const [user, setUser] = useState(null);
   const [checking, setChecking] = useState(() => Boolean(readStoredToken()));
@@ -53,13 +55,13 @@ export function AuthProvider({ children }) {
       logout();
       notify({
         kind: "warning",
-        title: "Phiên đăng nhập đã hết hạn",
-        message: "Vui lòng đăng nhập lại để tiếp tục thao tác.",
+        title: t("auth.sessionExpired.title"),
+        message: t("auth.sessionExpired.body"),
       });
     };
     window.addEventListener("auth:unauthorized", handleUnauthorized);
     return () => window.removeEventListener("auth:unauthorized", handleUnauthorized);
-  }, [logout, notify]);
+  }, [logout, notify, t]);
 
   useEffect(() => {
     if (!token) {
@@ -91,7 +93,7 @@ export function AuthProvider({ children }) {
   async function login(credentials) {
     const data = await loginRequest(credentials);
     if (!data?.access_token || !data?.user) {
-      throw new Error("Phản hồi đăng nhập từ máy chủ không hợp lệ.");
+      throw new Error(t("auth.err.invalidResponse"));
     }
     writeStoredToken(data.access_token);
     setToken(data.access_token);

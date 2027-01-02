@@ -1,4 +1,5 @@
 import { useEffect, useRef } from "react";
+import { useLanguage } from "../../core/i18n/LanguageContext.jsx";
 import "./productUi.css";
 
 // Native HTML5 <dialog> confirmation modal with built-in Esc handling and focus trapping.
@@ -6,13 +7,16 @@ export default function ConfirmDialog({
   open,
   title,
   message,
-  confirmLabel = "Xác nhận",
-  cancelLabel = "Huỷ bỏ",
+  confirmLabel,
+  cancelLabel,
   tone = "default",
   busy = false,
   onConfirm,
   onCancel,
 }) {
+  const { t } = useLanguage();
+  const resolvedConfirm = confirmLabel || t("ops.common.confirm");
+  const resolvedCancel = cancelLabel || t("ops.common.cancel");
   const ref = useRef(null);
 
   useEffect(() => {
@@ -47,7 +51,7 @@ export default function ConfirmDialog({
         {message && <p className="cern-dialog__body">{message}</p>}
         <div className="cern-dialog__actions">
           <button type="button" className="btn" disabled={busy} onClick={onCancel}>
-            {cancelLabel}
+            {resolvedCancel}
           </button>
           <button
             type="button"
@@ -55,7 +59,7 @@ export default function ConfirmDialog({
             disabled={busy}
             onClick={onConfirm}
           >
-            {busy ? "Đang xử lý..." : confirmLabel}
+            {busy ? t("state.processing") : resolvedConfirm}
           </button>
         </div>
       </div>

@@ -3,6 +3,7 @@ import { Route, Routes } from "react-router";
 import PublicLayout from "./shared/layouts/PublicLayout.jsx";
 import ErrorBoundary from "./shared/components/ErrorBoundary.jsx";
 import { Loading } from "./shared/components/States.jsx";
+import { useLanguage } from "./core/i18n/LanguageContext.jsx";
 import ProtectedRoute from "./features/auth/ProtectedRoute.jsx";
 import { READER_ROLES, STAFF_ROLES } from "./features/auth/authApi.js";
 import HomePage from "./features/site/HomePage.jsx";
@@ -35,10 +36,15 @@ const PurchaseRequestsPage = lazy(() => import("./features/backoffice/PurchaseRe
 const ReportsPage = lazy(() => import("./features/reports/ReportsPage.jsx"));
 const AdminManagementPage = lazy(() => import("./features/backoffice/AdminManagementPage.jsx"));
 
+function RouteLoadingFallback() {
+  const { t } = useLanguage();
+  return <Loading label={t("state.loadingPage")} />;
+}
+
 export default function App() {
   return (
     <ErrorBoundary>
-      <Suspense fallback={<Loading label="Đang tải trang..." />}>
+      <Suspense fallback={<RouteLoadingFallback />}>
         <Routes>
           <Route element={<PublicLayout />}>
             <Route index element={<HomePage />} />

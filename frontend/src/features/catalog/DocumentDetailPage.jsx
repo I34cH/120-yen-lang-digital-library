@@ -3,6 +3,7 @@ import { Link, useParams, useSearchParams } from "react-router";
 import { apiRequest } from "../../core/apiClient.js";
 import { useAuth } from "../../core/auth/AuthContext.jsx";
 import { useLanguage } from "../../core/i18n/LanguageContext.jsx";
+import { localizeCategory, localizeContributorName } from "../../core/i18n/localizeTaxonomy.js";
 import { EmptyState, ErrorState } from "../../shared/components/States.jsx";
 import { useDocumentTitle } from "../../shared/hooks/useDocumentTitle.js";
 import DocumentCirculationBox from "./DocumentCirculationBox.jsx";
@@ -146,7 +147,9 @@ export default function DocumentDetailPage() {
                       {person.role !== "author" && (
                         <span className="literature-panel__role">{t(`role.${person.role}`)}: </span>
                       )}
-                      <Link to={`/tra-cuu?q=${encodeURIComponent(person.name)}`}>{person.name}</Link>
+                      <Link to={`/tra-cuu?q=${encodeURIComponent(person.name)}`}>
+                        {localizeContributorName(person.name, lang)}
+                      </Link>
                     </Fragment>
                   ))}
                 </p>
@@ -189,7 +192,7 @@ export default function DocumentDetailPage() {
                   {doc.categories.map((cat) => (
                     <li key={cat.id || cat.name}>
                       <Link className="subject-tag" to={`/tra-cuu?q=${encodeURIComponent(cat.name)}`}>
-                        {cat.name}
+                        {localizeCategory(cat, lang)}
                       </Link>
                     </li>
                   ))}
