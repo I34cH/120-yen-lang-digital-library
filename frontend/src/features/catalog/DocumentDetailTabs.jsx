@@ -7,6 +7,7 @@ import {
   localizeCategory,
   localizeContributorName,
   localizeLanguage,
+  localizePublisher,
 } from "../../core/i18n/localizeTaxonomy.js";
 import { useToast } from "../../shared/components/ToastContext.jsx";
 import {
@@ -72,7 +73,7 @@ export default function DocumentDetailTabs({ doc, activeTab, onSelectTab, lang, 
     { label: t("detail.meta.authors"), value: contributorsByRole("author") },
     { label: t("detail.meta.supervisors"), value: contributorsByRole("supervisor") },
     { label: t("detail.meta.editors"), value: contributorsByRole("editor") },
-    { label: t("detail.meta.publisher"), value: doc.publisher },
+    { label: t("detail.meta.publisher"), value: localizePublisher(doc.publisher, lang) },
     { label: t("detail.meta.year"), value: doc.pub_year || doc.pub_year_raw, tabular: true },
     { label: t("detail.meta.isbn"), value: doc.isbn, mono: true },
     { label: t("detail.meta.language"), value: localizeLanguage(doc.language, lang) },

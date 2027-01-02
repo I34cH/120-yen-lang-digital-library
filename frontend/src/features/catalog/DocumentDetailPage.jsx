@@ -3,7 +3,7 @@ import { Link, useParams, useSearchParams } from "react-router";
 import { apiRequest } from "../../core/apiClient.js";
 import { useAuth } from "../../core/auth/AuthContext.jsx";
 import { useLanguage } from "../../core/i18n/LanguageContext.jsx";
-import { localizeCategory, localizeContributorName } from "../../core/i18n/localizeTaxonomy.js";
+import { localizeCategory, localizeContributorName, localizePublisher } from "../../core/i18n/localizeTaxonomy.js";
 import { EmptyState, ErrorState } from "../../shared/components/States.jsx";
 import { useDocumentTitle } from "../../shared/hooks/useDocumentTitle.js";
 import DocumentCirculationBox from "./DocumentCirculationBox.jsx";
@@ -160,7 +160,7 @@ export default function DocumentDetailPage() {
                   {doc.publisher && (
                     <>
                       <span>{t("detail.publishedBy")} </span>
-                      <strong>{doc.publisher}</strong>
+                      <strong>{localizePublisher(doc.publisher, lang)}</strong>
                     </>
                   )}
                   {(doc.pub_year || doc.pub_year_raw) && (

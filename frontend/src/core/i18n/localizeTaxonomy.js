@@ -54,6 +54,17 @@ const FACULTY_MAP = new Map([
   ["khoa vật lý", { vi: "Khoa Vật lý", en: "Faculty of Physics" }],
 ]);
 
+const PUBLISHER_MAP = new Map([
+  ["nxb đại học quốc gia hà nội", { vi: "NXB Đại học Quốc gia Hà Nội", en: "VNU Press, Hanoi" }],
+  ["nhà xuất bản đại học quốc gia hà nội", { vi: "Nhà xuất bản Đại học Quốc gia Hà Nội", en: "VNU Press, Hanoi" }],
+  ["nxb khoa học và kỹ thuật", { vi: "NXB Khoa học và Kỹ thuật", en: "Science and Technics Publishing House" }],
+  ["nhà xuất bản khoa học và kỹ thuật", { vi: "Nhà xuất bản Khoa học và Kỹ thuật", en: "Science and Technics Publishing House" }],
+  ["nxb giáo dục việt nam", { vi: "NXB Giáo dục Việt Nam", en: "Vietnam Education Publishing House" }],
+  ["nhà xuất bản giáo dục việt nam", { vi: "Nhà xuất bản Giáo dục Việt Nam", en: "Vietnam Education Publishing House" }],
+  ["nxb thông tin và truyền thông", { vi: "NXB Thông tin và Truyền thông", en: "Information and Communications Publishing House" }],
+  ["nxb bách khoa hà nội", { vi: "NXB Bách khoa Hà Nội", en: "Hanoi University of Science and Technology Press" }],
+]);
+
 const READER_TYPE_MAP = new Map([
   ["student", { vi: "Sinh viên", en: "Student" }],
   ["sinh viên", { vi: "Sinh viên", en: "Student" }],
@@ -157,6 +168,17 @@ export function localizeCategory(category, lang) {
 
 export function localizeFaculty(faculty, lang) {
   return resolveEntry(FACULTY_MAP, faculty, lang);
+}
+
+export function localizePublisher(publisher, lang) {
+  if (!publisher) return "";
+  const safeLang = lang === "en" ? "en" : "vi";
+  const key = normalizeKey(typeof publisher === "object" ? publisher.name || publisher.code : publisher);
+  const fromPub = PUBLISHER_MAP.get(key);
+  if (fromPub) return fromPub[safeLang];
+  const fromFaculty = FACULTY_MAP.get(key);
+  if (fromFaculty) return fromFaculty[safeLang];
+  return resolveEntry(PUBLISHER_MAP, publisher, lang);
 }
 
 export function localizeReaderType(readerType, lang) {

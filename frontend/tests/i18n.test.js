@@ -7,6 +7,7 @@ import {
   localizeContributorName,
   localizeFaculty,
   localizeLanguage,
+  localizePublisher,
   localizeReaderType,
 } from "../src/core/i18n/localizeTaxonomy.js";
 import vi from "../src/core/i18n/messages/vi.js";
@@ -46,6 +47,8 @@ test("localizeLanguage, localizeFaculty, localizeReaderType, localizeContributor
   assert.equal(localizeLanguage("en", "en"), "English");
 
   assert.equal(localizeFaculty("Khoa Toán - Cơ - Tin học", "en"), "Faculty of Mathematics, Mechanics & Informatics");
+  assert.equal(localizePublisher("Trung tâm Tư liệu Khoa", "en"), "Faculty Documentation Centre");
+  assert.equal(localizePublisher("NXB Đại học Quốc gia Hà Nội", "en"), "VNU Press, Hanoi");
   assert.equal(localizeReaderType("student", "en"), "Student");
   assert.equal(localizeReaderType("student", "vi"), "Sinh viên");
 
