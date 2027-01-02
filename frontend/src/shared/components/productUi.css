@@ -20,7 +20,7 @@
 
 .err-boundary__card h1 {
   font-family: var(--font-display);
-  font-size: 1.35rem;
+  font-size: var(--text-xl);
   color: var(--error-title);
   margin-bottom: var(--space-2);
 }
@@ -68,7 +68,7 @@
 .ui-dialog__title,
 .cern-dialog__title {
   font-family: var(--font-display);
-  font-size: 1.2rem;
+  font-size: var(--text-xl);
   margin: 0 0 var(--space-2);
   color: var(--ink);
 }

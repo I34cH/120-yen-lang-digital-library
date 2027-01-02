@@ -103,10 +103,10 @@
 
 .logo__text {
   font-family: var(--font-display);
-  font-size: 1.075rem;
+  font-size: var(--text-lg);
   font-weight: 700;
-  line-height: 1.12;
-  letter-spacing: -0.015em;
+  line-height: var(--leading-heading);
+  letter-spacing: var(--tracking-heading);
   color: inherit;
 }
 
@@ -132,7 +132,7 @@
   padding: 0 13px;
   border-radius: var(--radius);
   color: var(--header-sub);
-  font-size: 0.9125rem;
+  font-size: var(--text-md);
   font-weight: 500;
   text-decoration: none;
   transition:
@@ -319,7 +319,7 @@
   background: var(--badge-out-bg);
   border-bottom: 1px solid var(--badge-out-border);
   color: var(--badge-out-fg);
-  font-size: 0.875rem;
+  font-size: var(--text-md);
   font-weight: 600;
 }
 
@@ -401,10 +401,10 @@
 
 .band__title {
   font-family: var(--font-display);
-  font-size: clamp(1.85rem, 3.4vw, 2.75rem);
+  font-size: var(--text-3xl);
   font-weight: 600;
-  line-height: 1.14;
-  letter-spacing: -0.02em;
+  line-height: var(--leading-display);
+  letter-spacing: var(--tracking-heading);
   color: var(--ink);
 }
 
@@ -416,7 +416,7 @@
 .band__lead {
   max-width: 58ch;
   color: var(--text-soft);
-  font-size: clamp(1rem, 1.2vw, 1.075rem);
+  font-size: var(--text-lg);
   line-height: 1.65;
 }
 
@@ -470,7 +470,7 @@
 
 .site-footer__library-full {
   font-family: var(--font-display);
-  font-size: 0.96rem;
+  font-size: var(--text-base);
   font-weight: 700;
   line-height: 1.28;
   color: var(--footer-heading);
@@ -482,7 +482,7 @@
   border-bottom: 1px solid var(--footer-border);
   color: var(--footer-heading);
   font-family: var(--font-display);
-  font-size: 0.875rem;
+  font-size: var(--text-md);
   font-weight: 700;
   letter-spacing: 0.02em;
   text-transform: uppercase;
@@ -512,7 +512,7 @@
   align-items: center;
   min-block-size: 28px;
   color: var(--footer-fg);
-  font-size: 0.875rem;
+  font-size: var(--text-md);
   line-height: 1.4;
   text-decoration: none;
   transition: color var(--duration-fast) ease;
@@ -525,7 +525,7 @@
 }
 
 .site-footer__links--meta li {
-  font-size: 0.85rem;
+  font-size: var(--text-md);
   color: var(--footer-muted);
   line-height: 1.5;
 }
@@ -550,7 +550,7 @@
 }
 
 .site-footer__credit {
-  font-size: 0.8125rem;
+  font-size: var(--text-sm);
   color: var(--footer-muted);
 }
 
@@ -746,7 +746,7 @@
     width: 100%;
     min-height: 46px;
     padding: 0 14px;
-    font-size: 0.975rem;
+    font-size: var(--text-base);
   }
 
   .site-nav__list a[aria-current="page"] {
@@ -862,7 +862,7 @@
   }
 
   .logo__text {
-    font-size: 0.96rem;
+    font-size: var(--text-base);
   }
 
   .site-nav__toggle {
@@ -877,6 +877,6 @@
   .lang-toggle {
     padding: 0 8px;
     gap: 4px;
-    font-size: 0.78125rem;
+    font-size: var(--text-sm);
   }
 }

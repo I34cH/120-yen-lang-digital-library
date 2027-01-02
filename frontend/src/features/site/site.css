@@ -68,17 +68,17 @@
 
 .hero__title {
   font-family: var(--font-display);
-  font-size: clamp(1.9rem, 4.6vw, 3.6rem);
+  font-size: var(--text-display);
   font-weight: 700;
-  line-height: 1.08;
-  letter-spacing: -0.03em;
+  line-height: var(--leading-display);
+  letter-spacing: var(--tracking-display);
   color: #ffffff;
   text-shadow: 0 1px 12px rgb(10 18 30 / 0.28);
 }
 
 .hero__lead {
   max-width: 56ch;
-  font-size: clamp(1rem, 1.3vw, 1.125rem);
+  font-size: var(--text-lg);
   line-height: 1.62;
   color: rgb(255 255 255 / 0.94);
   text-shadow: 0 1px 8px rgb(10 18 30 / 0.24);
@@ -103,7 +103,7 @@
   background: rgb(16 24 38 / 0.44);
   backdrop-filter: blur(6px);
   color: rgb(255 255 255 / 0.94);
-  font-size: 0.84375rem;
+  font-size: var(--text-sm);
   font-weight: 500;
   text-decoration: none;
   transition:
@@ -225,7 +225,7 @@
 
 .collection-item__title {
   font-family: var(--font-display);
-  font-size: 1.2rem;
+  font-size: var(--text-xl);
   font-weight: 600;
   color: var(--ink);
   transition: color var(--duration-fast) ease;
@@ -293,7 +293,7 @@
   border-radius: 50%;
   background: var(--paper);
   font-family: var(--font-mono);
-  font-size: 0.8125rem;
+  font-size: var(--text-sm);
   font-weight: 700;
   letter-spacing: 0.02em;
   line-height: 1;
@@ -315,7 +315,7 @@
 .steps-ruled__item h3 {
   margin: 4px 0 5px;
   font-family: var(--font-display);
-  font-size: 1.1rem;
+  font-size: var(--text-lg);
   font-weight: 600;
   color: var(--ink);
   transition: color var(--duration-fast) ease;
@@ -327,7 +327,7 @@
 
 .steps-ruled__item p {
   margin: 0;
-  font-size: 0.9375rem;
+  font-size: var(--text-md);
   line-height: 1.55;
   color: var(--text-soft);
 }
@@ -361,14 +361,14 @@
 .home-editorial__note h3 {
   margin: 0;
   font-family: var(--font-display);
-  font-size: 1.25rem;
+  font-size: var(--text-xl);
   font-weight: 600;
   color: var(--ink);
 }
 
 .home-editorial__note p {
   margin: 0;
-  font-size: 0.9375rem;
+  font-size: var(--text-md);
   line-height: 1.6;
   color: var(--text-soft);
 }
@@ -405,7 +405,7 @@
 }
 
 .collection-item__desc {
-  font-size: 0.95rem;
+  font-size: var(--text-base);
   line-height: 1.56;
   color: var(--text-soft);
 }
@@ -462,7 +462,7 @@
 
 .service-feature__body h3 {
   font-family: var(--font-display);
-  font-size: 1.25rem;
+  font-size: var(--text-xl);
   font-weight: 600;
   color: var(--ink);
   transition: color var(--duration-fast) ease;
@@ -475,7 +475,7 @@
 .service-feature__body p {
   max-width: 56ch;
   color: var(--text-soft);
-  font-size: 0.975rem;
+  font-size: var(--text-base);
   line-height: 1.62;
 }
 
@@ -486,7 +486,7 @@
   margin-top: auto;
   min-height: 44px;
   color: var(--accent-warm);
-  font-size: 0.9375rem;
+  font-size: var(--text-md);
   font-weight: 600;
   text-decoration: none;
 }
@@ -538,7 +538,7 @@
 }
 
 .services-notes h3 {
-  font-size: 1.025rem;
+  font-size: var(--text-base);
   font-weight: 600;
   color: var(--ink);
   transition: color var(--duration-fast) ease;
@@ -550,7 +550,7 @@
 
 .services-notes p {
   color: var(--text-soft);
-  font-size: 0.96rem;
+  font-size: var(--text-base);
   line-height: 1.62;
 }
 
@@ -575,20 +575,20 @@
 
 .steps-grid__no {
   font-family: var(--font-display);
-  font-size: 1.5rem;
+  font-size: var(--text-2xl);
   font-weight: 600;
   line-height: 1;
   color: var(--accent-warm);
 }
 
 .steps-grid__item h3 {
-  font-size: 1.075rem;
+  font-size: var(--text-lg);
   color: var(--ink);
 }
 
 .steps-grid__item p {
   color: var(--text-soft);
-  font-size: 0.96rem;
+  font-size: var(--text-base);
   line-height: 1.62;
 }
 
@@ -605,7 +605,7 @@
 
 .about-feature__title {
   font-family: var(--font-display);
-  font-size: clamp(1.25rem, 1.8vw, 1.45rem);
+  font-size: var(--text-2xl);
   font-weight: 600;
   line-height: 1.26;
   color: var(--ink);
@@ -633,7 +633,7 @@
 .about-feature__body p {
   max-width: 58ch;
   color: var(--text-soft);
-  font-size: 0.975rem;
+  font-size: var(--text-base);
   line-height: 1.65;
 }
 
@@ -707,7 +707,7 @@
 }
 
 .missions h3 {
-  font-size: 1.025rem;
+  font-size: var(--text-base);
   transition: color var(--duration-fast) ease;
 }
 
@@ -717,7 +717,7 @@
 
 .missions p {
   color: var(--text-soft);
-  font-size: 0.95rem;
+  font-size: var(--text-base);
   line-height: 1.6;
 }
 
@@ -738,12 +738,12 @@
 
 .collection h3 {
   font-family: var(--font-display);
-  font-size: 1.15rem;
+  font-size: var(--text-lg);
 }
 
 .collection p {
   color: var(--text-soft);
-  font-size: 0.95rem;
+  font-size: var(--text-base);
 }
 
 .audience-card {
@@ -775,7 +775,7 @@
 .audience-card__sub {
   margin: 0;
   color: var(--muted);
-  font-size: 0.9rem;
+  font-size: var(--text-md);
   font-weight: 500;
 }
 
@@ -783,7 +783,7 @@
 .audience-card h3 {
   margin: 0;
   font-family: var(--font-display);
-  font-size: clamp(1.25rem, 2vw, 1.5rem);
+  font-size: var(--text-2xl);
   font-weight: 700;
   letter-spacing: -0.02em;
   color: var(--ink);
@@ -808,7 +808,7 @@
   gap: 12px;
   align-items: start;
   color: var(--text);
-  font-size: 0.95rem;
+  font-size: var(--text-base);
   line-height: 1.55;
 }
 
@@ -851,7 +851,7 @@
   margin: 0;
   max-width: 52ch;
   color: var(--text-soft);
-  font-size: 0.875rem;
+  font-size: var(--text-md);
   line-height: 1.5;
 }
 
@@ -905,7 +905,7 @@
 .collection-guide__head h3 {
   margin: 0;
   font-family: var(--font-display);
-  font-size: 1.05rem;
+  font-size: var(--text-base);
   font-weight: 600;
   color: var(--ink);
 }
@@ -916,14 +916,14 @@
 
 .collection-guide__mode {
   color: var(--muted);
-  font-size: 0.84375rem;
+  font-size: var(--text-sm);
   font-weight: 500;
 }
 
 .collection-guide__main p {
   margin: 0;
   color: var(--text-soft);
-  font-size: 0.9rem;
+  font-size: var(--text-md);
   line-height: 1.5;
 }
 
@@ -972,7 +972,7 @@
   padding: 6px 12px;
   border-radius: var(--radius);
   color: var(--text-soft);
-  font-size: 0.9rem;
+  font-size: var(--text-md);
   font-weight: 500;
   text-decoration: none;
   transition:
@@ -982,7 +982,7 @@
 
 .services__toc-no {
   font-family: var(--font-mono);
-  font-size: 0.78rem;
+  font-size: var(--text-sm);
   color: var(--muted);
 }
 
@@ -1013,7 +1013,7 @@
 
 .service__no {
   font-family: var(--font-display);
-  font-size: 1.25rem;
+  font-size: var(--text-xl);
   font-weight: 600;
   color: var(--accent-warm);
 }
@@ -1033,7 +1033,7 @@
 
 .service h2 {
   font-family: var(--font-display);
-  font-size: clamp(1.3rem, 2.2vw, 1.6rem);
+  font-size: var(--text-2xl);
 }
 
 .service ul {
@@ -1113,13 +1113,13 @@
 
 .contact__details dt {
   color: var(--muted);
-  font-size: 0.8125rem;
+  font-size: var(--text-sm);
   font-weight: 600;
 }
 
 .contact__details dd {
   margin: 0;
-  font-size: 1rem;
+  font-size: var(--text-base);
   font-weight: 600;
   color: var(--ink);
 }
@@ -1143,7 +1143,7 @@
   padding: 16px 6px;
   color: var(--ink);
   font-family: var(--font-display);
-  font-size: 1.075rem;
+  font-size: var(--text-lg);
   font-weight: 600;
   line-height: 1.4;
   list-style: none;
@@ -1195,7 +1195,7 @@
   margin: 0;
   max-width: 64ch;
   color: var(--text-soft);
-  font-size: 0.95rem;
+  font-size: var(--text-base);
   line-height: 1.65;
 }
 
@@ -1219,7 +1219,7 @@
 .not-found__code {
   font-family: var(--font-display);
   color: var(--accent-warm);
-  font-size: clamp(3.2rem, 7vw, 5rem);
+  font-size: var(--text-display);
   font-weight: 600;
   line-height: 0.95;
   font-variant-numeric: tabular-nums;
@@ -1228,7 +1228,7 @@
 .not-found__lead {
   max-width: 54ch;
   color: var(--text-soft);
-  font-size: 1.025rem;
+  font-size: var(--text-base);
 }
 
 /* ---------- Responsive Breakpoints ---------- */
