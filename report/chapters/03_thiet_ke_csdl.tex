@@ -1,0 +1,164 @@
+\chapter{Thiết kế cơ sở dữ liệu quan hệ}
+
+\section{Phân rã thực thể và chuẩn hoá lược đồ}
+
+Lược đồ cơ sở dữ liệu trên PostgreSQL 16 \cite{postgresql16docs} được thiết kế theo lý thuyết chuẩn hoá 3NF/BCNF \cite{silberschatz2020database,elmasri2016fundamentals} nhằm loại bỏ dư thừa cập nhật và phụ thuộc bắc cầu. Toàn bộ cơ sở dữ liệu gồm \textbf{28 bảng nghiệp vụ} chia thành năm phân hệ liên kết chặt chẽ và \textbf{3 bảng hệ thống} (\texttt{schema\_migrations}, \texttt{roles}, \texttt{users}). Kiến trúc quan hệ tổng quát giữa năm phân hệ thực thể và ba khung nhìn tính động được trình bày tại Hình~\ref{fig:erd-overview}, còn danh mục chi tiết toàn bộ 28 bảng nghiệp vụ được tổng hợp tại Bảng~\ref{tab:schema-28-tables}.
+
+\begin{figure}[H]
+  \centering
+  \begin{tikzpicture}[
+    node distance=0.85cm and 0.9cm,
+    group/.style={
+      rectangle, draw=NavyPrimary, line width=0.85pt, rounded corners=3pt,
+      fill=BoxFill, text width=6.1cm, align=left, inner sep=6pt, font=\footnotesize
+    },
+    viewbox/.style={
+      rectangle, draw=CrimsonAccent, line width=0.85pt, dashed, rounded corners=3pt,
+      fill=CrimsonAccent!6, text width=13.2cm, align=center, inner sep=6pt, font=\footnotesize
+    },
+    rel/.style={-{Stealth[length=2.4mm]}, line width=0.8pt, color=NavyPrimary}
+  ]
+    \node[group] (pa) {%
+      \textbf{\color{NavyPrimary}Phân hệ A -- Tài khoản và Bạn đọc (4 bảng nghiệp vụ)}\\
+      \texttt{faculties}, \texttt{reader\_types}, \texttt{readers}, \texttt{reader\_status\_history}
+      (gắn hệ thống \texttt{roles}, \texttt{users})
+    };
+
+    \node[group, right=0.85cm of pa] (pb) {%
+      \textbf{\color{NavyPrimary}Phân hệ B -- Danh mục, Bản sao, Tệp số (9 bảng)}\\
+      \texttt{categories}, \texttt{publishers}, \texttt{authors}, \texttt{shelves}, \texttt{titles},
+      \texttt{title\_contributors}, \texttt{book\_copies}, \texttt{copy\_status\_history}, \texttt{title\_files}
+    };
+
+    \node[group, below=0.9cm of pa] (pc) {%
+      \textbf{\color{NavyPrimary}Phân hệ C -- Lưu thông, Giữ chỗ, Phạt (7 bảng)}\\
+      \texttt{loans}, \texttt{loan\_items}, \texttt{loan\_renewals}, \texttt{reservations},
+      \texttt{fines}, \texttt{fine\_payments}, \texttt{notifications}
+    };
+
+    \node[group, right=0.85cm of pc] (pd) {%
+      \textbf{\color{NavyPrimary}Phân hệ D -- Nhập liệu và Chất lượng (4 bảng)}\\
+      \texttt{import\_batches}, \texttt{import\_rows}, \texttt{title\_field\_flags}, \texttt{catalog\_edits}
+    };
+
+    \node[group, below=0.85cm of $(pc.south)!0.5!(pd.south)$, text width=13.2cm] (pe) {%
+      \textbf{\color{NavyPrimary}Phân hệ E -- Hành vi bạn đọc và Phản hồi học liệu (4 bảng)}\\
+      \texttt{search\_logs}, \texttt{title\_views}, \texttt{bookmarks}, \texttt{purchase\_requests}
+      (dữ liệu hành vi nghiệp vụ phục vụ báo cáo B1--B6, S7 và đề xuất mua sách M10)
+    };
+
+    \node[viewbox, below=0.75cm of pe] (views) {%
+      \textbf{\color{CrimsonAccent}03 Khung nhìn tính động (không lưu cột dẫn xuất):}
+      \texttt{v\_title\_availability} \quad|\quad \texttt{v\_title\_quality} \quad|\quad \texttt{v\_reader\_debt}
+    };
+
+    \draw[rel] (pa) -- (pc);
+    \draw[rel] (pb) -- (pc);
+    \draw[rel] (pb) -- (pd);
+    \draw[rel] (pc.south) -- (pc.south |- pe.north);
+    \draw[rel] (pd.south) -- (pd.south |- pe.north);
+    \draw[rel, dashed, color=CrimsonAccent] (pe.south) -- (views.north);
+  \end{tikzpicture}
+  \caption{Sơ đồ liên kết năm phân hệ thực thể (28 bảng nghiệp vụ) và ba khung nhìn tính động}
+  \label{fig:erd-overview}
+\end{figure}
+
+Quyết định chuẩn hoá thể hiện rõ ở ba điểm kỹ thuật. Thứ nhất, các tham số chính sách lưu thông (\texttt{max\_items}, \texttt{loan\_days}, \texttt{max\_renewals}, \texttt{fine\_per\_day}, \texttt{max\_debt}) được tách khỏi \texttt{readers} sang bảng \texttt{reader\_types}, loại bỏ phụ thuộc bắc cầu từ mã bạn đọc qua loại bạn đọc tới hạn mức mượn. Thứ hai, quan hệ nhiều--nhiều giữa đầu tài liệu và cá nhân (tác giả, giảng viên hướng dẫn, chủ biên) được chuẩn hoá qua cặp bảng \texttt{authors} và \texttt{title\_contributors} với khoá chính tổng hợp \texttt{(title\_id, author\_id, role)}, đồng thời giữ nguyên chuỗi thô \texttt{authors\_raw} và \texttt{supervisor\_raw} để truy vết nguồn Excel. Thứ ba, mọi dữ liệu giao dịch thanh toán phạt tách riêng bảng \texttt{fine\_payments} (cho phép thu nhiều lần và ghi nhận hoàn tiền \texttt{refund}) thay vì ghi đè trực tiếp cột số tiền trên \texttt{fines}.
+
+\begin{table}[H]
+  \centering
+  \caption{Danh mục 28 bảng nghiệp vụ phân nhóm theo năm phân hệ chức năng}
+  \label{tab:schema-28-tables}
+  \scriptsize
+  \begin{tabularx}{\textwidth}{L{2.8cm} C{0.9cm} L{5.4cm} Y}
+    \toprule
+    \textbf{Phân hệ} & \textbf{Số bảng} & \textbf{Tên bảng trong PostgreSQL} & \textbf{Vai trò chính} \\
+    \midrule
+    A. Bạn đọc và chính sách & 4 & \texttt{faculties}, \texttt{reader\_types}, \texttt{readers}, \texttt{reader\_status\_history} & Lưu đơn vị, chính sách hạn mức, hồ sơ thẻ và lịch sử duyệt/khoá/đóng/cấp lại thẻ \\
+    B. Danh mục, bản sao, tệp số & 9 & \texttt{categories}, \texttt{publishers}, \texttt{authors}, \texttt{shelves}, \texttt{titles}, \texttt{title\_contributors}, \texttt{book\_copies}, \texttt{copy\_status\_history}, \texttt{title\_files} & Lưu siêu dữ liệu 6 loại tư liệu, liên kết N--N người đóng góp, tồn kho mã vạch và siêu dữ liệu tệp PDF/ảnh bìa \\
+    C. Lưu thông, giữ chỗ, phạt & 7 & \texttt{loans}, \texttt{loan\_items}, \texttt{loan\_renewals}, \texttt{reservations}, \texttt{fines}, \texttt{fine\_payments}, \texttt{notifications} & Xử lý phiếu mượn, trả, gia hạn, hàng chờ đặt giữ chỗ, phiếu phạt/biên lai và thông báo chống trùng \\
+    D. Nhập liệu và chất lượng & 4 & \texttt{import\_batches}, \texttt{import\_rows}, \texttt{title\_field\_flags}, \texttt{catalog\_edits} & Quản lý lô nhập Excel (JSONB thô), cờ hậu kiểm trường dữ liệu và lịch sử sửa/hoàn tác biên mục \\
+    E. Hành vi và phản hồi & 4 & \texttt{search\_logs}, \texttt{title\_views}, \texttt{bookmarks}, \texttt{purchase\_requests} & Ghi nhận lượt tìm kiếm, lượt xem/tải tệp, danh sách đọc cá nhân và đề xuất mua sách \\
+    \midrule
+    \textit{Bảng hệ thống (ngoài 28 bảng)} & \textit{3} & \texttt{schema\_migrations}, \texttt{roles}, \texttt{users} & \textit{Quản lý phiên bản migration, vai trò và thông tin xác thực mật khẩu bcrypt} \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\section{Ràng buộc toàn vẹn, chỉ mục một phần và khung nhìn tính động}
+
+Nhằm bảo vệ tính nhất quán ngay ở tầng cơ sở dữ liệu mà không phụ thuộc hoàn toàn vào lớp ứng dụng, lược đồ thiết lập đầy đủ khoá ngoại \texttt{ON DELETE RESTRICT}, ràng buộc miền giá trị \texttt{CHECK} và các chỉ mục duy nhất một phần (Partial Unique Index). Các ràng buộc trọng yếu được tóm tắt trong Bảng~\ref{tab:db-constraints}.
+
+\begin{table}[H]
+  \centering
+  \caption{Các ràng buộc toàn vẹn và chỉ mục duy nhất một phần cốt lõi trong PostgreSQL 16}
+  \label{tab:db-constraints}
+  \small
+  \begin{tabularx}{\textwidth}{L{3.1cm} Y}
+    \toprule
+    \textbf{Bảng đích} & \textbf{Ràng buộc toàn vẹn và chỉ mục duy nhất thực thi ở tầng CSDL} \\
+    \midrule
+    \texttt{users} & Chỉ mục duy nhất không phân biệt hoa thường trên \texttt{lower(email) WHERE email IS NOT NULL} (migration 005) \\
+    \texttt{readers} & \texttt{card\_no}, \texttt{student\_code} duy nhất; ràng buộc \texttt{CHECK} chỉ cho phép \texttt{card\_no}, \texttt{reader\_type\_id}, \texttt{faculty\_id} nhận \texttt{NULL} khi \texttt{status = 'pending'} \\
+    \texttt{titles} & \texttt{call\_number} duy nhất; \texttt{doc\_type} thuộc 6 giá trị; \texttt{pub\_year} thuộc đoạn 1800 đến năm hiện tại; năm cột học thuật (\texttt{degree\_level}, \texttt{cohort}...) chỉ khác \texttt{NULL} với nhóm luận văn/luận án/khoá luận/báo cáo khoa học \\
+    \texttt{book\_copies} & \texttt{barcode} duy nhất; \texttt{price >= 0}; \texttt{FK title\_id ON DELETE RESTRICT}; trigger kiểm tra bảng chuyển trạng thái hợp lệ \\
+    \texttt{loan\_items} & \texttt{due\_at > borrowed\_at}; \texttt{returned\_at >= borrowed\_at}; \textbf{Partial Unique Index} trên \texttt{(copy\_id) WHERE status = 'borrowed'} chặn tuyệt đối mượn trùng cùng bản sao \\
+    \texttt{reservations} & \textbf{Partial Unique Index} trên \texttt{(reader\_id, title\_id) WHERE status IN ('waiting','ready')} chặn một bạn đọc đặt giữ chỗ trùng đầu tài liệu \\
+    \texttt{fines}, \texttt{fine\_payments} & \texttt{amount > 0}; bắt buộc \texttt{loan\_item\_id} khi \texttt{type <> 'card\_fee'}; bắt buộc \texttt{waive\_reason} khi \texttt{status = 'waived'}; \texttt{receipt\_no} duy nhất \\
+    \texttt{title\_files} & \texttt{sha256} duy nhất trong các tệp chưa xoá mềm; \textbf{Partial Unique Index} trên \texttt{(title\_id) WHERE kind = 'cover' AND deleted\_at IS NULL} bảo đảm mỗi tài liệu chỉ có tối đa một ảnh bìa hoạt động \\
+    \texttt{notifications} & Ràng buộc \texttt{UNIQUE (reader\_id, type, ref\_id, created\_date)} bảo đảm job nhắc hạn chạy lại nhiều lần trong ngày không tạo bản ghi trùng \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+Ba khung nhìn tính động phục vụ trực tiếp các truy vấn đọc và kiểm soát nghiệp vụ:
+\begin{itemize}[leftmargin=1.5em]
+  \item \texttt{v\_title\_availability}: Tổng hợp các chỉ số tồn kho tính động gồm tổng bản sao chưa thanh lý (\texttt{total}), tổng bản cho mượn (\texttt{lend\_total}), số bản cho mượn đang sẵn sàng (\texttt{lend\_available}), số bản tạm ngưng phục vụ (\texttt{out\_of\_service}), hạn trả sớm nhất dự kiến (\texttt{earliest\_due\_at}), số người đang chờ giữ chỗ (\texttt{waiting\_count}) và danh sách mã kệ (\texttt{shelves}), làm đầu vào để tầng giao diện (\texttt{describeAvailability} trong \texttt{availability.js}) suy ra năm trạng thái hiển thị trên trang Tra cứu và Chi tiết tài liệu.
+  \item \texttt{v\_title\_quality}: Đánh giá từng đầu tài liệu theo tập trường bắt buộc riêng cho từng loại tư liệu (bốn trường với sách/kỷ yếu/báo cáo khoa học và năm trường với luận án/luận văn/khoá luận), trừ các trường đã được thủ thư đánh dấu không xác định trong \texttt{title\_field\_flags}, từ đó tính điểm đầy đủ từ 0\% đến 100\%.
+  \item \texttt{v\_reader\_debt}: Tính tổng dư nợ còn lại của từng bạn đọc theo từng phiếu phạt chưa miễn và chưa hoàn tiền (\texttt{status NOT IN ('waived', 'refunded')}, cập nhật tại migration 006), trừ đi các khoản thu tương ứng trên từng phiếu trong \texttt{fine\_payments} để tránh trường hợp tiền đã thu của một phiếu đã miễn trừ nhầm sang phiếu khác, làm cơ sở cho kiểm tra điều kiện mượn L1 và báo cáo quá hạn S3.
+\end{itemize}
+
+\section{Hàm chuẩn hoá và vòng đời trạng thái bản sao}
+
+Cơ sở dữ liệu cung cấp hai hàm nội bộ đóng vai trò nền tảng cho truy vấn và nghiệp vụ. Hàm \texttt{fn\_normalize\_vi\_text(TEXT)} khai báo thuộc tính \texttt{IMMUTABLE STRICT PARALLEL SAFE}, thực hiện chuẩn hoá chữ thường, bỏ dấu tiếng Việt qua phần mở rộng \texttt{unaccent} và gom khoảng trắng, cho phép tạo chỉ mục biểu thức GIN \texttt{pg\_trgm}. Hàm \texttt{fn\_next\_due\_date(DATE, INTEGER, DATE)} tính ngày đến hạn trả sách, tự động lùi sang thứ Hai nếu rơi vào Chủ nhật và chặn không vượt quá ngày hết hạn thẻ.
+
+Đối với vòng đời bản sao vật lý, trigger cơ sở dữ liệu kết hợp tầng nghiệp vụ thực thi chính xác đồ thị chuyển trạng thái tại Hình~\ref{fig:copy-lifecycle}. Hai trạng thái \texttt{on\_loan} và \texttt{on\_hold} chỉ được thay đổi thông qua giao dịch lưu thông M5 hoặc giữ chỗ M6 (thủ thư không được đổi tay trực tiếp), còn \texttt{withdrawn} là trạng thái kết thúc không thể đảo ngược.
+
+\begin{figure}[H]
+  \centering
+  \begin{tikzpicture}[
+    node distance=1.4cm and 1.8cm,
+    st/.style={
+      rectangle, draw=NavyPrimary, line width=0.85pt, rounded corners=4pt,
+      fill=BoxFill, minimum width=2.4cm, minimum height=0.85cm, align=center, font=\footnotesize\ttfamily
+    },
+    term/.style={
+      rectangle, draw=CrimsonAccent, double, line width=0.85pt, rounded corners=4pt,
+      fill=CrimsonAccent!8, minimum width=2.4cm, minimum height=0.85cm, align=center, font=\footnotesize\ttfamily
+    },
+    ed/.style={-{Stealth[length=2.3mm]}, line width=0.75pt, color=NavyPrimary}
+  ]
+    \node[st] (avail) {available};
+    \node[st, right=2.1cm of avail] (loan) {on\_loan};
+    \node[st, below=1.4cm of loan] (hold) {on\_hold};
+    \node[st, left=2.1cm of avail] (repair) {in\_repair};
+    \node[st, below=1.4cm of avail] (lost) {lost};
+    \node[term, below=1.4cm of repair] (withdrawn) {withdrawn};
+
+    \draw[ed] (avail) to[bend left=16] node[above, font=\scriptsize] {Mượn (L1)} (loan);
+    \draw[ed] (loan) to[bend left=16] node[below, font=\scriptsize] {Trả (L2)} (avail);
+    \draw[ed] (loan) to[bend left=18] node[right, font=\scriptsize] {Trả có chờ} (hold);
+    \draw[ed] (hold) to[bend left=18] node[left, font=\scriptsize] {Nhận giữ chỗ} (loan);
+    \draw[ed] (hold) -- node[above, sloped, font=\scriptsize] {Hết hạn} (avail);
+    \draw[ed] (avail) to[bend left=16] node[above, font=\scriptsize] {Gửi sửa} (repair);
+    \draw[ed] (repair) to[bend left=16] node[below, font=\scriptsize] {Sửa xong} (avail);
+    \draw[ed] (avail) to[bend right=15] node[left, font=\scriptsize] {Kiểm kê mất} (lost);
+    \draw[ed] (lost) to[bend right=15] node[right, font=\scriptsize] {Tìm thấy} (avail);
+    \draw[ed] (loan) -- node[below, sloped, font=\scriptsize] {Báo mất} (lost);
+    \draw[ed] (avail) -- node[above, sloped, font=\scriptsize] {Thanh lý} (withdrawn);
+    \draw[ed] (repair) -- node[left, font=\scriptsize] {Thanh lý} (withdrawn);
+    \draw[ed] (lost) -- node[below, font=\scriptsize] {Thanh lý} (withdrawn);
+  \end{tikzpicture}
+  \caption{Đồ thị chuyển trạng thái hợp lệ của cột \texttt{book\_copies.status}}
+  \label{fig:copy-lifecycle}
+\end{figure}

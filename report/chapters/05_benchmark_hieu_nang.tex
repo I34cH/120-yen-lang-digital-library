@@ -1,0 +1,138 @@
+\chapter{Đánh giá hiệu năng và tối ưu chỉ mục}
+
+\section{Quy mô dữ liệu lớn và phương pháp thực nghiệm}
+
+Nhằm kiểm chứng hiệu năng thực tế của thiết kế cơ sở dữ liệu vượt ngưỡng yêu cầu tối thiểu của học phần (ít nhất 3 bảng nghiệp vụ từ 10.000 dòng trở lên và ít nhất 1 bảng từ 100.000 dòng trở lên), nhóm xây dựng kịch bản sinh dữ liệu quy mô lớn và đo hiệu năng tự động bằng hàm \texttt{generate\_series} tại \texttt{database/scripts/benchmark\_reports.py}. Kịch bản chạy trên một lược đồ tách biệt trong container \texttt{postgres:16-alpine} sạch (\texttt{PostgreSQL 16.16 on x86\_64-pc-linux-musl}) với cấu hình mặc định \texttt{shared\_buffers = 128MB}, \texttt{work\_mem = 4MB}, \texttt{effective\_cache\_size = 4GB}, \texttt{random\_page\_cost = 4} và \texttt{max\_parallel\_workers\_per\_gather = 2}.
+
+Quy mô thực tế được xác nhận bằng truy vấn đếm trực tiếp \texttt{COUNT(*)} trên từng bảng sau khi sinh dữ liệu, đạt tổng cộng \textbf{425.521 bản ghi nghiệp vụ} (cùng 12.004 bản ghi hệ thống), gồm \textbf{5 bảng nghiệp vụ đạt từ 10.000 dòng trở lên} và \textbf{2 bảng nghiệp vụ đạt trên 100.000 dòng} như trình bày ở Bảng~\ref{tab:benchmark-scale}.
+
+\begin{table}[H]
+  \centering
+  \caption{Quy mô dữ liệu benchmark trên PostgreSQL 16 so với bộ dữ liệu danh mục thực tế}
+  \label{tab:benchmark-scale}
+  \small
+  \begin{tabularx}{\textwidth}{L{3.2cm} R{2.4cm} R{2.4cm} Y}
+    \toprule
+    \textbf{Bảng} & \textbf{Bộ thực tế} & \textbf{Bộ benchmark} & \textbf{Vai trò đo hiệu năng và ngưỡng quy mô} \\
+    \midrule
+    \texttt{search\_logs} & Theo lượt dùng & \textbf{200.000} & Đạt ngưỡng $\ge 100.000$ dòng; đích đo \texttt{idx\_search\_logs\_searched\_at} \\
+    \texttt{loan\_items} & Theo giao dịch & \textbf{130.000} & Đạt ngưỡng $\ge 100.000$ dòng (200 quá hạn); đích đo chỉ mục một phần \\
+    \texttt{loans} & Theo giao dịch & \textbf{60.000} & Đạt ngưỡng $\ge 10.000$ dòng (trải đều 3 năm); đích đo lịch sử mượn \\
+    \texttt{readers} & Tài khoản demo & \textbf{12.000} & Đạt ngưỡng $\ge 10.000$ dòng; tham gia phép kết S3 và B5 \\
+    \texttt{book\_copies} & 3.351 & \textbf{11.000} & Đạt ngưỡng $\ge 10.000$ dòng (200 đang mượn, 10.800 trên kệ) \\
+    \texttt{fines} & Theo giao dịch & 9.000 & Tham gia nhánh \texttt{LATERAL} tính dư nợ trong báo cáo S3 \\
+    \texttt{titles} & 3.400 & 3.500 & Đích đo chỉ mục biểu thức GIN \texttt{idx\_titles\_title\_trgm} \\
+    Danh mục nền (4 bảng) & 21 & 21 & \texttt{reader\_types} (3), \texttt{faculties} (6), \texttt{shelves} (6), \texttt{categories} (6) \\
+    \midrule
+    \textbf{Tổng nghiệp vụ} & \textbf{--} & \textbf{425.521} & \textbf{5 bảng $\ge 10.000$ dòng; 2 bảng $\ge 100.000$ dòng} \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+Quy trình đo gồm hai giai đoạn tách biệt. Ở giai đoạn trước chỉ mục, kịch bản gỡ bỏ đúng bốn chỉ mục hiệu năng trên lược đồ tạm, chạy \texttt{ANALYZE} để cập nhật thống kê tối ưu hoá, rồi thực thi mỗi truy vấn năm lần liên tiếp và lấy \textbf{trung vị (median)} của \texttt{Execution Time} kèm toàn bộ kế hoạch \texttt{EXPLAIN (ANALYZE, BUFFERS, FORMAT TEXT)}. Ở giai đoạn sau chỉ mục, bốn chỉ mục được khởi tạo lại, chạy lại \texttt{ANALYZE} và lặp lại phép đo năm lượt theo cùng bộ tham số.
+
+\section{Kết quả so sánh trước và sau bốn chỉ mục hiệu năng}
+
+Bốn chỉ mục hiệu năng được cài đặt trong migration 004 nhằm giải quyết bốn nhóm điểm nghẽn truy vấn phổ biến nhất:
+\begin{enumerate}[leftmargin=1.5em]
+  \item \texttt{idx\_loan\_items\_due\_at\_borrowed} trên \texttt{loan\_items (due\_at) WHERE status = 'borrowed'}: chỉ mục một phần chỉ lập chỉ mục cho các lượt đang mượn thay vì toàn bộ 130.000 dòng lịch sử đã trả.
+  \item \texttt{idx\_search\_logs\_searched\_at} trên \texttt{search\_logs (searched\_at)}: hỗ trợ lọc cửa sổ thời gian cho các báo cáo hành vi B1, B2 và B4 trên 200.000 dòng.
+  \item \texttt{idx\_loans\_reader\_borrowed\_at} trên \texttt{loans (reader\_id, borrowed\_at DESC)}: chỉ mục ghép có thứ tự giảm dần phục vụ trực tiếp trang lịch sử bạn đọc và báo cáo B5 không cần toán tử sắp xếp.
+  \item \texttt{idx\_titles\_title\_trgm} dạng GIN trên \texttt{fn\_normalize\_vi\_text(title) gin\_trgm\_ops}: tăng tốc tìm kiếm chuỗi con không dấu \texttt{LIKE '\%...\%'} và so khớp mờ \texttt{pg\_trgm}.
+\end{enumerate}
+
+Kết quả đo trung vị năm lượt và lượng khối bộ nhớ đệm đọc (\texttt{shared hit}) trước và sau khi áp dụng bốn chỉ mục được tổng hợp tại Bảng~\ref{tab:benchmark-results} và trực quan hoá ở Hình~\ref{fig:benchmark-chart}.
+
+\begin{table}[H]
+  \centering
+  \caption{Kết quả đo trung vị 5 lượt \texttt{EXPLAIN (ANALYZE, BUFFERS)} trước và sau chỉ mục}
+  \label{tab:benchmark-results}
+  \scriptsize
+  \begin{tabularx}{\textwidth}{L{2.9cm} R{1.2cm} R{1.2cm} C{1.3cm} R{1.8cm} C{1.3cm} Y}
+    \toprule
+    \textbf{Truy vấn} & \textbf{Trước (ms)} & \textbf{Sau (ms)} & \textbf{Tăng tốc} & \textbf{Blocks (Tr $\rightarrow$ S)} & \textbf{Giảm Blocks} & \textbf{Chuyển đổi kế hoạch quét chính} \\
+    \midrule
+    S3: Quá hạn kèm nợ (trang 1, 10 dòng) & 4,10 & 0,41 & \textbf{10,1x} & 2.568 $\rightarrow$ 280 & -89,1\% & \texttt{Hash Join} + \texttt{Sort} $\rightarrow$ \texttt{Index Scan} + \texttt{Incremental Sort} \\
+    B2: Từ khoá 0 kết quả (14 ngày) & 22,80 & 1,76 & \textbf{13,0x} & 2.049 $\rightarrow$ 691 & -66,3\% & \texttt{Parallel Seq Scan} $\rightarrow$ \texttt{Bitmap Index Scan} \\
+    B4: Giờ cao điểm tra cứu (14 ngày) & 14,31 & 3,20 & \textbf{4,5x} & 2.012 $\rightarrow$ 691 & -65,7\% & \texttt{Seq Scan} $\rightarrow$ \texttt{Bitmap Index Scan} \\
+    B5/Loans: Lịch sử 20 phiếu mới nhất & 2,91 & 0,05 & \textbf{55,9x} & 500 $\rightarrow$ 4 & -99,2\% & \texttt{Seq Scan} + \texttt{Sort} $\rightarrow$ \texttt{Index Scan} trực tiếp \\
+    Catalog: Tra cứu không dấu \texttt{LIKE} & 16,01 & 0,65 & \textbf{24,6x} & 69 $\rightarrow$ 60 & -13,0\% & \texttt{Seq Scan} $\rightarrow$ \texttt{Bitmap Index Scan (GIN)} \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\begin{figure}[H]
+  \centering
+  \begin{tikzpicture}[x=0.38cm, y=0.72cm]
+    % Truc ngang (ms) tu 0 den 24 ms
+    \draw[->, line width=0.7pt, color=SlateMuted] (0,0) -- (26.5,0) node[right, font=\footnotesize] {Thời gian thực thi (ms)};
+    \foreach \x in {0,5,10,15,20,25} {
+      \draw[color=SlateMuted!40, dashed] (\x,0) -- (\x,10.6);
+      \draw (\x,0) -- (\x,-0.15) node[below, font=\scriptsize] {\x};
+    }
+
+    % Moi truy van co 2 cot ngang: Truoc (Crimson) va Sau (Navy)
+    % 1. B2 (y=9.2)
+    \node[left, font=\footnotesize, align=right] at (-0.3,9.5) {B2 (200k dòng)};
+    \fill[CrimsonAccent!80] (0,9.55) rectangle (22.80,10.15);
+    \node[right, font=\scriptsize] at (22.9,9.85) {22,80 ms};
+    \fill[NavyPrimary] (0,8.85) rectangle (1.76,9.45);
+    \node[right, font=\scriptsize\bfseries\color{NavyPrimary}] at (1.9,9.15) {1,76 ms (13,0x)};
+
+    % 2. Catalog pg_trgm (y=7.2)
+    \node[left, font=\footnotesize, align=right] at (-0.3,7.5) {Catalog \texttt{pg\_trgm}};
+    \fill[CrimsonAccent!80] (0,7.55) rectangle (16.01,8.15);
+    \node[right, font=\scriptsize] at (16.1,7.85) {16,01 ms};
+    \fill[NavyPrimary] (0,6.85) rectangle (0.65,7.45);
+    \node[right, font=\scriptsize\bfseries\color{NavyPrimary}] at (0.8,7.15) {0,65 ms (24,6x)};
+
+    % 3. B4 (y=5.2)
+    \node[left, font=\footnotesize, align=right] at (-0.3,5.5) {B4 (200k dòng)};
+    \fill[CrimsonAccent!80] (0,5.55) rectangle (14.31,6.15);
+    \node[right, font=\scriptsize] at (14.4,5.85) {14,31 ms};
+    \fill[NavyPrimary] (0,4.85) rectangle (3.20,5.45);
+    \node[right, font=\scriptsize\bfseries\color{NavyPrimary}] at (3.35,5.15) {3,20 ms (4,5x)};
+
+    % 4. S3 (y=3.2)
+    \node[left, font=\footnotesize, align=right] at (-0.3,3.5) {S3 (130k dòng)};
+    \fill[CrimsonAccent!80] (0,3.55) rectangle (4.10,4.15);
+    \node[right, font=\scriptsize] at (4.25,3.85) {4,10 ms};
+    \fill[NavyPrimary] (0,2.85) rectangle (0.41,3.45);
+    \node[right, font=\scriptsize\bfseries\color{NavyPrimary}] at (0.55,3.15) {0,41 ms (10,1x)};
+
+    % 5. B5/Loans (y=1.2)
+    \node[left, font=\footnotesize, align=right] at (-0.3,1.5) {B5/Loans (60k dòng)};
+    \fill[CrimsonAccent!80] (0,1.55) rectangle (2.91,2.15);
+    \node[right, font=\scriptsize] at (3.05,1.85) {2,91 ms};
+    \fill[NavyPrimary] (0,0.85) rectangle (0.12,1.45);
+    \node[right, font=\scriptsize\bfseries\color{NavyPrimary}] at (0.3,1.15) {0,05 ms (55,9x)};
+
+    % Chu giai
+    \fill[CrimsonAccent!80] (13.5,1.9) rectangle (15.0,2.45);
+    \node[right, font=\footnotesize] at (15.2,2.18) {Trước chỉ mục};
+    \fill[NavyPrimary] (13.5,1.05) rectangle (15.0,1.60);
+    \node[right, font=\footnotesize] at (15.2,1.32) {Sau chỉ mục};
+  \end{tikzpicture}
+  \caption{So sánh trung vị thời gian thực thi (ms) và hệ số tăng tốc trước và sau khi tạo bốn chỉ mục}
+  \label{fig:benchmark-chart}
+\end{figure}
+
+\section{Phân tích kế hoạch thực thi \texttt{EXPLAIN (ANALYZE, BUFFERS)}}
+
+Mức tăng tốc lớn nhất ghi nhận ở hai kịch bản có phân trang và chọn lọc cao. Đối với báo cáo \textbf{S3}, khi chưa có chỉ mục một phần \texttt{idx\_loan\_items\_due\_at\_borrowed}, bộ tối ưu phải quét toàn bộ tập 200 bản đang mượn, tạo bảng băm trên 11.000 dòng \texttt{book\_copies} rồi mới sắp xếp để lấy 10 dòng đầu, tiêu tốn 2.568 khối bộ nhớ đệm. Khi tạo chỉ mục một phần theo cột \texttt{due\_at}, PostgreSQL đọc trực tiếp theo đúng thứ tự hạn trả tăng dần và dừng sớm ngay sau 17 dòng đủ để trả trang đầu tiên, cắt giảm 89,1\% lượng khối phải đọc (còn 280 khối) và rút thời gian xuống 0,41 ms.
+
+\begin{lstlisting}[caption={Trích kế hoạch EXPLAIN (ANALYZE, BUFFERS) của S3 sau khi có chỉ mục một phần}]
+Nested Loop Left Join  (actual time=0.225..0.245 rows=10 loops=1)
+  Buffers: shared hit=280
+  ->  Limit  (actual time=0.207..0.209 rows=10 loops=1)
+        ->  Incremental Sort  (Sort Key: li.due_at, li.id; Presorted Key: li.due_at)
+              ->  Nested Loop  (actual time=0.089..0.188 rows=17 loops=1)
+                    ->  Index Scan using idx_loan_items_due_at_borrowed on loan_items li
+                          Index Cond: (due_at < '2026-12-22 07:46:49.434755+00')
+                          Buffers: shared hit=8
+                    ...
+Planning Time: 1.997 ms
+Execution Time: 0.420 ms
+\end{lstlisting}
+
+Tương tự, với truy vấn lịch sử phiếu mượn \textbf{B5/Loans} trên 60.000 bản ghi \texttt{loans}, chỉ mục ghép \texttt{(reader\_id, borrowed\_at DESC)} thay thế hoàn toàn phép quét tuần tự \texttt{Seq Scan} (500 khối) và bước sắp xếp \texttt{Sort} bằng một phép \texttt{Index Scan} trực tiếp chỉ đọc đúng 4 khối, tăng tốc 55,9 lần (từ 2,91 ms xuống 0,05 ms). Với truy vấn tra cứu danh mục tiếng Việt không dấu, chỉ mục GIN \texttt{idx\_titles\_title\_trgm} giảm thời gian thực thi từ 16,01 ms xuống 0,65 ms (24,6 lần) nhờ bỏ qua bước gọi hàm chuẩn hoá \texttt{fn\_normalize\_vi\_text} trên từng dòng trong toàn bảng \texttt{titles}.

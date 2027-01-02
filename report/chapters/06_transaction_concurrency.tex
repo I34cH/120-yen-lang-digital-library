@@ -1,0 +1,66 @@
+\chapter{Giao dịch đa bảng và kiểm thử tranh chấp đồng thời}
+
+\section{Thiết kế giao dịch đa bảng và thứ tự khoá chống khoá chết}
+
+Trong vận hành thư viện thực tế, các thao tác lưu thông và biên mục hiếm khi chỉ cập nhật một bảng đơn lẻ. Nếu một bước ghi thất bại giữa chừng mà không hoàn tác toàn bộ (rollback), dữ liệu sẽ rơi vào trạng thái bất nhất, chẳng hạn phiếu mượn đã tạo nhưng bản sao vẫn mang trạng thái sẵn sàng trên kệ. Do đó, bốn nhóm nghiệp vụ ghi đa bảng trong hệ thống đều được bọc trong đúng một giao dịch ACID trên PostgreSQL \cite{silberschatz2020database,postgresql16concurrency} như liệt kê tại Bảng~\ref{tab:transactions-overview}.
+
+\begin{table}[H]
+  \centering
+  \caption{Bốn nghiệp vụ ghi đa bảng chạy nguyên tử trong một giao dịch PostgreSQL}
+  \label{tab:transactions-overview}
+  \small
+  \begin{tabularx}{\textwidth}{L{2.8cm} L{5.4cm} Y}
+    \toprule
+    \textbf{Nghiệp vụ} & \textbf{Các bảng ghi trong một giao dịch} & \textbf{Tính chất nguyên tử kiểm chứng} \\
+    \midrule
+    Mượn tài liệu (L1) & \texttt{loans}, \texttt{loan\_items}, \texttt{book\_copies}, \texttt{copy\_status\_history}, \texttt{reservations} & Lỗi ở bản sao thứ ba của phiếu ba bản sẽ hoàn tác toàn bộ; hai bản đầu giữ nguyên trạng thái \texttt{available} \\
+    Trả tài liệu (L2) & \texttt{loan\_items}, \texttt{loans}, \texttt{fines}, \texttt{book\_copies}, \texttt{copy\_status\_history}, \texttt{reservations}, \texttt{notifications} & Tính phạt trễ/hỏng, chuyển bản cho người giữ chỗ đầu hàng và ghi thông báo đồng bộ trong một lượt cam kết \\
+    Thu phạt (M7) & \texttt{fine\_payments}, \texttt{fines} & Khoá dòng phiếu phạt trước khi cộng dồn số tiền đã nộp; chặn thu vượt dư nợ khi hai thủ thư cùng thu \\
+    Gộp trùng danh mục (M4c) & \texttt{title\_contributors}, \texttt{titles}, \texttt{authors}/\texttt{publishers}/\texttt{categories}, \texttt{catalog\_edits} & Bỏ qua dòng trùng khoá \texttt{(title\_id, author\_id, role)} trước khi chuyển liên kết và xoá bản nguồn; lỗi giữa chừng không làm mất liên kết \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+Khi nhiều phiên làm việc đồng thời truy cập chéo cùng tập tài nguyên (ví dụ một phiên thực hiện mượn tại quầy \texttt{checkout} trong khi phiên khác xác nhận nhận sách giữ chỗ \texttt{fulfill} cho cùng bạn đọc và cùng bản sao), khoá dòng không theo trật tự cố định có thể dẫn đến khoá chết (deadlock AB--BA). Hệ thống giải quyết triệt để nguy cơ này bằng quy tắc \textbf{thứ tự khoá toàn cục nhất quán}:
+\[
+  \texttt{readers} \;\longrightarrow\; \texttt{book\_copies}\text{ (sắp theo \texttt{id ASC})} \;\longrightarrow\; \texttt{loan\_items} \;\longrightarrow\; \texttt{reservations}
+\]
+Bên cạnh khoá bi quan \texttt{SELECT ... FOR UPDATE} ở lớp dịch vụ, cơ sở dữ liệu cung cấp lớp phòng thủ thứ hai bằng chỉ mục duy nhất một phần trên \texttt{loan\_items (copy\_id) WHERE status = 'borrowed'}. Khi xảy ra tranh chấp, giao dịch đến sau nhận mã HTTP \texttt{409 Conflict} thay vì ghi chồng dữ liệu.
+
+Đối với tình huống hai bản sao của cùng một đầu tài liệu được trả vào cùng một thời điểm khi hàng chờ đặt giữ chỗ có từ hai bạn đọc trở lên, hệ thống dùng mệnh đề \texttt{FOR UPDATE SKIP LOCKED} \cite{postgresql16concurrency} để lấy bản ghi \texttt{reservations} sớm nhất chưa bị phiên khác khoá, bảo đảm mỗi bản sao gán cho đúng một bạn đọc khác nhau.
+
+\begin{lstlisting}[caption={Phân bổ hàng chờ giữ chỗ không trùng lặp bằng FOR UPDATE SKIP LOCKED}]
+SELECT id, reader_id
+FROM reservations
+WHERE title_id = :title_id
+  AND status = 'waiting'
+ORDER BY requested_at ASC, id ASC
+LIMIT 1
+FOR UPDATE SKIP LOCKED;
+\end{lstlisting}
+
+\section{Kết quả kiểm thử tranh chấp song song}
+
+Toàn bộ các kịch bản tranh chấp đồng thời được kiểm thử tự động trong bộ kiểm thử tích hợp Backend bằng \texttt{ThreadPoolExecutor} kết hợp hàng rào đồng bộ \texttt{threading.Barrier} và kiểm tra trạng thái chờ trên \texttt{pg\_blocking\_pids} để phát hai thao tác song song trên hai phiên cơ sở dữ liệu độc lập đối với PostgreSQL 16. Kết quả của bảy kịch bản tranh chấp trọng yếu được tổng hợp ở Bảng~\ref{tab:concurrency-tests}.
+
+\begin{table}[H]
+  \centering
+  \caption{Kết quả bảy kịch bản kiểm thử tranh chấp đồng thời trên PostgreSQL 16}
+  \label{tab:concurrency-tests}
+  \small
+  \begin{tabularx}{\textwidth}{C{0.9cm} L{4.1cm} L{3.0cm} Y}
+    \toprule
+    \textbf{STT} & \textbf{Kịch bản tranh chấp song song} & \textbf{Cơ chế bảo vệ} & \textbf{Kết quả quan sát thực tế} \\
+    \midrule
+    1 & Hai thủ thư cùng cho mượn bản sao cuối cùng (luồng L1) & \texttt{FOR UPDATE} + Partial Unique Index trên \texttt{loan\_items} & Chính xác 1 phiếu \texttt{201}, 1 phiếu \texttt{409 Conflict}; đúng 1 bản ghi \texttt{borrowed} trong CSDL \\
+    2 & Hai bản sao cùng đầu tài liệu được trả đồng thời cho 2 người chờ (luồng L2) & \texttt{FOR UPDATE SKIP LOCKED} trên \texttt{reservations} & Cả 2 giao dịch \texttt{200}; mỗi bản sao gán \texttt{on\_hold} cho 1 bạn đọc riêng biệt, không trùng lặp \\
+    3 & Hai thủ thư cùng thu đủ số dư nợ của cùng một phiếu phạt (M7) & Khoá dòng \texttt{fines FOR UPDATE} trong transaction & Chính xác 1 giao dịch \texttt{201}, 1 giao dịch \texttt{409}; tổng tiền đã thu không vượt số phải nộp \\
+    4 & Mượn tại quầy (\texttt{checkout}) chạy song song với nhận giữ chỗ (\texttt{fulfill}) & Thứ tự khoá toàn cục \texttt{readers -> book\_copies (id ASC)} & Không phát sinh deadlock AB--BA; kết quả sạch 1 thành công và 1 \texttt{409} \\
+    5 & Hai Quản trị viên cùng thao tác khoá tài khoản của nhau (M11) & Khoá tập dòng Admin đang hoạt động theo \texttt{id ASC} & Chính xác 1 giao dịch \texttt{200}, 1 giao dịch \texttt{409}; luôn bảo toàn ít nhất 1 Admin hoạt động \\
+    6 & Bạn đọc gửi song song nhiều yêu cầu đặt giữ chỗ ở suất cuối cùng (M6/M9) & Khoá \texttt{readers -> titles} trước khi đếm \texttt{max\_reservations} & Đúng 1 yêu cầu \texttt{201}, yêu cầu vượt ngưỡng nhận \texttt{422}; không vượt hạn mức giữ chỗ \\
+    7 & Khoá hoặc đóng thẻ bạn đọc chạy song song với giao/trả sách gán phiếu giữ chỗ (M2/M6) & \texttt{FOR NO KEY UPDATE} trên \texttt{readers}, khoá \texttt{book\_copies} trước \texttt{reservations} và thử lại trong \texttt{SAVEPOINT} & Không phát sinh \texttt{DeadlockDetected}; phiếu giữ chỗ bị huỷ trọn vẹn, bản sao trở về \texttt{available} và không còn bản \texttt{on\_hold} mồ côi \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+Các kịch bản nêu trên được chạy định kỳ trong bộ kiểm thử \texttt{pytest backend/tests} (các tệp \texttt{test\_borrowing\_api.py}, \texttt{test\_admin\_readers\_purchase\_api.py} và \texttt{test\_reader\_portal\_api.py}), bảo đảm bất kỳ chỉnh sửa nào trong tương lai cũng không làm phá vỡ tính toàn vẹn giao dịch.

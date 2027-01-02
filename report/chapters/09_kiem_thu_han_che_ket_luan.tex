@@ -1,0 +1,58 @@
+\chapter{Kiểm thử tổng thể, hạn chế và hướng phát triển}
+
+\section{Kết quả kiểm thử tự động toàn hệ thống}
+
+Hệ thống duy trì bộ kiểm thử tự động song song cho cả Backend, Frontend và hạ tầng đóng gói. Toàn bộ các ca kiểm thử được thực thi trên cơ sở dữ liệu PostgreSQL 16 thật (không dùng cơ sở dữ liệu giả lập trong bộ nhớ) và kiểm chứng tích hợp cả kho đối tượng MinIO S3. Kết quả kiểm thử ở trạng thái phát hành được tổng hợp tại Bảng~\ref{tab:test-summary}.
+
+\begin{table}[H]
+  \centering
+  \caption{Tổng hợp kết quả kiểm thử tự động trên toàn hệ thống}
+  \label{tab:test-summary}
+  \small
+  \begin{tabularx}{\textwidth}{L{3.4cm} L{3.6cm} C{2.3cm} Y}
+    \toprule
+    \textbf{Phạm vi kiểm thử} & \textbf{Công cụ và môi trường} & \textbf{Kết quả} & \textbf{Nội dung bao phủ chính} \\
+    \midrule
+    Backend API và CSDL & \texttt{pytest} trên PostgreSQL 16 + MinIO S3 & \textbf{111/111 đạt} (0 bỏ qua) & Lược đồ 31 bảng, 3 Views, rollback 004/005/006, hợp đồng OpenAPI, 12 phân hệ M1--M12, 7 ca tranh chấp song song, tệp số M3c trên MinIO \\
+    Frontend đơn vị và dựng bản phát hành & \texttt{node --test}, \texttt{vite build} & \textbf{76/76 đạt} & Kiểm soát quyền route, đối chiếu khoá từ điển VI/EN, vòng đời trạng thái, trình phân loại lỗi 409/422/429/503, không có dữ liệu giả \\
+    Tích hợp liên tục CI & GitHub Actions (\texttt{backend}, \texttt{frontend}, \texttt{docker}) & \textbf{3/3 đạt} & Tự động chạy \texttt{pytest}, \texttt{npm test}, \texttt{npm run build} và kiểm tra cấu hình Docker trên từng Pull Request \\
+    Kiểm chứng đầu cuối 3 lớp & Kịch bản kiểm chứng Nginx $\rightarrow$ FastAPI $\rightarrow$ PG 16 + MinIO & \textbf{11/11 đạt} & Tiêu đề OWASP, chặn \texttt{/.env} (404), \texttt{/api/health}, danh mục 3.400 tài liệu, tải tệp \texttt{public} (200) và chặn \texttt{member} (401), Chatbot M12 \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\section{Phân công thực hiện và kiểm tra chéo trong nhóm}
+
+Công việc được phân chia theo mô đun độc lập nhằm giảm xung đột mã nguồn và bảo đảm mỗi thành viên đều trực tiếp phụ trách sản phẩm có mã nguồn, truy vấn SQL và kiểm thử. Mọi thay đổi trước khi hợp nhất vào nhánh \texttt{develop} đều qua bước kiểm tra chéo kỹ thuật của thành viên khác. Bảng~\ref{tab:team-roles} tóm tắt phân công trách nhiệm và hạng mục bàn giao của bốn thành viên nhóm 120 YÊN LÃNG.
+
+\begin{table}[H]
+  \centering
+  \caption{Phân công trách nhiệm, kiểm tra chéo và sản phẩm bàn giao của bốn thành viên}
+  \label{tab:team-roles}
+  \small
+  \begin{tabularx}{\textwidth}{L{3.1cm} L{2.4cm} L{2.0cm} Y}
+    \toprule
+    \textbf{Thành viên (MSSV)} & \textbf{Vai trò} & \textbf{Kiểm tra chéo} & \textbf{Hạng mục và sản phẩm bàn giao chính} \\
+    \midrule
+    Trần Quang Ngọc (23001542) & Trưởng nhóm; tích hợp và phát hành & Nguyễn Văn Bách; Lê Thái Hùng Anh & Điều phối yêu cầu, quản lý luồng phát hành \texttt{develop -> staging -> main}, rà soát bảo mật proxy M12 và chốt triển khai 3 VM \\
+    Hoàng Phi Hùng (23001522) & Chatbot M12; hỗ trợ Frontend & Lê Thái Hùng Anh; Nguyễn Văn Bách & Giao diện và tích hợp Trợ lý hỏi đáp M12, chuẩn thiết kế \texttt{DESIGN.md}, gia cố bảo mật Nginx VM 1 và tối ưu đáp ứng/WCAG 2.1 AA \\
+    Lê Thái Hùng Anh (23001494) & CSDL; Backend nghiệp vụ dữ liệu & Nguyễn Văn Bách; Trần Quang Ngọc & Lược đồ 28 bảng, migration 002--005, pipeline nhập 3.472 dòng Excel, 12 mô đun API Backend, benchmark \texttt{EXPLAIN}, kịch bản backup/restore VM 3 và báo cáo \\
+    Nguyễn Văn Bách (23001499) & Frontend; đặc tả nghiệp vụ & Lê Thái Hùng Anh & Đặc tả chức năng 12 phân hệ, khung kho mã và CI, bộ sinh 120 tài liệu/280 tệp số mẫu, toàn bộ giao diện song ngữ VI/EN và sáng/tối, migration 006 sửa nợ theo phiếu phạt và chống deadlock khoá/đóng thẻ \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\section{Hạn chế hiện tại và hướng phát triển}
+
+Mặc dù hệ thống đã đáp ứng trọn vẹn ba luồng nghiệp vụ trọng tâm và các yêu cầu về chuẩn hoá dữ liệu, hiệu năng và bảo mật, bốn giới hạn phạm vi vẫn còn tồn tại và là cơ sở cho các giai đoạn mở rộng tiếp theo:
+
+\begin{enumerate}[leftmargin=1.5em]
+  \item \textbf{Chưa tích hợp thanh toán trực tuyến và gửi thông báo ngoài ứng dụng:} Nghiệp vụ thu phí hiện ghi nhận tại quầy (tiền mặt hoặc chuyển khoản có số biên lai) và thông báo hiển thị ở biểu tượng chuông trên web. Giai đoạn kế tiếp có thể kết nối cổng thanh toán VietQR đối soát tự động và hàng đợi gửi thư điện tử nhắc hạn trả sách.
+  \item \textbf{Chưa có trình xem tài liệu số có dấu bản quyền động:} Hệ thống hiện kiểm soát quyền tải tệp qua điểm cuối Backend với phân mức \texttt{public} và \texttt{member}. Việc bổ sung trình xem PDF tích hợp đóng dấu mờ (watermark) theo mã bạn đọc sẽ nâng cao khả năng bảo vệ bản quyền cho luận án và luận văn toàn văn.
+  \item \textbf{Chưa triển khai nghiệp vụ kiểm kê kho bằng máy quét mã vạch:} Quy trình kiểm kê định kỳ từng kệ sách có thể mở rộng thuận lợi bằng cách bổ sung hai bảng \texttt{inventory\_sessions} và \texttt{inventory\_items} mà không làm thay đổi cấu trúc 28 bảng hiện hữu.
+  \item \textbf{Hoàn thiện minh chứng vận hành dài ngày trên hạ tầng đám mây:} Toàn bộ cấu hình Docker Compose, tường lửa, quy trình triển khai tự động và kịch bản kiểm chứng cho ba máy ảo đã hoàn thiện và chạy kiểm chứng trên môi trường giả lập ba lớp; ảnh chụp tên miền HTTPS và kết quả giám sát thực tế trên ba máy chủ đám mây độc lập sẽ được cập nhật hoàn chỉnh vào Hình~\ref{fig:vm3-live-proof} sau khi hoàn tất cấp phát hạ tầng.
+\end{enumerate}
+
+\section{Kết luận}
+
+Đồ án đã thiết kế, cài đặt và kiểm chứng hoàn chỉnh Hệ thống Quản lý Thư viện Số phục vụ môi trường đại học theo kiến trúc ba tầng tách biệt trên PostgreSQL 16, FastAPI và React 18. Thiết kế cơ sở dữ liệu chuẩn hoá 3NF/BCNF kết hợp khung nhìn tính động, chỉ mục một phần và quy tắc khoá dòng nhất quán giải quyết đồng thời bài toán làm sạch dữ liệu danh mục thực tế, kiểm soát tranh chấp lưu thông và tối ưu hiệu năng truy vấn trên dữ liệu quy mô lớn. Cùng với quy trình chuyển đổi lược đồ có hoàn tác, sao lưu đồng bộ cơ sở dữ liệu lẫn kho tệp số MinIO và trợ lý hỏi đáp bám chặt dữ liệu công khai, sản phẩm tạo nền tảng kỹ thuật vững chắc để vận hành ổn định trên kiến trúc ba máy ảo và mở rộng các tính năng thư viện số ở những giai đoạn tiếp theo.
