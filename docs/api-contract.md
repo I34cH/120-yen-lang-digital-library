@@ -74,6 +74,10 @@ API cùng contract chạy tại `http://127.0.0.1:8001` với `local/demo.env`: 
 
 > **Trạng thái: Ready (Issue #31 — Đợt 2).** Tìm kiếm không dấu/gần đúng bằng `fn_normalize_vi_text` + `pg_trgm` (`word_similarity`), escape ký tự đặc biệt trong `LIKE`, đọc tình trạng sẵn có từ `v_title_availability`, chỉ ghi `search_logs` khi `q` khác rỗng ở `page = 1`.
 
+### `GET /api/v1/documents/{title_id}/translation` – dịch theo yêu cầu nhan đề và tóm tắt (Issue #80)
+
+> **Trạng thái: Ready (Issue #80).** Công khai (không yêu cầu đăng nhập). Nhận tham số query `target_lang` (`en` hoặc `vi`, mặc định `en`). Trả về `{ title_id, source_lang, target_lang, translated_title, translated_summary, provider }`. Có bộ nhớ đệm LRU trong bộ nhớ tiến trình; hỗ trợ self-hosted LibreTranslate qua `TRANSLATE_API_URL` hoặc dịch vụ dịch công khai dự phòng. Mã lỗi: `404` không tìm thấy tài liệu, `422` ngôn ngữ đích không hợp lệ, `503` dịch vụ dịch tạm gián đoạn.
+
 Quyền: Khách, Bạn đọc, Thủ thư, Admin (không cần đăng nhập).
 
 **Tham số (query string), tất cả đều tuỳ chọn**

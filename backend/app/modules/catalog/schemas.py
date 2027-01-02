@@ -100,6 +100,18 @@ class DocumentDetailResponse(BaseModel):
     files: list[DocumentFileOut] = []
 
 
+TranslateTargetLang = Literal["en", "vi"]
+
+
+class DocumentTranslationResponse(BaseModel):
+    title_id: int
+    source_lang: str
+    target_lang: TranslateTargetLang
+    translated_title: str
+    translated_summary: str | None = None
+    provider: str
+
+
 ImportRowStatus = Literal["imported", "warning", "skipped", "rejected"]
 ImportBatchStatus = Literal["processing", "completed", "failed"]
 

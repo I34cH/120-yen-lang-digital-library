@@ -11,6 +11,13 @@ export function buildDocumentDetailPath(id) {
   return `/api/v1/documents/${encodeURIComponent(clean)}`;
 }
 
+export function buildDocumentTranslationPath(id, targetLang = "en") {
+  const clean = String(id ?? "").trim();
+  const safeLang = targetLang === "vi" ? "vi" : "en";
+  if (!clean) return "";
+  return `/api/v1/documents/${encodeURIComponent(clean)}/translation?target_lang=${safeLang}`;
+}
+
 // URL query ?tab=copies|details|files is the single source of truth for the active detail tab.
 export function readDetailTab(searchParams) {
   const tab = searchParams.get("tab");

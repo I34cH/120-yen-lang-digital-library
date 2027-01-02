@@ -38,6 +38,9 @@ class Settings:
     chat_rate_limit_window_seconds: int = int(os.getenv("CHAT_RATE_LIMIT_WINDOW_SECONDS", "60"))
     trusted_proxy_ips_raw: str = os.getenv("TRUSTED_PROXY_IPS", "127.0.0.1,::1")
     library_opening_hours: str = os.getenv("LIBRARY_OPENING_HOURS", "")
+    translate_api_url: str = os.getenv("TRANSLATE_API_URL", "").strip()
+    translate_api_key: str = os.getenv("TRANSLATE_API_KEY", "").strip()
+    translate_timeout_seconds: float = float(os.getenv("TRANSLATE_TIMEOUT_SECONDS", "6"))
 
     @property
     def cors_origins(self) -> list[str]:

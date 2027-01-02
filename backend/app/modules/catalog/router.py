@@ -6,14 +6,16 @@ from sqlalchemy.orm import Session
 
 from backend.app.core.database import get_db
 from backend.app.core.security import Principal, optional_user, staff_user
-from backend.app.modules.catalog import excel_importer, service
+from backend.app.modules.catalog import excel_importer, service, translation_service
 from backend.app.modules.catalog.schemas import (
     DocType,
     DocumentDetailResponse,
     DocumentListResponse,
+    DocumentTranslationResponse,
     ImportBatchCreateResponse,
     ImportBatchListResponse,
     SortOption,
+    TranslateTargetLang,
 )
 
 router = APIRouter(tags=["catalog"])
@@ -55,6 +57,20 @@ def get_document_detail(
     db: Session = Depends(get_db),
 ) -> DocumentDetailResponse:
     return service.get_public_document_detail(db, title_id=title_id, user=user)
+
+
+@router.get("/documents/{title_id}/translation", response_model=DocumentTranslationResponse)
+def get_document_translation(
+    title_id: Annotated[int, Path(gt=0)],
+    target_lang: TranslateTargetLang = "en",
+    db: Session = Depends(get_db),
+) -> DocumentTranslationResponse:
+    result = translation_service.translate_document_record(
+        db,
+        title_id=title_id,
+        target_lang=target_lang,
+    )
+    return DocumentTranslationResponse(**result)
 
 
 @router.post("/catalog/imports", response_model=ImportBatchCreateResponse, status_code=201)
