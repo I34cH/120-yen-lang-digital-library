@@ -64,7 +64,9 @@
   border: 0;
   background: transparent;
   color: var(--link);
-  font: 500 0.8125rem var(--font);
+  font-family: var(--font);
+  font-size: var(--text-sm);
+  font-weight: 500;
   cursor: pointer;
 }
 
@@ -104,7 +106,8 @@
   border-radius: var(--radius);
   background: var(--paper);
   color: var(--ink);
-  font: 0.94rem var(--font);
+  font-family: var(--font);
+  font-size: var(--text-md);
   transition:
     border-color var(--duration-fast) ease,
     box-shadow var(--duration-fast) ease;

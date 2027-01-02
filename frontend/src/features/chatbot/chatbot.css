@@ -22,7 +22,10 @@
   border-radius: var(--radius-pill);
   background: var(--accent-btn);
   color: var(--on-accent);
-  font: 600 0.875rem/1 var(--font);
+  font-family: var(--font);
+  font-size: var(--text-md);
+  font-weight: 600;
+  line-height: 1;
   box-shadow: var(--shadow-lg);
   cursor: pointer;
   transition:

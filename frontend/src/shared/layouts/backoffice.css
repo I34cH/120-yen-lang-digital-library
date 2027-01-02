@@ -101,7 +101,9 @@
   border-radius: var(--radius);
   background: var(--header-ctrl-bg);
   color: var(--header-fg);
-  font: 600 0.8125rem var(--font);
+  font-family: var(--font);
+  font-size: var(--text-sm);
+  font-weight: 600;
   cursor: pointer;
   white-space: nowrap;
   transition: background-color var(--duration-fast) ease;
@@ -337,7 +339,10 @@
     border-radius: var(--radius);
     background: var(--paper);
     color: var(--ink);
-    font: 600 20px/1 var(--font);
+    font-family: var(--font);
+    font-size: var(--text-xl);
+    font-weight: 600;
+    line-height: 1;
     cursor: pointer;
   }
 

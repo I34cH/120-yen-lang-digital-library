@@ -201,7 +201,9 @@
   border-radius: var(--radius);
   background: var(--header-ctrl-bg);
   color: var(--header-fg);
-  font: 600 0.8125rem var(--font);
+  font-family: var(--font);
+  font-size: var(--text-sm);
+  font-weight: 600;
   cursor: pointer;
   transition:
     background-color var(--duration-fast) ease,
@@ -273,7 +275,9 @@
   border-radius: var(--radius);
   background: var(--header-ctrl-bg);
   color: var(--header-fg);
-  font: 600 0.84375rem var(--font);
+  font-family: var(--font);
+  font-size: var(--text-sm);
+  font-weight: 600;
   text-decoration: none;
   white-space: nowrap;
   cursor: pointer;
@@ -694,7 +698,9 @@
     border-radius: var(--radius);
     background: var(--header-ctrl-bg);
     color: var(--header-fg);
-    font: 600 0.84375rem var(--font);
+    font-family: var(--font);
+    font-size: var(--text-sm);
+    font-weight: 600;
     cursor: pointer;
   }
 
