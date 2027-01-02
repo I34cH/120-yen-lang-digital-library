@@ -1,11 +1,35 @@
+function isEnglishUi() {
+  return typeof document !== "undefined" && document.documentElement?.lang === "en";
+}
+
 // Server faults are not actionable for library users, so they get one plain message instead of the raw detail.
-const SERVER_ERROR_MESSAGE = "Hệ thống chưa xử lý được yêu cầu này. Vui lòng thử lại sau ít phút.";
+function serverErrorMessage() {
+  return isEnglishUi()
+    ? "The library service could not process this request. Try again in a moment."
+    : "Hệ thống chưa xử lý được yêu cầu này. Thử lại sau ít phút.";
+}
+
+function networkErrorMessage() {
+  return isEnglishUi()
+    ? "Unable to reach the library service right now. Try again in a moment."
+    : "Chưa kết nối được tới hệ thống thư viện lúc này. Thử lại sau ít phút.";
+}
+
+function defaultFailMessage() {
+  return isEnglishUi() ? "Request could not be completed." : "Yêu cầu không thành công.";
+}
+
+function downloadErrorMessage() {
+  return isEnglishUi()
+    ? "Unable to download this file right now. Try again in a moment."
+    : "Chưa tải được tệp lúc này. Thử lại sau ít phút.";
+}
 
 const DEFAULT_BASE_URL = (
   import.meta.env?.VITE_API_BASE_URL || "http://127.0.0.1:8000"
 ).replace(/\/+$/, "");
 
-function extractDetailMessage(detail, fallback = "Yêu cầu không thành công.") {
+function extractDetailMessage(detail, fallback = defaultFailMessage()) {
   if (Array.isArray(detail)) {
     const joined = detail.map((item) => item?.msg).filter(Boolean).join("; ");
     return joined || fallback;
@@ -40,7 +64,7 @@ export async function apiRequest(path, { method = "GET", body, signal, headers =
     });
   } catch (error) {
     if (error.name === "AbortError") throw error;
-    throw new Error("Không thể kết nối tới hệ thống thư viện lúc này. Vui lòng thử lại sau ít phút.");
+    throw new Error(networkErrorMessage());
   }
 
   if (response.status === 204) return null;
@@ -50,7 +74,7 @@ export async function apiRequest(path, { method = "GET", body, signal, headers =
   try {
     data = raw ? JSON.parse(raw) : null;
   } catch {
-    const error = new Error(SERVER_ERROR_MESSAGE);
+    const error = new Error(serverErrorMessage());
     error.status = response.status;
     throw error;
   }
@@ -60,9 +84,9 @@ export async function apiRequest(path, { method = "GET", body, signal, headers =
       window.dispatchEvent(new CustomEvent("auth:unauthorized"));
     }
     const detail = data?.detail;
-    const message = extractDetailMessage(detail, "Yêu cầu không thành công.");
+    const message = extractDetailMessage(detail, defaultFailMessage());
     // "Not Found" is FastAPI's own reply for a route that does not exist yet.
-    const error = new Error(response.status >= 500 || detail === "Not Found" ? SERVER_ERROR_MESSAGE : message);
+    const error = new Error(response.status >= 500 || detail === "Not Found" ? serverErrorMessage() : message);
     error.status = response.status;
     if (detail !== undefined) error.detail = detail;
     if (detail && typeof detail === "object" && !Array.isArray(detail) && typeof detail.code === "string") {
@@ -85,14 +109,14 @@ export async function apiDownloadFile(path, { token, filename = "download", sign
     response = await fetch(url, { method: "GET", headers, signal });
   } catch (error) {
     if (error.name === "AbortError") throw error;
-    throw new Error("Không thể tải tệp lúc này. Vui lòng thử lại sau ít phút.");
+    throw new Error(downloadErrorMessage());
   }
 
   if (!response.ok) {
     if (response.status === 401 && token && typeof window !== "undefined") {
       window.dispatchEvent(new CustomEvent("auth:unauthorized"));
     }
-    let detailMessage = "Không thể tải tệp.";
+    let detailMessage = isEnglishUi() ? "Unable to download file." : "Chưa tải được tệp.";
     let detail;
     try {
       const data = await response.json();
@@ -101,7 +125,7 @@ export async function apiDownloadFile(path, { token, filename = "download", sign
     } catch {
       // Non-JSON error body
     }
-    const error = new Error(response.status >= 500 ? SERVER_ERROR_MESSAGE : detailMessage);
+    const error = new Error(response.status >= 500 ? serverErrorMessage() : detailMessage);
     error.status = response.status;
     if (detail !== undefined) error.detail = detail;
     if (detail && typeof detail === "object" && !Array.isArray(detail) && typeof detail.code === "string") {

@@ -20,7 +20,9 @@
   border-right: 1px solid var(--line-strong);
   background: transparent;
   color: var(--text-soft);
-  font: 600 0.85rem var(--font);
+  font-family: var(--font);
+  font-size: var(--text-md);
+  font-weight: 600;
   cursor: pointer;
   transition:
     background-color var(--duration-fast) ease,
@@ -72,12 +74,12 @@
 
 .desk-card h2 {
   font-family: var(--font);
-  font-size: 1rem;
+  font-size: var(--text-base);
   font-weight: 700;
 }
 
 .desk-card__lead {
-  font-size: 0.84rem;
+  font-size: var(--text-sm);
   color: var(--muted);
 }
 
@@ -98,7 +100,8 @@
   border-radius: var(--radius-sm);
   background: var(--paper);
   color: var(--ink);
-  font: 0.875rem var(--font);
+  font-family: var(--font);
+  font-size: var(--text-md);
 }
 
 .desk-inline-form input:focus,
@@ -132,11 +135,11 @@
 
 .desk-reader__name {
   font-family: var(--font-display);
-  font-size: 1.15rem;
+  font-size: var(--text-lg);
 }
 
 .desk-reader__meta {
-  font-size: 0.82rem;
+  font-size: var(--text-sm);
   color: var(--muted);
   margin-top: 2px;
 }
@@ -156,14 +159,14 @@
 }
 
 .desk-kpis dt {
-  font-size: 0.8rem;
+  font-size: var(--text-sm);
   font-weight: 600;
   color: var(--muted);
 }
 
 .desk-kpis dd {
   margin: 4px 0 0;
-  font-size: 1.1rem;
+  font-size: var(--text-lg);
   font-weight: 700;
   color: var(--ink);
   font-variant-numeric: tabular-nums;
@@ -180,7 +183,7 @@
 }
 
 .desk-section h3 {
-  font-size: 0.92rem;
+  font-size: var(--text-md);
 }
 
 .desk-section__bar {
@@ -195,7 +198,7 @@
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  font-size: 0.8rem;
+  font-size: var(--text-sm);
   font-weight: 600;
   color: var(--muted);
 }
@@ -207,7 +210,8 @@
   border-radius: var(--radius-sm);
   background: var(--paper);
   color: var(--ink);
-  font: 0.82rem var(--font);
+  font-family: var(--font);
+  font-size: var(--text-sm);
 }
 
 .desk-row-actions {
@@ -226,7 +230,9 @@
   border-radius: var(--radius-sm);
   background: var(--paper);
   color: var(--ink);
-  font: 600 0.78rem var(--font);
+  font-family: var(--font);
+  font-size: var(--text-sm);
+  font-weight: 600;
   cursor: pointer;
 }
 
@@ -271,7 +277,7 @@
   gap: 8px;
   padding-bottom: 8px;
   border-bottom: 1px solid var(--line);
-  font-size: 0.86rem;
+  font-size: var(--text-md);
 }
 
 .desk-receipt-dl__row:last-child {
@@ -297,7 +303,7 @@
   border-radius: var(--radius-sm);
   background: var(--error-bg);
   color: var(--error-text);
-  font-size: 0.85rem;
+  font-size: var(--text-md);
 }
 
 .form-alert strong {

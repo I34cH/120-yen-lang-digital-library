@@ -30,14 +30,14 @@
 
 .auth-card__head h1 {
   font-family: var(--font-display);
-  font-size: clamp(1.5rem, 2.4vw, 1.8rem);
+  font-size: var(--text-3xl);
   font-weight: 600;
   line-height: 1.22;
   color: var(--ink);
 }
 
 .auth-card__head p {
-  font-size: 0.925rem;
+  font-size: var(--text-md);
   line-height: 1.55;
   color: var(--text-soft);
 }
@@ -64,7 +64,9 @@
   border: 0;
   background: transparent;
   color: var(--link);
-  font: 500 0.8125rem var(--font);
+  font-family: var(--font);
+  font-size: var(--text-sm);
+  font-weight: 500;
   cursor: pointer;
 }
 
@@ -89,7 +91,7 @@
 }
 
 .form-field label {
-  font-size: 0.85rem;
+  font-size: var(--text-md);
   font-weight: 600;
   color: var(--ink);
 }
@@ -104,7 +106,8 @@
   border-radius: var(--radius);
   background: var(--paper);
   color: var(--ink);
-  font: 0.94rem var(--font);
+  font-family: var(--font);
+  font-size: var(--text-md);
   transition:
     border-color var(--duration-fast) ease,
     box-shadow var(--duration-fast) ease;
@@ -174,12 +177,12 @@
 }
 
 .form-field__hint {
-  font-size: 0.8rem;
+  font-size: var(--text-sm);
   color: var(--muted);
 }
 
 .form-field__error {
-  font-size: 0.8125rem;
+  font-size: var(--text-sm);
   font-weight: 600;
   color: var(--error-title);
 }
@@ -199,7 +202,7 @@
   border: 1px solid var(--accent-line);
   border-radius: var(--radius);
   background: var(--accent-soft);
-  font-size: 0.875rem;
+  font-size: var(--text-md);
   line-height: 1.5;
   color: var(--ink);
 }
@@ -265,13 +268,13 @@
 .auth-card__note {
   padding-top: 14px;
   border-top: 1px solid var(--line);
-  font-size: 0.84rem;
+  font-size: var(--text-sm);
   line-height: 1.55;
   color: var(--muted);
 }
 
 .auth-card__switch {
-  font-size: 0.9rem;
+  font-size: var(--text-md);
   color: var(--text-soft);
 }
 
