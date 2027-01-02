@@ -1,0 +1,11 @@
+# Copy sang compose.override.yaml trên VM 1 khi đã cấp chứng chỉ HTTPS (Let's Encrypt):
+#   cp compose.https.override.yaml.example compose.override.yaml
+# File compose.override.yaml nằm trong .gitignore nên deploy.yml (git reset --hard)
+# sẽ không xoá cấu hình cổng 443 và volume chứng chỉ SSL khi deploy tự động.
+
+services:
+  frontend:
+    ports:
+      - "443:443"
+    volumes:
+      - /etc/letsencrypt:/etc/letsencrypt:ro

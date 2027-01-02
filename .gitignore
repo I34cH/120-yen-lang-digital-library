@@ -9,6 +9,10 @@
 *.pem
 *.key
 *.secret
+deploy_key
+deploy_key.pub
+*_deploy_key
+*_deploy_key.pub
 
 # =========================
 # 2. Personal AI Tools & Local Agent Configs
@@ -116,6 +120,7 @@ pnpm-debug.log*
 /backups/
 infra/vm3-db-storage/backups/
 infra/vm1-frontend/nginx.conf
+infra/vm1-frontend/compose.override.yaml
 /uploads/
 /storage/
 *.log
