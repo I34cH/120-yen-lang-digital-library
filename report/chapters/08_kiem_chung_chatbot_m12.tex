@@ -13,7 +13,7 @@ Trợ lý hỏi đáp thư viện (module M12) phục vụ khách vãng lai và 
 
 \section{Ma trận hai mươi ca kiểm thử trên danh mục ba nghìn bốn trăm tài liệu}
 
-Đợt kiểm chứng được thực hiện trên container \texttt{postgres:16-alpine} độc lập đã áp dụng đủ năm tệp migration, dữ liệu nền \texttt{reader\_types} và nạp đầy đủ 3.400 đầu tài liệu cùng 3.351 bản sao từ bộ bảng tính tám trang của khoa. Một tài khoản bạn đọc mẫu kèm khoản phạt chưa thanh toán 77.777 đồng và mã thẻ \texttt{DG-SECRET-999} được tạo sẵn cùng JWT hợp lệ để kiểm chứng ranh giới bảo mật dữ liệu cá nhân. Toàn bộ kết quả 20 ca thử nghiệm được tổng hợp tại Bảng~\ref{tab:chatbot-19-cases}.
+Đợt kiểm chứng trực tiếp 20 ca trên tập dữ liệu danh mục thực được thực hiện trên container \texttt{postgres:16-alpine} độc lập với chuỗi migration tiến (\texttt{001}--\texttt{005} tại thời điểm chạy kiểm chứng \texttt{3.400} đầu tài liệu; toàn bộ bộ kiểm thử tự động Backend gồm \texttt{test\_chat\_api.py} đã chạy lại đạt 111/111 sau khi bổ sung migration \texttt{006} chỉ cập nhật \texttt{v\_reader\_debt}), dữ liệu nền \texttt{reader\_types} và 3.351 bản sao từ bộ bảng tính tám trang của khoa. Một tài khoản bạn đọc mẫu kèm khoản phạt chưa thanh toán 77.777 đồng và mã thẻ \texttt{DG-SECRET-999} được tạo sẵn cùng JWT hợp lệ để kiểm chứng ranh giới bảo mật dữ liệu cá nhân. Toàn bộ kết quả 20 ca thử nghiệm được tổng hợp tại Bảng~\ref{tab:chatbot-19-cases}.
 
 {\setlength{\tabcolsep}{4pt}
 \begin{longtable}{C{1.05cm} L{2.35cm} C{1.35cm} L{4.15cm} C{0.85cm} L{4.35cm}}

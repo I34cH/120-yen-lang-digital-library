@@ -1,6 +1,7 @@
 from concurrent.futures import ThreadPoolExecutor
 from datetime import date, datetime, timedelta, timezone
 import threading
+import time
 
 import pytest
 from fastapi import HTTPException
@@ -13,6 +14,9 @@ from backend.app.core.config import Settings
 from backend.app.core.database import get_db
 from backend.app.main import app
 from backend.app.modules.admin import service as admin_service
+from backend.app.modules.readers import service as readers_service
+from backend.app.modules.readers.schemas import LockCardRequest
+from backend.app.modules.reservations import repository as reservations_repository
 from backend.tests.test_core_schema import core_pg_db  # noqa: F401 - pytest fixture
 from backend.tests.test_title_files_api import SECRET, token
 
@@ -764,4 +768,171 @@ def test_pr58_review_regressions_linked_title_auto_unlock_card_retry_and_bounds(
         headers=admin_h,
         json={"full_name": "Space PW", "email": "spacepw@test.local", "role": "librarian", "password": "        "},
     ).status_code == 422
+
+
+def _wait_until_blocked_by(engine, blocker_pid: int, fut) -> None:
+    """Chờ tới khi thao tác thẻ bị blocker_pid chặn (đọc pg_blocking_pids, không ngủ mù)."""
+    deadline = time.monotonic() + 10
+    with engine.connect().execution_options(isolation_level="AUTOCOMMIT") as conn:
+        while time.monotonic() < deadline:
+            if fut.done():
+                fut.result()
+                raise AssertionError("Thao tác thẻ kết thúc trước khi bị chặn")
+            blocked = conn.execute(
+                text("SELECT EXISTS (SELECT 1 FROM pg_stat_activity WHERE :pid = ANY(pg_blocking_pids(pid)))"),
+                {"pid": blocker_pid},
+            ).scalar_one()
+            if blocked:
+                return
+            time.sleep(0.02)
+    raise AssertionError("Thao tác thẻ không bị chặn trong 10 giây")
+
+
+def _card_action(engine, action: str, reader_id: int, staff_id: int):
+    with Session(engine) as s:
+        s.execute(text("SET lock_timeout = '10s'"))
+        if action == "lock":
+            return readers_service.lock_card(s, reader_id, LockCardRequest(reason="Vi phạm nội quy"), staff_id=staff_id)
+        return readers_service.close_card(s, reader_id, staff_id=staff_id)
+
+
+def _new_active_reader(admin_env, code: str) -> int:
+    res = admin_env["client"].post(
+        "/api/v1/readers",
+        headers=admin_env["lib_h"],
+        json={
+            "student_code": code,
+            "full_name": "Bạn Đọc Đồng Thời",
+            "email": f"{code.lower()}@test.local",
+            "card_expiry": (date.today() + timedelta(days=365)).isoformat(),
+        },
+    )
+    assert res.status_code == 201, res.text
+    return int(res.json()["id"])
+
+
+@pytest.mark.parametrize("action", ["lock", "close"])
+def test_card_lock_close_vs_copy_then_reservation_no_deadlock(admin_env, action):
+    """Issue #76: khoá/đóng thẻ khoá book_copies trước reservations như mọi luồng khác."""
+    db = admin_env["db"]
+    engine = admin_env["engine"]
+    copy_id = admin_env["copy_id"]
+    rid = _new_active_reader(admin_env, f"SV-DL-A-{action}")
+    db.execute(text("UPDATE book_copies SET status = 'on_loan' WHERE id = :cid"), {"cid": copy_id})
+    db.execute(text("UPDATE book_copies SET status = 'on_hold' WHERE id = :cid"), {"cid": copy_id})
+    res_id = int(
+        db.execute(
+            text(
+                "INSERT INTO reservations (reader_id, title_id, assigned_copy_id, status, ready_at, expires_at) "
+                "VALUES (:rid, :tid, :cid, 'ready', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP + INTERVAL '3 days') "
+                "RETURNING id"
+            ),
+            {"rid": rid, "tid": admin_env["title_id"], "cid": copy_id},
+        ).scalar_one()
+    )
+    db.commit()
+
+    # Giao dịch khác (giao sách, hết hạn giữ chỗ) giữ bản sao rồi mới khoá phiếu giữ chỗ.
+    with Session(engine) as other, ThreadPoolExecutor(max_workers=1) as pool:
+        other.execute(text("SET lock_timeout = '10s'"))
+        other_pid = other.execute(text("SELECT pg_backend_pid()")).scalar_one()
+        other.execute(text("SELECT id FROM book_copies WHERE id = :cid FOR UPDATE"), {"cid": copy_id})
+        fut = pool.submit(_card_action, engine, action, rid, admin_env["lib_id"])
+        _wait_until_blocked_by(engine, other_pid, fut)
+        other.execute(text("SELECT id FROM reservations WHERE id = :id FOR UPDATE"), {"id": res_id})
+        other.commit()
+        result = fut.result(timeout=15)
+
+    assert result.cancelled_reservations == 1
+    assert db.execute(text("SELECT status FROM readers WHERE id = :id"), {"id": rid}).scalar_one() == (
+        "locked" if action == "lock" else "closed"
+    )
+    assert db.execute(text("SELECT status FROM reservations WHERE id = :id"), {"id": res_id}).scalar_one() == "cancelled"
+    assert db.execute(text("SELECT status FROM book_copies WHERE id = :cid"), {"cid": copy_id}).scalar_one() == "available"
+    assert db.execute(
+        text(
+            "SELECT COUNT(*) FROM copy_status_history "
+            "WHERE copy_id = :cid AND from_status = 'on_hold' AND to_status = 'available'"
+        ),
+        {"cid": copy_id},
+    ).scalar_one() == 1
+    assert db.execute(
+        text("SELECT COUNT(*) FROM notifications WHERE reader_id = :rid AND type = 'hold_expired' AND ref_id = :id"),
+        {"rid": rid, "id": res_id},
+    ).scalar_one() == 1
+
+
+@pytest.mark.parametrize("action", ["lock", "close"])
+def test_card_lock_close_vs_return_assigning_waiting_hold(admin_env, action):
+    """Issue #76: phiếu chờ chuyển sang ready trong lúc khoá/đóng thẻ.
+
+    Lượt trả giữ bản sao và phiếu chờ rồi INSERT notifications (FK lấy KEY SHARE trên dòng readers):
+    khoá/đóng thẻ không được chặn nó, và phải huỷ phiếu kèm nhả bản sao mới gán.
+    """
+    db = admin_env["db"]
+    engine = admin_env["engine"]
+    title_id = admin_env["title_id"]
+    rid = _new_active_reader(admin_env, f"SV-DL-C-{action}")
+    shelf_id = int(db.execute(text("SELECT id FROM shelves ORDER BY id LIMIT 1")).scalar_one())
+    returned_copy_id = int(
+        db.execute(
+            text(
+                "INSERT INTO book_copies (title_id, shelf_id, barcode, price, circulation_type, status) "
+                "VALUES (:tid, :sid, :bc, 90000, 'lend', 'on_loan') RETURNING id"
+            ),
+            {"tid": title_id, "sid": shelf_id, "bc": f"BC-DL-{action}"},
+        ).scalar_one()
+    )
+    res_id = int(
+        db.execute(
+            text("INSERT INTO reservations (reader_id, title_id, status) VALUES (:rid, :tid, 'waiting') RETURNING id"),
+            {"rid": rid, "tid": title_id},
+        ).scalar_one()
+    )
+    db.commit()
+
+    with Session(engine) as other, ThreadPoolExecutor(max_workers=1) as pool:
+        other.execute(text("SET lock_timeout = '10s'"))
+        other_pid = other.execute(text("SELECT pg_backend_pid()")).scalar_one()
+        other.execute(text("SELECT id FROM book_copies WHERE id = :cid FOR UPDATE"), {"cid": returned_copy_id})
+        other.execute(text("SELECT id FROM reservations WHERE id = :id FOR UPDATE"), {"id": res_id})
+        fut = pool.submit(_card_action, engine, action, rid, admin_env["lib_id"])
+        _wait_until_blocked_by(engine, other_pid, fut)
+        assigned = reservations_repository.assign_copy_to_next_waiting_reservation(
+            other,
+            copy_id=returned_copy_id,
+            title_id=title_id,
+            current_copy_status="on_loan",
+            circulation_type="lend",
+            actor_id=admin_env["lib_id"],
+            now_utc=datetime.now(timezone.utc),
+            reason_prefix="Trả sách",
+        )
+        assert assigned == ("on_hold", res_id)
+        other.commit()
+        result = fut.result(timeout=15)
+
+    assert result.cancelled_reservations == 1
+    # Lần thử lại chỉ rollback savepoint: UPDATE readers của khoá thẻ trước đó vẫn còn.
+    assert db.execute(text("SELECT status FROM readers WHERE id = :id"), {"id": rid}).scalar_one() == (
+        "locked" if action == "lock" else "closed"
+    )
+    assert db.execute(text("SELECT status FROM reservations WHERE id = :id"), {"id": res_id}).scalar_one() == "cancelled"
+    assert db.execute(
+        text("SELECT status FROM book_copies WHERE id = :cid"), {"cid": returned_copy_id}
+    ).scalar_one() == "available"
+    # Không còn bản sao on_hold mà không phiếu ready nào giữ.
+    assert db.execute(
+        text(
+            """
+            SELECT COUNT(*) FROM book_copies bc
+            WHERE bc.status = 'on_hold'
+              AND NOT EXISTS (SELECT 1 FROM reservations r WHERE r.assigned_copy_id = bc.id AND r.status = 'ready')
+            """
+        )
+    ).scalar_one() == 0
+    assert db.execute(
+        text("SELECT type FROM notifications WHERE reader_id = :rid AND ref_id = :id ORDER BY id"),
+        {"rid": rid, "id": res_id},
+    ).scalars().all() == ["hold_ready", "hold_expired"]
 

@@ -14,10 +14,10 @@ report/
 │   ├── 03_thiet_ke_csdl.tex                # Chuẩn hoá 3NF/BCNF, 28 bảng, sơ đồ TikZ 5 phân hệ, 3 Views, vòng đời bản sao
 │   ├── 04_truy_van_sql.tex                 # 11 truy vấn SQL nghiệp vụ và báo cáo trích trực tiếp từ Backend
 │   ├── 05_benchmark_hieu_nang.tex          # Quy mô 425.521 dòng, bảng và biểu đồ TikZ EXPLAIN (ANALYZE, BUFFERS)
-│   ├── 06_transaction_concurrency.tex      # Giao dịch đa bảng, thứ tự khoá toàn cục, SKIP LOCKED, 6 ca tranh chấp 409
-│   ├── 07_migration_backup_restore.tex     # Chuỗi migration 001–005, sao lưu DB + MinIO quyền 0600, khôi phục 3 pha PG 16
+│   ├── 06_transaction_concurrency.tex      # Giao dịch đa bảng, thứ tự khoá toàn cục, SKIP LOCKED, 7 ca tranh chấp 409/deadlock
+│   ├── 07_migration_backup_restore.tex     # Chuỗi migration 001–006, sao lưu DB + MinIO quyền 0600, khôi phục 3 pha PG 16
 │   ├── 08_kiem_chung_chatbot_m12.tex       # Kiến trúc 4 lớp an toàn và kết quả 20 ca kiểm chứng M12 trên 3.400 tài liệu
-│   └── 09_kiem_thu_han_che_ket_luan.tex    # Kết quả kiểm thử (106 BE / 76 FE / CI), phân công nhóm, hạn chế, kết luận
+│   └── 09_kiem_thu_han_che_ket_luan.tex    # Kết quả kiểm thử (111 BE / 76 FE / CI), phân công nhóm, hạn chế, kết luận
 ├── slides/
 │   └── main.tex                            # Bộ 15 slide Beamer 16:9 đồng bộ kịch bản bảo vệ 15 phút
 └── figures/                                # (Tuỳ chọn) Đặt ảnh chụp màn hình 3 VM thực tế khi thay khung ảnh ở Chương 2

@@ -32,7 +32,7 @@ export function useScrollReveal(routeKey) {
           }
         }
       },
-      { rootMargin: "0px 0px -6% 0px", threshold: 0.06 }
+      { rootMargin: "0px 0px -6% 0px", threshold: 0.01 }
     );
 
     const observed = new WeakSet();

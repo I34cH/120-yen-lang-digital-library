@@ -61,7 +61,7 @@ WHERE (
                OR word_similarity(fn_normalize_vi_text(:q), a.normalized_name) >= 0.6)
     )
 )
-  AND (:doc_type IS NULL OR t.doc_type = :doc_type)
+  AND (CAST(:doc_type AS TEXT) IS NULL OR t.doc_type = :doc_type)
   AND (:available_only = FALSE OR vta.lend_available > 0)
 ORDER BY relevance_score DESC, t.pub_year DESC NULLS LAST, t.id DESC
 LIMIT :limit OFFSET :offset;
@@ -145,18 +145,14 @@ WITH paged AS (
 SELECT p.*, COALESCE(vd.debt_total, 0) AS reader_debt
 FROM paged p
 LEFT JOIN LATERAL (
-    SELECT GREATEST(
-        COALESCE(SUM(fi.amount) FILTER (WHERE fi.status <> 'waived'), 0)
-        - COALESCE((
-            SELECT SUM(fp.amount)
-            FROM fine_payments fp
-            JOIN fines fi2 ON fi2.id = fp.fine_id
-            WHERE fi2.reader_id = p.reader_id AND fp.kind = 'payment'
-        ), 0),
-        0
-    )::NUMERIC(12, 2) AS debt_total
+    SELECT COALESCE(SUM(GREATEST(fi.amount - COALESCE((
+        SELECT SUM(fp.amount)
+        FROM fine_payments fp
+        WHERE fp.fine_id = fi.id AND fp.kind = 'payment'
+    ), 0), 0)), 0)::NUMERIC(12, 2) AS debt_total
     FROM fines fi
     WHERE fi.reader_id = p.reader_id
+      AND fi.status NOT IN ('waived', 'refunded')
 ) vd ON TRUE
 ORDER BY p.due_at ASC, p.loan_item_id ASC;
 \end{lstlisting}

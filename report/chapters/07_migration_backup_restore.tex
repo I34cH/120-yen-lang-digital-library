@@ -2,11 +2,11 @@
 
 \section{Chuỗi chuyển đổi lược đồ có phiên bản và hoàn tác}
 
-Mọi thay đổi cấu trúc cơ sở dữ liệu được quản lý bằng câu lệnh SQL thuần đánh số tuần tự trong thư mục \texttt{database/migrations/}, đi kèm bảng ghi nhận phiên bản \texttt{schema\_migrations} và tệp hoàn tác (\texttt{*\_rollback.sql}) tương ứng cho từng bước. Các tệp đã hợp nhất không bị sửa ngược; mọi điều chỉnh phát sinh đều tạo thành phiên bản mới để bảo đảm tính nhất quán giữa máy phát triển và máy chủ triển khai. Chi tiết năm phiên bản lược đồ được trình bày tại Bảng~\ref{tab:migrations-list}.
+Mọi thay đổi cấu trúc cơ sở dữ liệu được quản lý bằng câu lệnh SQL thuần đánh số tuần tự trong thư mục \texttt{database/migrations/}, đi kèm bảng ghi nhận phiên bản \texttt{schema\_migrations} và tệp hoàn tác (\texttt{*\_rollback.sql}) tương ứng cho từng bước. Các tệp đã hợp nhất không bị sửa ngược; mọi điều chỉnh phát sinh đều tạo thành phiên bản mới để bảo đảm tính nhất quán giữa máy phát triển và máy chủ triển khai. Chi tiết sáu phiên bản lược đồ được trình bày tại Bảng~\ref{tab:migrations-list}.
 
 \begin{table}[H]
   \centering
-  \caption{Chuỗi năm phiên bản chuyển đổi lược đồ PostgreSQL và kịch bản hoàn tác}
+  \caption{Chuỗi sáu phiên bản chuyển đổi lược đồ PostgreSQL và kịch bản hoàn tác}
   \label{tab:migrations-list}
   \small
   \begin{tabularx}{\textwidth}{C{1.1cm} L{4.6cm} Y}
@@ -18,6 +18,7 @@ Mọi thay đổi cấu trúc cơ sở dữ liệu được quản lý bằng c�
     \texttt{003} & \texttt{003\_sample\_catalog.sql} / \texttt{\_rollback.sql} & Bổ sung \texttt{users.account\_key} và các trường siêu dữ liệu trích xuất từ bộ 120 tài liệu PDF mẫu \\
     \texttt{004} & \texttt{004\_core\_library\_schema.sql} / \texttt{\_rollback.sql} & Mở rộng \texttt{users}, \texttt{titles}, \texttt{title\_views}; tạo đủ 25 bảng nghiệp vụ còn lại, 3 khung nhìn, chỉ mục một phần, 4 chỉ mục hiệu năng (\texttt{unaccent}, \texttt{pg\_trgm}) và hàm/trigger vòng đời \\
     \texttt{005} & \texttt{005\_pending\_reader\_nullable\_card.sql} / \texttt{\_rollback.sql} & Nới lỏng \texttt{readers.card\_no}, \texttt{reader\_type\_id}, \texttt{faculty\_id} cho phép \texttt{NULL} chỉ khi \texttt{status = 'pending'} (tương thích luồng tự đăng ký M1); thêm chỉ mục duy nhất \texttt{lower(email)} \\
+    \texttt{006} & \texttt{006\_reader\_debt\_per\_fine.sql} / \texttt{\_rollback.sql} & Cập nhật khung nhìn \texttt{v\_reader\_debt} tính \texttt{debt\_total} theo từng phiếu phạt chưa miễn/chưa hoàn (\texttt{status NOT IN ('waived', 'refunded')}), giữ nguyên cấu trúc các cột còn lại \\
     \bottomrule
   \end{tabularx}
 \end{table}
@@ -35,7 +36,7 @@ Do các tệp PDF và ảnh bìa được lưu trong kho đối tượng MinIO t
   \begin{itemize}[leftmargin=1.2em]
     \item Pha 1 (\texttt{--section=pre-data}): dựng lại phần mở rộng, bảng, hàm và khung nhìn.
     \item Pha 2 (\texttt{--section=data}): nạp toàn bộ dữ liệu bản ghi vào các bảng.
-    \item Pha 3 (\texttt{--section=post-data} kèm \texttt{PGOPTIONS='-c search\_path=public'}): dựng lại khoá ngoại, trigger và chỉ mục GIN \texttt{pg\_trgm} sử dụng \texttt{unaccent}.
+    \item Pha 3 (\texttt{pg\_restore --section=post-data -f -} chuyển \texttt{set\_config('search\_path', '', false)} thành \texttt{'public'} rồi nạp qua \texttt{psql}): dựng lại khoá ngoại, trigger và chỉ mục GIN \texttt{pg\_trgm} sử dụng \texttt{unaccent}.
   \end{itemize}
   \item \textbf{Hàng rào chặn ghi đè hệ thống đang vận hành:} Kịch bản \texttt{restore.sh} bắt buộc chỉ định tên cơ sở dữ liệu đích và tên bucket đích thử nghiệm độc lập; mọi thao tác truyền trùng tên \texttt{POSTGRES\_DB} hoặc \texttt{MINIO\_BUCKET} đang chạy đều bị từ chối ngay trước khi thực thi.
 \end{enumerate}

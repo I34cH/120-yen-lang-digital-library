@@ -113,9 +113,9 @@ Nhằm bảo vệ tính nhất quán ngay ở tầng cơ sở dữ liệu mà kh
 
 Ba khung nhìn tính động phục vụ trực tiếp các truy vấn đọc và kiểm soát nghiệp vụ:
 \begin{itemize}[leftmargin=1.5em]
-  \item \texttt{v\_title\_availability}: Tổng hợp số bản sao loại \texttt{lend} đang sẵn sàng, tổng bản sao chưa thanh lý, số bản tạm ngưng phục vụ, hạn trả sớm nhất dự kiến, số người đang chờ giữ chỗ và danh sách mã kệ, phục vụ hiển thị năm trạng thái sẵn có trên trang Tra cứu và Chi tiết tài liệu.
+  \item \texttt{v\_title\_availability}: Tổng hợp các chỉ số tồn kho tính động gồm tổng bản sao chưa thanh lý (\texttt{total}), tổng bản cho mượn (\texttt{lend\_total}), số bản cho mượn đang sẵn sàng (\texttt{lend\_available}), số bản tạm ngưng phục vụ (\texttt{out\_of\_service}), hạn trả sớm nhất dự kiến (\texttt{earliest\_due\_at}), số người đang chờ giữ chỗ (\texttt{waiting\_count}) và danh sách mã kệ (\texttt{shelves}), làm đầu vào để tầng giao diện (\texttt{describeAvailability} trong \texttt{availability.js}) suy ra năm trạng thái hiển thị trên trang Tra cứu và Chi tiết tài liệu.
   \item \texttt{v\_title\_quality}: Đánh giá từng đầu tài liệu theo tập trường bắt buộc riêng cho từng loại tư liệu (bốn trường với sách/kỷ yếu/báo cáo khoa học và năm trường với luận án/luận văn/khoá luận), trừ các trường đã được thủ thư đánh dấu không xác định trong \texttt{title\_field\_flags}, từ đó tính điểm đầy đủ từ 0\% đến 100\%.
-  \item \texttt{v\_reader\_debt}: Tính tổng dư nợ còn lại của từng bạn đọc bằng hiệu giữa tổng tiền phạt chưa miễn và tổng số tiền đã nộp trong \texttt{fine\_payments}, làm cơ sở cho kiểm tra điều kiện mượn L1 và báo cáo quá hạn S3.
+  \item \texttt{v\_reader\_debt}: Tính tổng dư nợ còn lại của từng bạn đọc theo từng phiếu phạt chưa miễn và chưa hoàn tiền (\texttt{status NOT IN ('waived', 'refunded')}, cập nhật tại migration 006), trừ đi các khoản thu tương ứng trên từng phiếu trong \texttt{fine\_payments} để tránh trường hợp tiền đã thu của một phiếu đã miễn trừ nhầm sang phiếu khác, làm cơ sở cho kiểm tra điều kiện mượn L1 và báo cáo quá hạn S3.
 \end{itemize}
 
 \section{Hàm chuẩn hoá và vòng đời trạng thái bản sao}

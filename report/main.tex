@@ -175,6 +175,7 @@
 % TRANG BIA CHINH
 % =====================================================================
 \begin{titlepage}
+  \singlespacing
   \begin{tikzpicture}[remember picture,overlay]
     \draw[line width=1.6pt,color=NavyPrimary]
       ($(current page.north west)+(1.8cm,-1.8cm)$)
@@ -187,42 +188,43 @@
   \end{tikzpicture}
 
   \centering
-  \vspace*{0.5cm}
+  \vspace*{0.25cm}
   {\large\bfseries\UniversityName\par}
-  \vspace{0.2cm}
-  {\normalsize\bfseries\FacultyName\par}
   \vspace{0.15cm}
+  {\normalsize\bfseries\FacultyName\par}
+  \vspace{0.1cm}
   {\normalsize\ProgramName\par}
 
-  \vspace{1.6cm}
+  \vspace{1.0cm}
   {\large\bfseries BÁO CÁO ĐỒ ÁN CUỐI KỲ\par}
-  \vspace{0.3cm}
+  \vspace{0.2cm}
   {\normalsize Học phần: \CourseName\par}
 
-  \vspace{1.4cm}
+  \vspace{0.9cm}
   \rule{0.78\linewidth}{1.2pt}\par
-  \vspace{0.45cm}
+  \vspace{0.35cm}
   {\LARGE\bfseries\color{NavyPrimary}\ReportTitle\par}
-  \vspace{0.45cm}
+  \vspace{0.35cm}
   \rule{0.78\linewidth}{1.2pt}\par
 
-  \vspace{1.5cm}
-  \begin{tabular}{L{4.6cm} L{8.6cm}}
-    \textbf{Giảng viên hướng dẫn:} & \InstructorName \\[6pt]
-    \textbf{Nhóm thực hiện:}       & \GroupName \\[6pt]
+  \vspace{0.95cm}
+  {\small
+  \begin{tabular}{L{4.4cm} L{8.8cm}}
+    \textbf{Giảng viên hướng dẫn:} & \InstructorName \\[4pt]
+    \textbf{Nhóm thực hiện:}       & \GroupName \\[4pt]
     \textbf{Thành viên nhóm:}      & Trần Quang Ngọc -- MSSV 23001542 (Trưởng nhóm) \\
                                    & Hoàng Phi Hùng -- MSSV 23001522 \\
                                    & Lê Thái Hùng Anh -- MSSV 23001494 \\
-                                   & Nguyễn Văn Bách -- MSSV 23001499 \\[8pt]
-    \textbf{Kho mã nguồn:}         & \url{\RepoURL} \\[6pt]
+                                   & Nguyễn Văn Bách -- MSSV 23001499 \\[6pt]
+    \textbf{Kho mã nguồn:}         & \url{\RepoURL} \\[4pt]
     \textbf{Địa chỉ trình diễn:}   & \DemoURL \\
-  \end{tabular}
+  \end{tabular}\par}
 
   \vfill
   {\normalsize \AcademicYear\par}
-  \vspace{0.2cm}
+  \vspace{0.15cm}
   {\normalsize\bfseries Hà Nội, \SubmissionDate\par}
-  \vspace{0.6cm}
+  \vspace{0.2cm}
 \end{titlepage}
 
 % =====================================================================
@@ -233,7 +235,7 @@
 \chapter*{Tóm tắt đồ án}
 \addcontentsline{toc}{chapter}{Tóm tắt đồ án}
 
-Đồ án xây dựng một hệ thống quản lý thư viện số phục vụ hoạt động biên mục, lưu thông tài liệu in, lưu trữ tệp số hoá và phân tích hành vi bạn đọc trong môi trường đại học. Từ bộ danh mục tư liệu thực tế gồm tám bảng tính Excel với 3.472 dòng (chứa nhiều khiếm khuyết về năm xuất bản, tác giả, ký hiệu xếp giá và trường rỗng), nhóm thiết kế lược đồ quan hệ chuẩn hoá 3NF/BCNF trên PostgreSQL 16 gồm 28 bảng nghiệp vụ, 3 bảng hệ thống, 3 khung nhìn tính động (\texttt{v\_title\_availability}, \texttt{v\_title\_quality}, \texttt{v\_reader\_debt}) và chuỗi 5 tệp chuyển đổi lược đồ có kịch bản hoàn tác đi kèm.
+Đồ án xây dựng một hệ thống quản lý thư viện số phục vụ hoạt động biên mục, lưu thông tài liệu in, lưu trữ tệp số hoá và phân tích hành vi bạn đọc trong môi trường đại học. Từ bộ danh mục tư liệu thực tế gồm tám bảng tính Excel với 3.472 dòng (chứa nhiều khiếm khuyết về năm xuất bản, tác giả, ký hiệu xếp giá và trường rỗng), nhóm thiết kế lược đồ quan hệ chuẩn hoá 3NF/BCNF trên PostgreSQL 16 gồm 28 bảng nghiệp vụ, 3 bảng hệ thống, 3 khung nhìn tính động (\texttt{v\_title\_availability}, \texttt{v\_title\_quality}, \texttt{v\_reader\_debt}) và chuỗi 6 tệp chuyển đổi lược đồ có kịch bản hoàn tác đi kèm.
 
 Hệ thống được cài đặt theo kiến trúc ba tầng tách biệt gồm giao diện React 18 sau Nginx (máy ảo 1), dịch vụ REST API bằng FastAPI và SQLAlchemy 2.0 (máy ảo 2), cùng PostgreSQL 16 và kho lưu trữ đối tượng MinIO (máy ảo 3). Toàn bộ quy tắc kiểm soát quyền truy cập theo bốn vai trò (Khách, Bạn đọc, Thủ thư, Quản trị viên) và tính toàn vẹn nghiệp vụ được thực thi ở tầng máy chủ. Các thao tác ghi đa bảng như mượn, trả, phân bổ hàng chờ giữ chỗ, thu phạt và gộp trùng danh mục chạy trọn vẹn trong một giao dịch có thứ tự khoá dòng nhất quán kết hợp chỉ mục duy nhất một phần để ngăn tranh chấp đồng thời.
 

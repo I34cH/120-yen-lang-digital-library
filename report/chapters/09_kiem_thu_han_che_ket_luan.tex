@@ -13,7 +13,7 @@ Hệ thống duy trì bộ kiểm thử tự động song song cho cả Backend,
     \toprule
     \textbf{Phạm vi kiểm thử} & \textbf{Công cụ và môi trường} & \textbf{Kết quả} & \textbf{Nội dung bao phủ chính} \\
     \midrule
-    Backend API và CSDL & \texttt{pytest} trên PostgreSQL 16 + MinIO S3 & \textbf{106/106 đạt} (0 bỏ qua) & Lược đồ 31 bảng, 3 Views, rollback 004/005, hợp đồng OpenAPI, 12 phân hệ M1--M12, 6 ca tranh chấp song song, tệp số M3c trên MinIO \\
+    Backend API và CSDL & \texttt{pytest} trên PostgreSQL 16 + MinIO S3 & \textbf{111/111 đạt} (0 bỏ qua) & Lược đồ 31 bảng, 3 Views, rollback 004/005/006, hợp đồng OpenAPI, 12 phân hệ M1--M12, 7 ca tranh chấp song song, tệp số M3c trên MinIO \\
     Frontend đơn vị và dựng bản phát hành & \texttt{node --test}, \texttt{vite build} & \textbf{76/76 đạt} & Kiểm soát quyền route, đối chiếu khoá từ điển VI/EN, vòng đời trạng thái, trình phân loại lỗi 409/422/429/503, không có dữ liệu giả \\
     Tích hợp liên tục CI & GitHub Actions (\texttt{backend}, \texttt{frontend}, \texttt{docker}) & \textbf{3/3 đạt} & Tự động chạy \texttt{pytest}, \texttt{npm test}, \texttt{npm run build} và kiểm tra cấu hình Docker trên từng Pull Request \\
     Kiểm chứng đầu cuối 3 lớp & Kịch bản kiểm chứng Nginx $\rightarrow$ FastAPI $\rightarrow$ PG 16 + MinIO & \textbf{11/11 đạt} & Tiêu đề OWASP, chặn \texttt{/.env} (404), \texttt{/api/health}, danh mục 3.400 tài liệu, tải tệp \texttt{public} (200) và chặn \texttt{member} (401), Chatbot M12 \\
@@ -37,7 +37,7 @@ Công việc được phân chia theo mô đun độc lập nhằm giảm xung �
     Trần Quang Ngọc (23001542) & Trưởng nhóm; tích hợp và phát hành & Nguyễn Văn Bách; Lê Thái Hùng Anh & Điều phối yêu cầu, quản lý luồng phát hành \texttt{develop -> staging -> main}, rà soát bảo mật proxy M12 và chốt triển khai 3 VM \\
     Hoàng Phi Hùng (23001522) & Chatbot M12; hỗ trợ Frontend & Lê Thái Hùng Anh; Nguyễn Văn Bách & Giao diện và tích hợp Trợ lý hỏi đáp M12, chuẩn thiết kế \texttt{DESIGN.md}, gia cố bảo mật Nginx VM 1 và tối ưu đáp ứng/WCAG 2.1 AA \\
     Lê Thái Hùng Anh (23001494) & CSDL; Backend nghiệp vụ dữ liệu & Nguyễn Văn Bách; Trần Quang Ngọc & Lược đồ 28 bảng, migration 002--005, pipeline nhập 3.472 dòng Excel, 12 mô đun API Backend, benchmark \texttt{EXPLAIN}, kịch bản backup/restore VM 3 và báo cáo \\
-    Nguyễn Văn Bách (23001499) & Frontend; đặc tả nghiệp vụ & Lê Thái Hùng Anh & Đặc tả chức năng 12 phân hệ, khung kho mã và CI, bộ sinh 120 tài liệu/280 tệp số mẫu, toàn bộ giao diện song ngữ VI/EN và sáng/tối \\
+    Nguyễn Văn Bách (23001499) & Frontend; đặc tả nghiệp vụ & Lê Thái Hùng Anh & Đặc tả chức năng 12 phân hệ, khung kho mã và CI, bộ sinh 120 tài liệu/280 tệp số mẫu, toàn bộ giao diện song ngữ VI/EN và sáng/tối, migration 006 sửa nợ theo phiếu phạt và chống deadlock khoá/đóng thẻ \\
     \bottomrule
   \end{tabularx}
 \end{table}

@@ -1,4 +1,4 @@
-\documentclass[aspectratio=169,11pt]{beamer}
+\documentclass[aspectratio=169,10pt]{beamer}
 
 % =====================================================================
 % KHUNG THONG TIN SLIDE BAO VE (Chinh sua truc tiep cac dong duoi day)
@@ -46,6 +46,8 @@
 \setbeamercolor{block body}{bg=SoftBg,fg=black}
 \setbeamercolor{frametitle}{bg=NavyPrimary,fg=white}
 \setbeamertemplate{navigation symbols}{}
+\addtobeamertemplate{itemize/enumerate body begin}{}{\setlength{\itemsep}{2pt}\setlength{\parskip}{1pt}}
+\setlength{\tabcolsep}{4pt}
 \setbeamertemplate{footline}{%
   \leavevmode%
   \hbox{%
@@ -82,7 +84,7 @@
   \begin{columns}[T,totalwidth=\textwidth]
     \begin{column}{0.49\textwidth}
       \begin{block}{Bài toán đặt ra}
-        \begin{itemize}
+        \begin{itemize}\footnotesize
           \item Danh mục khoa phân tán trên 8 bảng tính Excel (\textbf{3.472 dòng}), thiếu nhất quán về năm, tác giả, ký hiệu.
           \item Chưa đồng bộ tồn kho bản sao vật lý với tệp số hoá (\texttt{public} và \texttt{member}).
           \item Dễ tranh chấp khi nhiều thủ thư cùng thao tác mượn trả tại quầy.
@@ -115,7 +117,7 @@
   \begin{columns}[T,totalwidth=\textwidth]
     \begin{column}{0.48\textwidth}
       \begin{block}{03 Luồng nghiệp vụ chính (ACID)}
-        \begin{enumerate}
+        \begin{enumerate}\footnotesize
           \item \textbf{L1 -- Mượn tài liệu (M5a):} Kiểm tra thẻ, quá hạn, trần nợ, hạn mức; ghi 5 bảng trong 1 transaction; chống mượn trùng \alert{409}.
           \item \textbf{L2 -- Trả và xử lý vi phạm (M5c, M6, M7):} Tính phạt trễ/hỏng/mất, phân bổ hàng chờ giữ chỗ bằng \texttt{SKIP LOCKED}, thu phí nhiều lần.
           \item \textbf{L3 -- Biên mục và chuẩn hoá (M3, M4):} Nhập Excel 8 sheet, hàng đợi \texttt{v\_title\_quality}, sửa hàng loạt có hoàn tác, gộp trùng M4c.
@@ -124,7 +126,7 @@
     \end{column}
     \begin{column}{0.49\textwidth}
       \begin{block}{Phân quyền bốn vai trò (kiểm soát ở Backend)}
-        \begin{itemize}
+        \begin{itemize}\footnotesize
           \item \textbf{Khách:} Tra cứu \texttt{pg\_trgm}, xem sẵn có, tải tệp \texttt{public}, hỏi Chatbot M12, đăng ký thẻ chờ duyệt.
           \item \textbf{Bạn đọc:} Cổng \texttt{/tai-khoan} cô lập theo JWT (gia hạn, giữ chỗ, nợ phí, danh sách đọc, đề xuất mua), tải tệp \texttt{member}.
           \item \textbf{Thủ thư:} Quầy L1/L2, duyệt/khoá thẻ M2, biên mục L3, thu phạt, 14 báo cáo S1--S7, B1--B6, Q1.
@@ -182,8 +184,9 @@
 \begin{frame}{Thiết kế Cơ sở dữ liệu chuẩn hoá 3NF/BCNF trên PostgreSQL 16}
   \begin{columns}[T,totalwidth=\textwidth]
     \begin{column}{0.56\textwidth}
-      \footnotesize
-      \begin{tabular}{lcp{4.4cm}}
+      \scriptsize
+      \setlength{\tabcolsep}{3pt}
+      \begin{tabular}{p{2.3cm}cp{4.2cm}}
         \toprule
         \textbf{Phân hệ} & \textbf{Bảng} & \textbf{Thực thể tiêu biểu} \\
         \midrule
@@ -193,20 +196,20 @@
         D. Nhập liệu, chất lượng & 4 & \texttt{import\_batches}, \texttt{import\_rows}, \texttt{title\_field\_flags}, \texttt{catalog\_edits} \\
         E. Hành vi, đề xuất & 4 & \texttt{search\_logs}, \texttt{title\_views}, \texttt{bookmarks}, \texttt{purchase\_requests} \\
         \midrule
-        \textbf{Tổng nghiệp vụ (+3 HT)} & \textbf{28} & \textit{Hệ thống: \texttt{schema\_migrations}, \texttt{roles}, \texttt{users}} \\
+        \textbf{Tổng (+3 HT)} & \textbf{28} & \textit{HT: \texttt{schema\_migrations}, \texttt{roles}, \texttt{users}} \\
         \bottomrule
       \end{tabular}
     \end{column}
-    \begin{column}{0.41\textwidth}
+    \begin{column}{0.42\textwidth}
       \begin{block}{Không lưu cột tính được -- 3 Views}
-        \begin{itemize}\footnotesize
-          \item \texttt{v\_title\_availability}: 5 trạng thái sẵn có, hạn trả sớm nhất, số chờ.
+        \begin{itemize}\scriptsize
+          \item \texttt{v\_title\_availability}: số đếm tồn kho động làm đầu vào cho 5 trạng thái hiển thị.
           \item \texttt{v\_title\_quality}: điểm đầy đủ 0--100\% theo loại tài liệu.
-          \item \texttt{v\_reader\_debt}: dư nợ thực tế từ \texttt{fines} trừ \texttt{fine\_payments}.
+          \item \texttt{v\_reader\_debt}: dư nợ theo từng phiếu phạt chưa miễn/hoàn (migration 006).
         \end{itemize}
       \end{block}
       \begin{block}{Toàn vẹn tầng CSDL}
-        \begin{itemize}\footnotesize
+        \begin{itemize}\scriptsize
           \item Mọi FK dùng \texttt{ON DELETE RESTRICT}.
           \item 3 Partial Unique Index chống mượn trùng, giữ chỗ trùng, trùng bìa.
           \item Trigger khoá vòng đời \texttt{book\_copies.status}.
@@ -218,20 +221,21 @@
 
 % --- SLIDE 6: TRUY VAN SQL & 14 BAO CAO ---
 \begin{frame}{Hệ thống 11+ truy vấn SQL tham số hoá và 14 báo cáo}
-  \footnotesize
-  \begin{tabular}{llp{7.6cm}}
+  \scriptsize
+  \setlength{\tabcolsep}{3.5pt}
+  \begin{tabular}{p{1.6cm}p{1.5cm}p{9.8cm}}
     \toprule
     \textbf{Nhóm} & \textbf{Mã} & \textbf{Nội dung nghiệp vụ và kỹ thuật SQL trọng tâm} \\
     \midrule
     Tra cứu & M9 & Tìm tiếng Việt không dấu \texttt{fn\_normalize\_vi\_text} + \texttt{word\_similarity()} (\texttt{pg\_trgm}) + \texttt{v\_title\_availability} \\
-    Lưu thông & S1--S3 & \texttt{COUNT ... FILTER} (S1); \texttt{date\_trunc} + \texttt{JOIN} 5 bảng (S2); phân trang sớm + \texttt{LEFT JOIN LATERAL} tính nợ (S3) \\
+    Lưu thông & S1--S3 & \texttt{COUNT ... FILTER} (S1); \texttt{date\_trunc} + \texttt{JOIN} 5 bảng (S2); phân trang sớm + \texttt{LEFT JOIN LATERAL} tính nợ theo phiếu phạt (S3) \\
     Kho sách & S4--S7 & \texttt{RANK() OVER (PARTITION BY category\_id)} (S4); \texttt{NOT EXISTS} ngủ đông 2 năm (S6); CTE 4 nhánh cầu vượt cung (S7) \\
     Hành vi & B1--B6 & \texttt{LAG()} so sánh kỳ trước (B1); từ khoá 0 kết quả (B2); \texttt{EXTRACT(DOW/HOUR)} (B4); \texttt{RANK()} hồ sơ bạn đọc (B5); CTE + \texttt{CASE} phân nhóm (B6) \\
     Chất lượng & Q1, M4c & \texttt{v\_title\_quality} + tiến độ tuần trên \texttt{catalog\_edits} (Q1); \texttt{regexp\_replace} lược học hàm + \texttt{similarity()} self-join (M4c) \\
     \bottomrule
   \end{tabular}
-  \vspace{0.25cm}
-  \begin{itemize}\small
+  \vspace{0.2cm}
+  \begin{itemize}\footnotesize
     \item Dữ liệu \texttt{search\_logs} và \texttt{title\_views} là \textbf{dữ liệu hành vi nghiệp vụ} nối trực tiếp tới đề xuất mua sách M10, tách biệt hoàn toàn với log kỹ thuật máy chủ.
   \end{itemize}
 \end{frame}
@@ -241,26 +245,27 @@
   \begin{columns}[T,totalwidth=\textwidth]
     \begin{column}{0.53\textwidth}
       \scriptsize
+      \setlength{\tabcolsep}{3pt}
       \begin{tabular}{lrrr}
         \toprule
-        \textbf{Truy vấn (trung vị 5 lượt)} & \textbf{Trước} & \textbf{Sau} & \textbf{Tăng tốc} \\
+        \textbf{Truy vấn (5 lượt)} & \textbf{Trước} & \textbf{Sau} & \textbf{Tăng} \\
         \midrule
-        S3 Quá hạn (130k \texttt{loan\_items}) & 4,10 ms & 0,41 ms & \textbf{10,1x} \\
-        B2 Từ khoá 0 KQ (200k logs) & 22,80 ms & 1,76 ms & \textbf{13,0x} \\
-        B4 Giờ cao điểm (200k logs) & 14,31 ms & 3,20 ms & \textbf{4,5x} \\
-        B5/Loans Lịch sử (60k \texttt{loans}) & 2,91 ms & 0,05 ms & \textbf{55,9x} \\
-        Catalog không dấu (\texttt{pg\_trgm}) & 16,01 ms & 0,65 ms & \textbf{24,6x} \\
+        S3 Quá hạn (130k dòng) & 4,10 ms & 0,41 ms & \textbf{10,1x} \\
+        B2 Từ khoá 0 KQ (200k) & 22,80 ms & 1,76 ms & \textbf{13,0x} \\
+        B4 Giờ cao điểm (200k) & 14,31 ms & 3,20 ms & \textbf{4,5x} \\
+        B5/Loans (60k phiếu) & 2,91 ms & 0,05 ms & \textbf{55,9x} \\
+        Catalog (\texttt{pg\_trgm}) & 16,01 ms & 0,65 ms & \textbf{24,6x} \\
         \bottomrule
       \end{tabular}
-      \vspace{0.25cm}
-      \begin{itemize}\footnotesize
+      \vspace{0.2cm}
+      \begin{itemize}\scriptsize
         \item Đạt \textbf{5 bảng $\ge 10.000$ dòng} và \textbf{2 bảng $\ge 100.000$ dòng} trên \texttt{postgres:16-alpine}.
         \item Giảm lượng blocks đọc \texttt{shared hit}: S3 giảm \textbf{89,1\%} (2.568 $\rightarrow$ 280), B5/Loans giảm \textbf{99,2\%} (500 $\rightarrow$ 4).
       \end{itemize}
     \end{column}
     \begin{column}{0.44\textwidth}
       \centering
-      \begin{tikzpicture}[x=0.22cm, y=0.58cm]
+      \begin{tikzpicture}[x=0.20cm, y=0.52cm]
         \draw[->, color=SlateMuted] (0,0) -- (25.5,0);
         \node[below, font=\tiny] at (12,0) {Thời gian thực thi (ms)};
         \node[left, font=\tiny] at (-0.2,8.5) {B2};
@@ -300,42 +305,45 @@
 % --- SLIDE 8: TRANSACTION & CONCURRENCY ---
 \begin{frame}{Giao dịch đa bảng và kiểm thử tranh chấp đồng thời (409)}
   \begin{block}{Cơ chế chống tranh chấp và chống khoá chết AB--BA}
-    \small
-    Thứ tự khoá dòng toàn cục: \texttt{readers} $\rightarrow$ \texttt{book\_copies (id ASC)} $\rightarrow$ \texttt{loan\_items} $\rightarrow$ \texttt{reservations}, kết hợp \texttt{FOR UPDATE SKIP LOCKED} và chỉ mục duy nhất một phần \texttt{loan\_items(copy\_id) WHERE status = 'borrowed'}.
+    \footnotesize
+    Thứ tự khoá dòng toàn cục: \texttt{readers} $\rightarrow$ \texttt{book\_copies (id ASC)} $\rightarrow$ \texttt{loan\_items} $\rightarrow$ \texttt{reservations}, kết hợp \texttt{FOR NO KEY UPDATE}, \texttt{SKIP LOCKED} và chỉ mục duy nhất một phần \texttt{loan\_items(copy\_id) WHERE status = 'borrowed'}.
   \end{block}
-  \vspace{0.2cm}
-  \footnotesize
-  \begin{tabular}{llp{5.5cm}}
+  \vspace{0.15cm}
+  \scriptsize
+  \setlength{\tabcolsep}{3.5pt}
+  \begin{tabular}{p{4.6cm}cp{7.0cm}}
     \toprule
-    \textbf{Kịch bản song song (\texttt{ThreadPoolExecutor})} & \textbf{Mã HTTP} & \textbf{Kết quả kiểm chứng trên PostgreSQL 16} \\
+    \textbf{Kịch bản song song (\texttt{ThreadPoolExecutor})} & \textbf{HTTP} & \textbf{Kết quả kiểm chứng trên PostgreSQL 16} \\
     \midrule
     2 thủ thư cùng cho mượn bản sao cuối cùng & \textbf{201 / 409} & Chỉ 1 phiếu thành công; không phát sinh 2 lượt mượn mở \\
     Trả đồng thời 2 bản khi hàng chờ có 2 người & \textbf{200 / 200} & \texttt{SKIP LOCKED} gán đúng 2 bạn đọc khác nhau \\
     2 thủ thư cùng thu đủ nợ 1 phiếu phạt & \textbf{201 / 409} & Khoá dòng \texttt{fines}, chặn thu vượt dư nợ \\
     Mượn \texttt{checkout} song song nhận \texttt{fulfill} & \textbf{200 / 409} & Không deadlock AB--BA nhờ thứ tự khoá thống nhất \\
     2 Admin khoá chéo tài khoản của nhau & \textbf{200 / 409} & Luôn bảo toàn ít nhất 1 Admin hoạt động \\
+    Khoá/đóng thẻ song song giao/trả giữ chỗ & \textbf{200 / 200} & \texttt{FOR NO KEY UPDATE} + \texttt{SAVEPOINT}, 0 \texttt{DeadlockDetected} \\
     \bottomrule
   \end{tabular}
 \end{frame}
 
 % --- SLIDE 9: MIGRATION & BACKUP/RESTORE ---
-\begin{frame}{Chuyển đổi lược đồ (001--005) và sao lưu, khôi phục VM 3}
+\begin{frame}{Chuyển đổi lược đồ (001--006) và sao lưu, khôi phục VM 3}
   \begin{columns}[T,totalwidth=\textwidth]
     \begin{column}{0.48\textwidth}
       \begin{block}{Chuỗi Migration SQL thuần có Rollback}
-        \begin{itemize}\footnotesize
+        \begin{itemize}\scriptsize
           \item \texttt{001}: \texttt{schema\_migrations} + \texttt{pgcrypto}.
           \item \texttt{002--003}: Khung tệp số M3c và bộ mẫu 120 tài liệu.
           \item \texttt{004}: Đủ 28 bảng nghiệp vụ, 3 Views, 4 chỉ mục hiệu năng, trigger vòng đời.
           \item \texttt{005}: Cho phép hồ sơ \texttt{pending} chưa gán thẻ, bổ sung chỉ mục \texttt{lower(email)}.
+          \item \texttt{006}: Cập nhật \texttt{v\_reader\_debt} tính dư nợ theo từng phiếu phạt chưa miễn/chưa hoàn.
         \end{itemize}
       \end{block}
     \end{column}
     \begin{column}{0.49\textwidth}
       \begin{block}{Sao lưu và khôi phục đồng bộ DB + MinIO}
-        \begin{itemize}\footnotesize
+        \begin{itemize}\scriptsize
           \item \texttt{backup.sh} (\texttt{umask 077}, quyền \texttt{0600}): sao lưu đồng thời \texttt{.dump} (\texttt{pg\_dump -Fc}) và \texttt{\_files.tar.gz} từ MinIO.
-          \item \texttt{restore.sh} chạy \textbf{3 pha} (\texttt{pre-data} $\rightarrow$ \texttt{data} $\rightarrow$ \texttt{post-data} với \texttt{search\_path=public}) vượt lỗi \texttt{unaccent} trên PostgreSQL 16.
+          \item \texttt{restore.sh} chạy \textbf{3 pha} (\texttt{pre-data} $\rightarrow$ \texttt{data} $\rightarrow$ \texttt{post-data} đổi \texttt{search\_path} sang \texttt{public}) vượt lỗi \texttt{unaccent} trên PostgreSQL 16.
           \item Chặn ghi đè trực tiếp DB và bucket đang chạy; kiểm chứng khớp 3.400 tài liệu và 280/280 SHA-256 tệp số.
         \end{itemize}
       \end{block}
@@ -346,9 +354,9 @@
 % --- SLIDE 10: CHATBOT M12 ---
 \begin{frame}{Kiểm chứng an toàn Trợ lý hỏi đáp thư viện M12 (+1,0 điểm cộng)}
   \begin{columns}[T,totalwidth=\textwidth]
-    \begin{column}{0.46\textwidth}
+    \begin{column}{0.45\textwidth}
       \begin{block}{4 lớp bảo đảm an toàn}
-        \begin{enumerate}\footnotesize
+        \begin{enumerate}\scriptsize
           \item Chặn câu hỏi dữ liệu cá nhân VI/EN trước khi truy vấn DB, kể cả khi gửi kèm JWT.
           \item Chỉ đọc dữ liệu công khai; phi trạng thái (\texttt{search\_logs = 0}, \texttt{title\_views = 0}).
           \item Trích dẫn \texttt{sources} dựng trực tiếp từ bản ghi \texttt{titles} (không bịa nguồn).
@@ -356,9 +364,10 @@
         \end{enumerate}
       \end{block}
     \end{column}
-    \begin{column}{0.51\textwidth}
+    \begin{column}{0.52\textwidth}
       \scriptsize
-      \begin{tabular}{lcp{3.5cm}}
+      \setlength{\tabcolsep}{3pt}
+      \begin{tabular}{p{2.7cm}cp{3.5cm}}
         \toprule
         \textbf{Nhóm thử nghiệm (20 ca)} & \textbf{HTTP} & \textbf{Kết quả trên 3.400 tài liệu} \\
         \midrule
@@ -383,7 +392,7 @@
         \begin{itemize}\footnotesize
           \item Phía Khách/Bạn đọc: song ngữ \textbf{Việt/Anh}, chế độ \textbf{sáng/tối}, bố cục điện thoại từ \texttt{360px}, đạt tiêu chuẩn tiếp cận WCAG 2.1 AA.
           \item Phía Thủ thư/Admin: quầy lưu thông một màn hình, hàng đợi chuẩn hoá, 14 tab báo cáo, tách gói \texttt{React.lazy}.
-          \item Mọi màn hình có đủ trạng thái tải/rỗng/lỗi; tuyệt đối không dùng dữ liệu giả.
+          \item Mọi màn hình có đủ trạng thái tải/rỗng/lỗi; toàn bộ danh mục và số liệu lấy trực tiếp từ API \texttt{/api/v1}.
         \end{itemize}
       \end{block}
     \end{column}
@@ -394,7 +403,7 @@
           \toprule
           \textbf{Bộ kiểm thử} & \textbf{Kết quả} \\
           \midrule
-          Backend \texttt{pytest} (PG 16 + MinIO) & \textbf{106 / 106 đạt} \\
+          Backend \texttt{pytest} (PG 16 + MinIO) & \textbf{111 / 111 đạt} \\
           Frontend \texttt{node --test} & \textbf{76 / 76 đạt} \\
           GitHub Actions CI (BE, FE, Docker) & \textbf{3 / 3 xanh} \\
           Kiểm chứng 3 lớp đầu cuối & \textbf{11 / 11 đạt} \\
@@ -407,7 +416,7 @@
 
 % --- SLIDE 12: KICH BAN TRINH DIEN TRUC TIEP ---
 \begin{frame}{Kịch bản trình diễn trực tiếp trên hệ thống (15 phút)}
-  \begin{enumerate}\small
+  \begin{enumerate}\footnotesize
     \item \textbf{Hạ tầng 03 VM (2 phút):} Trình chiếu sơ đồ mạng, kiểm tra trạng thái dịch vụ trên 3 nút và quy tắc chặn kết nối trực tiếp VM 1 $\rightarrow$ VM 3.
     \item \textbf{Khách và Bạn đọc (2,5 phút):} Tra cứu tiếng Việt không dấu, đổi ngôn ngữ VI/EN và sáng/tối, tải tệp \texttt{public} (200) và chặn tệp \texttt{member} (401), mở \texttt{/tai-khoan}.
     \item \textbf{Trợ lý hỏi đáp M12 (2 phút):} Hỏi quy định VI/EN, gợi ý sách bấm sang trang chi tiết, thử chủ đề ngoài danh mục và kiểm chứng từ chối PII khi đã đăng nhập.
@@ -419,19 +428,20 @@
 
 % --- SLIDE 13: PHAN CONG NHOM ---
 \begin{frame}{Phân công thực hiện và kiểm tra chéo (Nhóm 120 YÊN LÃNG)}
-  \footnotesize
-  \begin{tabular}{llp{6.8cm}}
+  \scriptsize
+  \setlength{\tabcolsep}{3.5pt}
+  \begin{tabular}{p{3.4cm}p{2.5cm}p{7.1cm}}
     \toprule
     \textbf{Thành viên (MSSV)} & \textbf{Vai trò} & \textbf{Sản phẩm bàn giao và phạm vi vấn đáp} \\
     \midrule
     Trần Quang Ngọc (23001542) & Trưởng nhóm; Tích hợp & Quản lý phát hành \texttt{develop -> staging -> main}, rà soát bảo mật proxy M12, triển khai 3 VM \\
     Hoàng Phi Hùng (23001522) & Chatbot M12; Frontend & Widget Chatbot M12, chuẩn thiết kế \texttt{DESIGN.md}, bảo mật Nginx VM 1 và tối ưu WCAG/responsive \\
     Lê Thái Hùng Anh (23001494) & CSDL; Backend dữ liệu & Lược đồ 28 bảng, migration 002--005, nhập 3.472 dòng Excel, 12 module API, benchmark, backup/restore, báo cáo \\
-    Nguyễn Văn Bách (23001499) & Frontend; Đặc tả & Đặc tả M1--M12, khung repo/CI, bộ sinh 280 tệp mẫu, toàn bộ giao diện học thuật VI/EN và review kỹ thuật \\
+    Nguyễn Văn Bách (23001499) & Frontend; Đặc tả & Đặc tả M1--M12, khung repo/CI, bộ sinh 280 tệp mẫu, giao diện song ngữ VI/EN, migration 006 và review kỹ thuật \\
     \bottomrule
   \end{tabular}
-  \vspace{0.25cm}
-  \begin{itemize}\footnotesize
+  \vspace{0.2cm}
+  \begin{itemize}\scriptsize
     \item Quy trình Git: mọi tính năng làm trên nhánh riêng, review chéo kỹ thuật và vượt qua CI 3 tác vụ trước khi hợp nhất vào \texttt{develop}.
   \end{itemize}
 \end{frame}
@@ -441,7 +451,7 @@
   \begin{columns}[T,totalwidth=\textwidth]
     \begin{column}{0.48\textwidth}
       \begin{block}{Hạn chế phạm vi hiện tại}
-        \begin{itemize}\small
+        \begin{itemize}\footnotesize
           \item Chưa tích hợp cổng thanh toán trực tuyến/VietQR cho phiếu phạt.
           \item Thông báo hiển thị trong ứng dụng web, chưa gửi email hoặc SMS.
           \item Chưa tích hợp trình đọc PDF trực tuyến có dấu bản quyền động (watermark).
@@ -451,7 +461,7 @@
     \end{column}
     \begin{column}{0.49\textwidth}
       \begin{block}{Hướng mở rộng tiếp theo}
-        \begin{itemize}\small
+        \begin{itemize}\footnotesize
           \item Kết nối đối soát thanh toán QR và hàng đợi gửi thư nhắc hạn tự động.
           \item Bổ sung trình xem PDF gắn watermark theo mã bạn đọc cho luận văn, luận án.
           \item Mở rộng hai bảng \texttt{inventory\_sessions} và \texttt{inventory\_items} cho kiểm kê định kỳ mà không sửa 28 bảng hiện hữu.

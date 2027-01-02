@@ -34,18 +34,18 @@ SELECT id, reader_id
 FROM reservations
 WHERE title_id = :title_id
   AND status = 'waiting'
-ORDER BY created_at ASC, id ASC
+ORDER BY requested_at ASC, id ASC
 LIMIT 1
 FOR UPDATE SKIP LOCKED;
 \end{lstlisting}
 
 \section{Kết quả kiểm thử tranh chấp song song}
 
-Toàn bộ các kịch bản tranh chấp đồng thời được kiểm thử tự động trong bộ kiểm thử tích hợp Backend bằng \texttt{ThreadPoolExecutor} kết hợp hàng rào đồng bộ \texttt{threading.Barrier} để phát hai yêu cầu HTTP song song trên hai phiên cơ sở dữ liệu độc lập đối với PostgreSQL 16. Kết quả của sáu kịch bản tranh chấp trọng yếu được tổng hợp ở Bảng~\ref{tab:concurrency-tests}.
+Toàn bộ các kịch bản tranh chấp đồng thời được kiểm thử tự động trong bộ kiểm thử tích hợp Backend bằng \texttt{ThreadPoolExecutor} kết hợp hàng rào đồng bộ \texttt{threading.Barrier} và kiểm tra trạng thái chờ trên \texttt{pg\_blocking\_pids} để phát hai thao tác song song trên hai phiên cơ sở dữ liệu độc lập đối với PostgreSQL 16. Kết quả của bảy kịch bản tranh chấp trọng yếu được tổng hợp ở Bảng~\ref{tab:concurrency-tests}.
 
 \begin{table}[H]
   \centering
-  \caption{Kết quả sáu kịch bản kiểm thử tranh chấp đồng thời trên PostgreSQL 16}
+  \caption{Kết quả bảy kịch bản kiểm thử tranh chấp đồng thời trên PostgreSQL 16}
   \label{tab:concurrency-tests}
   \small
   \begin{tabularx}{\textwidth}{C{0.9cm} L{4.1cm} L{3.0cm} Y}
@@ -58,6 +58,7 @@ Toàn bộ các kịch bản tranh chấp đồng thời được kiểm thử t
     4 & Mượn tại quầy (\texttt{checkout}) chạy song song với nhận giữ chỗ (\texttt{fulfill}) & Thứ tự khoá toàn cục \texttt{readers -> book\_copies (id ASC)} & Không phát sinh deadlock AB--BA; kết quả sạch 1 thành công và 1 \texttt{409} \\
     5 & Hai Quản trị viên cùng thao tác khoá tài khoản của nhau (M11) & Khoá tập dòng Admin đang hoạt động theo \texttt{id ASC} & Chính xác 1 giao dịch \texttt{200}, 1 giao dịch \texttt{409}; luôn bảo toàn ít nhất 1 Admin hoạt động \\
     6 & Bạn đọc gửi song song nhiều yêu cầu đặt giữ chỗ ở suất cuối cùng (M6/M9) & Khoá \texttt{readers -> titles} trước khi đếm \texttt{max\_reservations} & Đúng 1 yêu cầu \texttt{201}, yêu cầu vượt ngưỡng nhận \texttt{422}; không vượt hạn mức giữ chỗ \\
+    7 & Khoá hoặc đóng thẻ bạn đọc chạy song song với giao/trả sách gán phiếu giữ chỗ (M2/M6) & \texttt{FOR NO KEY UPDATE} trên \texttt{readers}, khoá \texttt{book\_copies} trước \texttt{reservations} và thử lại trong \texttt{SAVEPOINT} & Không phát sinh \texttt{DeadlockDetected}; phiếu giữ chỗ bị huỷ trọn vẹn, bản sao trở về \texttt{available} và không còn bản \texttt{on\_hold} mồ côi \\
     \bottomrule
   \end{tabularx}
 \end{table}
