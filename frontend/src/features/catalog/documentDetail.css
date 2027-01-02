@@ -2,6 +2,7 @@
    Uses semantic tokens from src/styles.css — zero hardcoded hex values. */
 
 .detail-page {
+  min-height: 680px;
   padding-block: 28px clamp(60px, 7vw, 92px);
 }
 
