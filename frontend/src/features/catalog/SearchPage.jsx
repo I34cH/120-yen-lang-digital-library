@@ -3,7 +3,7 @@ import { Link, useSearchParams } from "react-router";
 import { apiRequest } from "../../core/apiClient.js";
 import { useAuth } from "../../core/auth/AuthContext.jsx";
 import { useLanguage } from "../../core/i18n/LanguageContext.jsx";
-import { localizeContributorName } from "../../core/i18n/localizeTaxonomy.js";
+import { localizeContributorName, localizeLanguage } from "../../core/i18n/localizeTaxonomy.js";
 import AnimatedNumber from "../../shared/components/AnimatedNumber.jsx";
 import { EmptyState, ErrorState, Loading } from "../../shared/components/States.jsx";
 import AvailabilityBadge from "./AvailabilityBadge.jsx";
@@ -288,11 +288,21 @@ export default function SearchPage() {
                           <span className="result__doctype">{typeLabel}</span>
                           {item.call_number && <span className="result__pid">{item.call_number}</span>}
                         </div>
-                        <h2 className="result__title">
+                        <h2 className="result__title" lang={item.language && item.language.toLowerCase() !== lang ? item.language.toLowerCase() : undefined}>
                           <Link to={`/tai-lieu/${item.id}`}>{item.title}</Link>
                         </h2>
                         {contributorText && <p className="result__authors">{contributorText}</p>}
-                        {item.pub_year && <p className="result__year tabular">{item.pub_year}</p>}
+                        {(item.pub_year || (item.language && item.language.toLowerCase() !== lang)) && (
+                          <p className="result__year tabular">
+                            {item.pub_year}
+                            {item.language && item.language.toLowerCase() !== lang && (
+                              <>
+                                {item.pub_year ? " · " : ""}
+                                {localizeLanguage(item.language, lang)}
+                              </>
+                            )}
+                          </p>
+                        )}
                         <AvailabilityBadge availability={item.availability} />
                       </div>
                     </li>
