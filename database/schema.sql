@@ -7,3 +7,4 @@
 \ir migrations/003_sample_catalog.sql
 \ir migrations/004_core_library_schema.sql
 \ir migrations/005_pending_reader_nullable_card.sql
+\ir migrations/006_reader_debt_per_fine.sql

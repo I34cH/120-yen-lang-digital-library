@@ -36,6 +36,7 @@ MIGRATIONS = (
     "003_sample_catalog.sql",
     "004_core_library_schema.sql",
     "005_pending_reader_nullable_card.sql",
+    "006_reader_debt_per_fine.sql",
 )
 
 BENCHMARK_INDEXES = (
@@ -451,18 +452,13 @@ def _build_queries(now_utc: datetime, sample_reader_id: int) -> list[dict]:
                 FROM paged p
                 LEFT JOIN LATERAL (
                     SELECT
-                        GREATEST(
-                            COALESCE(SUM(fi.amount) FILTER (WHERE fi.status <> 'waived'), 0)
-                            - COALESCE((
-                                SELECT SUM(fp.amount)
-                                FROM fine_payments fp
-                                JOIN fines fi2 ON fi2.id = fp.fine_id
-                                WHERE fi2.reader_id = p.reader_id AND fp.kind = 'payment'
-                            ), 0),
-                            0
-                        )::NUMERIC(12, 2) AS debt_total
+                        COALESCE(SUM(GREATEST(fi.amount - COALESCE((
+                            SELECT SUM(fp.amount)
+                            FROM fine_payments fp
+                            WHERE fp.fine_id = fi.id AND fp.kind = 'payment'
+                        ), 0), 0)), 0)::NUMERIC(12, 2) AS debt_total
                     FROM fines fi
-                    WHERE fi.reader_id = p.reader_id
+                    WHERE fi.reader_id = p.reader_id AND fi.status NOT IN ('waived', 'refunded')
                 ) vd ON TRUE
                 ORDER BY p.due_at ASC, p.loan_item_id ASC
             """,
