@@ -86,7 +86,7 @@ docker compose up -d
 docker compose ps
 ```
 
-- Khi khởi tạo volume `postgres_data` lần đầu, `compose.yaml` tự động chạy tường minh 5 file migration tiến (`001`–`005`) và dữ liệu nền `database/seeds/001_sample_data.sql` (tuyệt đối không mount các file `*_rollback.sql`).
+- Khi khởi tạo volume `postgres_data` lần đầu, `compose.yaml` tự động chạy tường minh 6 file migration tiến (`001`–`006`) và dữ liệu nền `database/seeds/001_sample_data.sql` (tuyệt đối không mount các file `*_rollback.sql`).
 - Nếu tái sử dụng volume PostgreSQL cũ chưa có migration mới, áp dụng thủ công theo hướng dẫn tại [database/README.md](../database/README.md).
 - MinIO dùng image công khai non-root `cgr.dev/chainguard/minio:latest` (do `minio/minio` đã bị gỡ khỏi Docker Hub). Kiểm tra sẵn sàng và khởi tạo bucket Object Storage (`digital-library-files`, idempotent — bắt buộc trước khi tải tệp PDF/ảnh bìa lên MinIO):
 

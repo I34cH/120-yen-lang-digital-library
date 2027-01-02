@@ -431,7 +431,7 @@ def lock_card(db: Session, reader_id: int, payload: LockCardRequest, *, staff_id
 
     try:
         repository.auto_unlock_expired_readers(db, reader_id=reader_id)
-        reader = repository.get_reader_by_id(db, reader_id, for_update=True)
+        reader = repository.get_reader_by_id(db, reader_id, for_update=True, no_key=True)
         if reader is None:
             raise HTTPException(404, "Không tìm thấy hồ sơ bạn đọc.")
         if reader["status"] != "active":
@@ -448,6 +448,8 @@ def lock_card(db: Session, reader_id: int, payload: LockCardRequest, *, staff_id
             reason_prefix="khoá thẻ bạn đọc",
             now_utc=now_utc,
         )
+        if cancelled_holds is None:
+            raise HTTPException(409, "Phiếu giữ chỗ của bạn đọc đang thay đổi, vui lòng thử lại.")
         repository.insert_reader_status_history(
             db,
             reader_id=reader_id,
@@ -621,7 +623,7 @@ def reissue_card(db: Session, reader_id: int, payload: ReissueCardRequest, *, st
 def close_card(db: Session, reader_id: int, *, staff_id: int) -> CardActionResponse:
     try:
         repository.auto_unlock_expired_readers(db, reader_id=reader_id)
-        reader = repository.get_reader_by_id(db, reader_id, for_update=True)
+        reader = repository.get_reader_by_id(db, reader_id, for_update=True, no_key=True)
         if reader is None:
             raise HTTPException(404, "Không tìm thấy hồ sơ bạn đọc.")
         if reader["status"] != "active":
@@ -648,6 +650,8 @@ def close_card(db: Session, reader_id: int, *, staff_id: int) -> CardActionRespo
             reason_prefix="đóng thẻ bạn đọc",
             now_utc=now_utc,
         )
+        if cancelled_holds is None:
+            raise HTTPException(409, "Phiếu giữ chỗ của bạn đọc đang thay đổi, vui lòng thử lại.")
         db.execute(
             text("UPDATE readers SET status = 'closed', locked_until = NULL WHERE id = :rid"),
             {"rid": reader_id},
