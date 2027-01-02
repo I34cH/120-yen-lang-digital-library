@@ -194,6 +194,8 @@ set -a; source .env; set +a
 
 # 1. Tạo đồng thời bản sao lưu PostgreSQL (.dump) và toàn bộ tệp MinIO (_files.tar.gz)
 #    trong ./backups/ với quyền 0600 (umask 077)
+#    Nếu bước MinIO lỗi, script thoát với mã lỗi nhưng vẫn giữ file .dump (in đường dẫn ra stderr)
+#    và không tạo _files.tar.gz; khi MinIO chạy lại thì chạy lại backup.sh để có bản đủ cả hai file.
 bash backup.sh
 
 # 2. Khôi phục sang database thử nghiệm riêng (${POSTGRES_DB}_restore_test)

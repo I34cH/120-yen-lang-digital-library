@@ -50,9 +50,16 @@ FILES_OUT="${BACKUP_DIR}/${POSTGRES_DB}_${TIMESTAMP}_files.tar.gz"
 FILES_TMP="${FILES_OUT}.tmp"
 MC_VOL="minio_backup_tmp_$$_${TIMESTAMP}"
 
+DB_SAVED=0
+
 cleanup() {
+  local rc=$?
   rm -f "${DB_TMP}" "${FILES_TMP}"
   docker volume rm -f "${MC_VOL}" >/dev/null 2>&1 || true
+  if [ "${DB_SAVED}" = 1 ]; then
+    echo "Loi: Sao luu tep MinIO that bai (ma loi ${rc}). Ban backup PostgreSQL van duoc giu tai ${DB_OUT}, nhung tep MinIO CHUA duoc sao luu. Hay chay lai backup.sh khi MinIO hoat dong." >&2
+  fi
+  exit "${rc}"
 }
 trap cleanup EXIT
 
@@ -64,6 +71,10 @@ if [ ! -s "${DB_TMP}" ]; then
   echo "Loi: File backup PostgreSQL rong, huy thao tac." >&2
   exit 1
 fi
+
+# Đổi tên ngay để lỗi MinIO phía sau không làm mất bản dump hợp lệ.
+mv "${DB_TMP}" "${DB_OUT}"
+DB_SAVED=1
 
 # 2. Sao lưu toàn bộ object trong bucket MinIO qua mc mirror + đóng gói .tar.gz
 docker volume create "${MC_VOL}" >/dev/null
@@ -94,7 +105,6 @@ if [ ! -s "${FILES_TMP}" ]; then
   exit 1
 fi
 
-mv "${DB_TMP}" "${DB_OUT}"
 mv "${FILES_TMP}" "${FILES_OUT}"
 docker volume rm -f "${MC_VOL}" >/dev/null 2>&1 || true
 trap - EXIT
