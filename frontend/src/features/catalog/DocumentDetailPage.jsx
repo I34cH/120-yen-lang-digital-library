@@ -3,12 +3,6 @@ import { Link, useParams, useSearchParams } from "react-router";
 import { apiRequest } from "../../core/apiClient.js";
 import { useAuth } from "../../core/auth/AuthContext.jsx";
 import { useLanguage } from "../../core/i18n/LanguageContext.jsx";
-import {
-  localizeCategory,
-  localizeContributorName,
-  localizeLanguage,
-  localizePublisher,
-} from "../../core/i18n/localizeTaxonomy.js";
 import { EmptyState, ErrorState } from "../../shared/components/States.jsx";
 import { useDocumentTitle } from "../../shared/hooks/useDocumentTitle.js";
 import DocumentCirculationBox from "./DocumentCirculationBox.jsx";
@@ -92,8 +86,6 @@ export default function DocumentDetailPage() {
       ? t(`docType.${doc.doc_type}`)
       : doc.doc_type
     : "";
-  const docLangCode = (doc?.language || "").trim().toLowerCase();
-  const isDifferentRecordLang = Boolean(docLangCode && docLangCode !== lang);
   const abstractText = (doc?.summary || doc?.abstract || "").trim();
   const canCollapseAbstract = abstractText.length > ABSTRACT_PREVIEW_LIMIT;
   const shownAbstract =
@@ -144,9 +136,7 @@ export default function DocumentDetailPage() {
                 {doc.call_number && <span className="literature-panel__call tabular">{doc.call_number}</span>}
               </div>
 
-              <h1 className="literature-panel__title" lang={isDifferentRecordLang ? docLangCode : undefined}>
-                {doc.title}
-              </h1>
+              <h1 className="literature-panel__title">{doc.title}</h1>
 
               {doc.contributors?.length > 0 && (
                 <p className="literature-panel__contributors">
@@ -156,9 +146,7 @@ export default function DocumentDetailPage() {
                       {person.role !== "author" && (
                         <span className="literature-panel__role">{t(`role.${person.role}`)}: </span>
                       )}
-                      <Link to={`/tra-cuu?q=${encodeURIComponent(person.name)}`}>
-                        {localizeContributorName(person.name, lang)}
-                      </Link>
+                      <Link to={`/tra-cuu?q=${encodeURIComponent(person.name)}`}>{person.name}</Link>
                     </Fragment>
                   ))}
                 </p>
@@ -169,7 +157,7 @@ export default function DocumentDetailPage() {
                   {doc.publisher && (
                     <>
                       <span>{t("detail.publishedBy")} </span>
-                      <strong>{localizePublisher(doc.publisher, lang)}</strong>
+                      <strong>{doc.publisher}</strong>
                     </>
                   )}
                   {(doc.pub_year || doc.pub_year_raw) && (
@@ -183,12 +171,7 @@ export default function DocumentDetailPage() {
 
               {shownAbstract && (
                 <div className="literature-panel__abstract">
-                  {isDifferentRecordLang && (
-                    <span className="literature-panel__orig-lang">
-                      {t("detail.originalLanguageNote", { language: localizeLanguage(docLangCode, lang) })}
-                    </span>
-                  )}
-                  <p lang={isDifferentRecordLang ? docLangCode : undefined}>{shownAbstract}</p>
+                  <p>{shownAbstract}</p>
                   {canCollapseAbstract && (
                     <button
                       type="button"
@@ -206,7 +189,7 @@ export default function DocumentDetailPage() {
                   {doc.categories.map((cat) => (
                     <li key={cat.id || cat.name}>
                       <Link className="subject-tag" to={`/tra-cuu?q=${encodeURIComponent(cat.name)}`}>
-                        {localizeCategory(cat, lang)}
+                        {cat.name}
                       </Link>
                     </li>
                   ))}

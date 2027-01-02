@@ -3,7 +3,6 @@ import { Link, useSearchParams } from "react-router";
 import { apiRequest } from "../../core/apiClient.js";
 import { useAuth } from "../../core/auth/AuthContext.jsx";
 import { useLanguage } from "../../core/i18n/LanguageContext.jsx";
-import { localizeContributorName, localizeLanguage } from "../../core/i18n/localizeTaxonomy.js";
 import AnimatedNumber from "../../shared/components/AnimatedNumber.jsx";
 import { EmptyState, ErrorState, Loading } from "../../shared/components/States.jsx";
 import AvailabilityBadge from "./AvailabilityBadge.jsx";
@@ -18,12 +17,11 @@ import "./catalog.css";
 const NO_FILTERS = { doc_type: "", year_from: "", year_to: "", available_only: false };
 const MAX_VISIBLE_CONTRIBUTORS = 5;
 
-function formatContributors(contributors, t, lang) {
+function formatContributors(contributors, t) {
   const list = contributors || [];
-  const shown = list.slice(0, MAX_VISIBLE_CONTRIBUTORS).map((person) => {
-    const name = localizeContributorName(person.name, lang);
-    return person.role === "author" ? name : `${t(`role.${person.role}`)}: ${name}`;
-  });
+  const shown = list.slice(0, MAX_VISIBLE_CONTRIBUTORS).map((person) =>
+    person.role === "author" ? person.name : `${t(`role.${person.role}`)}: ${person.name}`
+  );
   if (list.length > MAX_VISIBLE_CONTRIBUTORS) {
     shown.push(`+${list.length - MAX_VISIBLE_CONTRIBUTORS}`);
   }
@@ -34,7 +32,7 @@ function formatContributors(contributors, t, lang) {
 // - Structured search header band with serif title + unified search bar
 // - 256px sticky left facet column + divided list or cover grid results
 export default function SearchPage() {
-  const { t, lang } = useLanguage();
+  const { t } = useLanguage();
   const { token } = useAuth(); // lets the backend attribute searches and views to the reader
   const [searchParams, setSearchParams] = useSearchParams();
   const filters = readFilters(searchParams);
@@ -276,7 +274,7 @@ export default function SearchPage() {
               <ol className={viewMode === "grid" ? "result-grid" : "result-list"}>
                 {result.items.map((item) => {
                   const typeLabel = DOC_TYPES.includes(item.doc_type) ? t(`docType.${item.doc_type}`) : item.doc_type;
-                  const contributorText = formatContributors(item.contributors, t, lang);
+                  const contributorText = formatContributors(item.contributors, t);
 
                   return (
                     <li className={viewMode === "grid" ? "result-card" : "result"} key={item.id}>
@@ -288,21 +286,11 @@ export default function SearchPage() {
                           <span className="result__doctype">{typeLabel}</span>
                           {item.call_number && <span className="result__pid">{item.call_number}</span>}
                         </div>
-                        <h2 className="result__title" lang={item.language && item.language.toLowerCase() !== lang ? item.language.toLowerCase() : undefined}>
+                        <h2 className="result__title">
                           <Link to={`/tai-lieu/${item.id}`}>{item.title}</Link>
                         </h2>
                         {contributorText && <p className="result__authors">{contributorText}</p>}
-                        {(item.pub_year || (item.language && item.language.toLowerCase() !== lang)) && (
-                          <p className="result__year tabular">
-                            {item.pub_year}
-                            {item.language && item.language.toLowerCase() !== lang && (
-                              <>
-                                {item.pub_year ? " · " : ""}
-                                {localizeLanguage(item.language, lang)}
-                              </>
-                            )}
-                          </p>
-                        )}
+                        {item.pub_year && <p className="result__year tabular">{item.pub_year}</p>}
                         <AvailabilityBadge availability={item.availability} />
                       </div>
                     </li>

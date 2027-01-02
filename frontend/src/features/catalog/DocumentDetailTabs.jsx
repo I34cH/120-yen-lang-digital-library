@@ -2,13 +2,6 @@ import { useState } from "react";
 import { Link } from "react-router";
 import { apiDownloadFile, buildApiUrl } from "../../core/apiClient.js";
 import { useAuth } from "../../core/auth/AuthContext.jsx";
-import {
-  localizeAcademicMeta,
-  localizeCategory,
-  localizeContributorName,
-  localizeLanguage,
-  localizePublisher,
-} from "../../core/i18n/localizeTaxonomy.js";
 import { useToast } from "../../shared/components/ToastContext.jsx";
 import {
   COPY_STATUSES,
@@ -64,7 +57,7 @@ export default function DocumentDetailTabs({ doc, activeTab, onSelectTab, lang, 
   const contributorsByRole = (role) =>
     (doc.contributors || [])
       .filter((person) => person.role === role)
-      .map((person) => localizeContributorName(person.name, lang))
+      .map((person) => person.name)
       .join(", ");
 
   const metadataRows = [
@@ -73,18 +66,15 @@ export default function DocumentDetailTabs({ doc, activeTab, onSelectTab, lang, 
     { label: t("detail.meta.authors"), value: contributorsByRole("author") },
     { label: t("detail.meta.supervisors"), value: contributorsByRole("supervisor") },
     { label: t("detail.meta.editors"), value: contributorsByRole("editor") },
-    { label: t("detail.meta.publisher"), value: localizePublisher(doc.publisher, lang) },
+    { label: t("detail.meta.publisher"), value: doc.publisher },
     { label: t("detail.meta.year"), value: doc.pub_year || doc.pub_year_raw, tabular: true },
     { label: t("detail.meta.isbn"), value: doc.isbn, mono: true },
-    { label: t("detail.meta.language"), value: localizeLanguage(doc.language, lang) },
-    { label: t("detail.meta.categories"), value: (doc.categories || []).map((c) => localizeCategory(c, lang)).join(" · ") },
+    { label: t("detail.meta.language"), value: doc.language },
+    { label: t("detail.meta.categories"), value: (doc.categories || []).map((c) => c.name).join(" · ") },
     ...(isThesis
       ? [
-          { label: t("detail.meta.degreeLevel"), value: localizeAcademicMeta(doc.degree_level, lang) },
-          {
-            label: t("detail.meta.programType"),
-            value: localizeAcademicMeta(doc.education_system || doc.program_type, lang),
-          },
+          { label: t("detail.meta.degreeLevel"), value: doc.degree_level },
+          { label: t("detail.meta.programType"), value: doc.education_system || doc.program_type },
           { label: t("detail.meta.cohort"), value: doc.cohort, tabular: true },
           { label: t("detail.meta.surveyOrg"), value: doc.survey_org },
         ]

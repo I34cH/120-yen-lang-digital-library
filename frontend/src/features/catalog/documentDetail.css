@@ -165,7 +165,7 @@
 }
 
 .literature-panel__call {
-  font-family: var(--font-sans);
+  font-family: var(--font);
   font-size: var(--text-md);
   font-weight: 500;
   font-variant-numeric: tabular-nums;
@@ -216,19 +216,13 @@
 .literature-panel__abstract {
   display: grid;
   justify-items: start;
-  gap: 8px;
+  gap: 10px;
   max-width: 68ch;
   padding-top: 12px;
   border-top: 1px solid var(--line);
   color: var(--text);
   font-size: var(--text-md);
   line-height: 1.68;
-}
-
-.literature-panel__orig-lang {
-  font-size: var(--text-xs);
-  font-weight: 500;
-  color: var(--muted);
 }
 
 /* Subject Tags */

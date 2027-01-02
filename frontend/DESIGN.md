@@ -7,7 +7,7 @@
 
 ## 1. Tinh thần thẩm mỹ & Rào chắn công nghệ
 
-- **Phong cách:** **MIT Libraries sắc nét, tương phản cao (Swiss Black, White & MIT Red)**, ưu tiên độ đọc dài lâu chuẩn **WCAG 2.1 AA (≥ 4.5:1)**. Chế độ Sáng dùng nền đọc trắng tinh (`#ffffff`), nền phụ xám sáng (`#f5f5f5` / `#eaeaea`), chữ đen sắc nét (`#000000` / `#1a1a1a`), điểm nhấn đỏ MIT (`#c8102e`) kết hợp xanh cobalt tương tác (`#005fcc`). Chế độ Tối dùng nền đen tương phản cao (`#0b0b0c`, đầu và chân trang `#000000`), chữ trắng (`#ffffff` / `#f2f2f2`), điểm nhấn đỏ sáng (`#ff3b47` / `#d61f33`) và xanh dương sáng (`#4da3ff`).
+- **Phong cách:** **MIT Libraries Primo NDE sắc nét, tương phản cao**, ưu tiên độ đọc dài lâu chuẩn **WCAG 2.1 AA (≥ 4.5:1)**. Chế độ Sáng dùng nền đọc trắng tinh (`#ffffff`), nền phụ ấm nhẹ (`#f8f7f7` / `#eceae9`), chữ đen than (`#1c1b1b`), đường viền hairline (`#e2e0e0` / `#c4c7c7`), điểm nhấn đỏ MIT (`#c8102e`) kết hợp xanh cobalt tương tác (`#005fcc`). Chế độ Tối dùng nền đen tương phản cao (`#0b0b0c`, đầu và chân trang `#000000`), chữ trắng (`#ffffff` / `#f2f2f2`), điểm nhấn đỏ sáng (`#ff3b47` / `#d61f33`) và xanh dương sáng (`#4da3ff`). Trạng thái bản sao và nhãn nghiệp vụ hiển thị bằng **chữ có màu nổi bật không chấm tròn/không hộp pastel** gọn gàng.
 - **Stack khoá cứng:** React `18.2.0` + Vite `7.1.7` + React Router `v7` + **JavaScript JSX thuần** + **CSS thuần & CSS Custom Properties**. Không dùng TypeScript, Tailwind CSS, thư viện UI/biểu đồ ngoài, hay mock data cứng trong giao diện.
 - **Hai không gian vai trò tách biệt:**
   - **Public / Bạn đọc (`PublicLayout`):** Song ngữ **Việt / Anh** (`vi.js` & `en.js` khớp 100% key), hỗ trợ **Sáng / Tối** (`[data-theme="dark"]`, áp trước first-paint qua `public/theme-init.js`), tối ưu điện thoại từ `360px` không cuộn ngang.
@@ -20,16 +20,16 @@
 | Nhóm | Token CSS | Light (`:root`) | Dark (`[data-theme="dark"]`) | Mục đích sử dụng |
 |---|---|---:|---:|---|
 | **Bề mặt** | `--paper` | `#ffffff` | `#0b0b0c` | Nền đọc chính, thẻ nội dung |
-| | `--surface` | `#f5f5f5` | `#141416` | Khối nền phụ, ô lọc |
-| | `--surface-strong` | `#eaeaea` | `#1e1e22` | Trạng thái hover / elevated |
-| | `--bo-sidebar-bg` | `#f5f5f5` | `#111113` | Thanh bên trái Backoffice |
+| | `--surface` | `#f8f7f7` | `#141416` | Khối nền phụ, ô lọc |
+| | `--surface-strong` | `#eceae9` | `#1e1e22` | Trạng thái hover / elevated |
+| | `--bo-sidebar-bg` | `#f8f7f7` | `#111113` | Thanh bên trái Backoffice |
 | | `--header-bg` | `#ffffff` | `#000000` | Dải điều hướng đầu trang |
-| | `--footer-bg` / `--footer-bar-bg` | `#f5f5f5` / `#ebebeb` | `#000000` / `#0b0b0c` | Chân trang công khai và dải đáy |
-| **Chữ & Viền** | `--ink` | `#000000` | `#ffffff` | Tiêu đề chính |
-| | `--text` | `#1a1a1a` | `#f2f2f2` | Văn bản thân bài |
-| | `--text-soft` | `#4a4a4a` | `#c8c8cc` | Văn bản phụ, mô tả |
-| | `--muted` | `#666666` | `#9e9ea6` | Chú thích, metadata |
-| | `--line` / `--line-strong` | `#e0e0e0` / `#bdbdbd` | `#2a2a2e` / `#45454c` | Đường kẻ phân cách |
+| | `--footer-bg` / `--footer-bar-bg` | `#8c1722` / `#6b1019` | `#000000` / `#0b0b0c` | Chân trang công khai và dải đáy |
+| **Chữ & Viền** | `--ink` | `#1c1b1b` | `#ffffff` | Tiêu đề chính |
+| | `--text` | `#1c1b1b` | `#f2f2f2` | Văn bản thân bài |
+| | `--text-soft` | `#4a4949` | `#c8c8cc` | Văn bản phụ, mô tả |
+| | `--muted` | `#5e5e5e` | `#9e9ea6` | Chú thích, metadata |
+| | `--line` / `--line-strong` | `#e2e0e0` / `#c4c7c7` | `#2a2a2e` / `#45454c` | Đường kẻ phân cách |
 | **Thương hiệu** | `--accent` / `--accent-btn` | `#c8102e` | `#ff3b47` / `#d61f33` | Điểm nhấn đỏ MIT, nút hành động chính |
 | | `--accent-warm` / `--link` | `#005fcc` | `#4da3ff` | Liên kết, điểm nhấn tương tác |
 | | `--loan-cta` | `#c8102e` | `#d61f33` | Hành động mượn / xác nhận chính |
@@ -43,10 +43,11 @@
 
 ## 3. Hệ Chữ, Nhịp Bố Cục & Bo Góc
 
-- **Typography:**
-  - Tiêu đề hiển thị (`--font-display`): `"Plus Jakarta Sans", "Inter", system-ui, -apple-system, "Segoe UI", sans-serif`
-  - Giao diện & nội dung (`--font`): `"Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif`
+- **Typography (hệ 9 bậc token chuẩn `--text-xs`..`--text-display`):**
+  - Tiêu đề hiển thị (`--font-display`): `"Source Serif 4", Georgia, "Times New Roman", serif`
+  - Giao diện & nội dung (`--font`): `"Be Vietnam Pro", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif`
   - Mã số / ký hiệu (`--font-mono`): `"JetBrains Mono", ui-monospace, "Cascadia Mono", "Segoe UI Mono", Consolas, monospace`
+  - Thang cỡ chữ 9 bậc thống nhất trên toàn bộ 14 file CSS: `--text-xs` (`0.75rem`), `--text-sm` (`0.8125rem`), `--text-md` (`0.875rem`), `--text-base` (`0.9375rem`), `--text-lg` (`1.0625rem`), `--text-xl` (`1.25rem`), `--text-2xl` (`1.5rem`), `--text-3xl` (`1.875rem`), `--text-display` (`clamp(2rem, 3.2vw, 2.75rem)`), cùng `--leading-*` an toàn dấu tiếng Việt.
   - **Bắt buộc `tabular-nums`** (class `.tabular` / `.num`) cho mọi mã thẻ, mã vạch, ký hiệu kho, năm xuất bản, số lượng, tiền VND và ngày tháng.
 - **Lưới & Khoảng cách:**
   - Container công khai: `--container-max: clamp(1140px, 84vw, 1340px)`, `--fluid-gutter: clamp(16px, 3vw, 36px)`.

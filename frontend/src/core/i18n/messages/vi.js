@@ -223,7 +223,6 @@ export default {
   "detail.notFound.hint": "Mã tài liệu không tồn tại hoặc đã bị gỡ khỏi danh mục công khai.",
   "detail.error.title": "Chưa tải được thông tin tài liệu",
   "detail.publishedBy": "Xuất bản:",
-  "detail.originalLanguageNote": "Bản ghi gốc bằng {language}",
   "detail.showMore": "Xem thêm tóm tắt",
   "detail.showLess": "Thu gọn tóm tắt",
   "detail.eitems.title": "Bản số đính kèm",

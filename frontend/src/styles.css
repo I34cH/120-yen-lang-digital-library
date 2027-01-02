@@ -281,14 +281,6 @@
 
   --shadow-md: 4px 4px 0 rgb(255 255 255 / 0.16);
 
-  --cern-orange: var(--accent-btn);
-  --cern-orange-hover: var(--accent-btn-hover);
-  --cern-steel: var(--accent);
-  --cern-steel-soft: var(--accent-soft);
-  --cern-steel-line: var(--accent-line);
-  --footer-upper-bg: var(--footer-bg);
-  --footer-lower-bg: var(--footer-bar-bg);
-
   --badge-available-bg: #102e1f;
   --badge-available-fg: #86efac;
   --badge-available-border: #1f573a;
@@ -558,10 +550,10 @@ a:hover {
   align-items: center;
   justify-content: center;
   gap: 8px;
-  min-height: 40px;
+  min-height: 44px;
   padding: 0 16px;
   border: 1px solid var(--line-strong);
-  border-radius: 4px;
+  border-radius: var(--radius);
   background: var(--paper);
   color: var(--ink);
   font-family: var(--font);
